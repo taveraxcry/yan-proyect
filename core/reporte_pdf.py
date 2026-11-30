@@ -19,7 +19,7 @@ from typing import Any
 
 from fpdf import FPDF
 
-from core import bitacora, calculos, config, evidencias, repositorio
+from core import analisis, bitacora, calculos, config, evidencias, repositorio
 
 _RGB_PRIMARIO = (0, 128, 128)      # #008080
 _RGB_ACENTO = (229, 169, 60)       # #E5A93C
@@ -271,7 +271,27 @@ def generar_pdf(conn: sqlite3.Connection, persona_id: int | None) -> bytes:
         )
 
     pdf.set_text_color(*_RGB_TEXTO)
-    pdf.ln(14)
+    pdf.ln(8)
+
+    # Índice de contenido en la portada
+    pdf.set_font(pdf.familia, "B", 11)
+    pdf.set_text_color(*_RGB_PRIMARIO)
+    pdf.cell(0, 7, pdf.texto_seguro("Contenido del reporte"), new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font(pdf.familia, "", 9.5)
+    pdf.set_text_color(*_RGB_TEXTO)
+    secciones_indice = [
+        "1. Indicadores principales",
+        "2. Capital intelectual por componente",
+        "3. Gráfica de capital en riesgo por saber",
+        "4. Inventario de saberes y capital en riesgo",
+        "5. Verificación de evidencias (SHA-256)",
+        "6. Bitácora completa de auditoría",
+        "7. Aprobación y firma",
+    ]
+    for sec in secciones_indice:
+        pdf.cell(0, 5.5, pdf.texto_seguro(f"   •  {sec}"), new_x="LMARGIN", new_y="NEXT")
+
+    pdf.ln(6)
 
     # 2. Los 4 indicadores
     pdf.titulo_seccion("1. Indicadores principales")
@@ -323,9 +343,111 @@ def generar_pdf(conn: sqlite3.Connection, persona_id: int | None) -> bytes:
             pdf.set_y(y_fila + 26)
     pdf.set_text_color(*_RGB_TEXTO)
 
-    # 3. Inventario de saberes
+    # 2. Capital intelectual por componente
     pdf.add_page()
-    pdf.titulo_seccion("2. Inventario de saberes y capital en riesgo")
+    pdf.titulo_seccion("2. Capital intelectual por componente")
+    componentes = analisis.resumen_por_componente(evaluaciones)
+    anchos_c = [46, 18, 26, 26, 30, 44]
+    enc_c = ["Componente", "Saberes", "ICC Decl.", "ICC Verif.", "Dep. críticas", "Capital en riesgo"]
+    pdf.set_fill_color(*_RGB_PRIMARIO)
+    pdf.set_text_color(255, 255, 255)
+    pdf.set_font(pdf.familia, "B", 8.5)
+    for ancho, enc in zip(anchos_c, enc_c):
+        pdf.cell(ancho, 7, pdf.texto_seguro(enc), border=1, align="C", fill=True)
+    pdf.ln()
+
+    pdf.set_font(pdf.familia, "", 8.5)
+    for i, comp in enumerate(componentes):
+        fondo = i % 2 == 1
+        pdf.set_fill_color(*_RGB_FONDO_SUAVE)
+        pdf.set_text_color(*_RGB_TEXTO)
+        pdf.cell(anchos_c[0], 7, pdf.texto_seguro(comp["nombre_tecnico"]), border=1, align="L", fill=fondo)
+        pdf.cell(anchos_c[1], 7, str(comp["num_saberes"]), border=1, align="C", fill=fondo)
+        pdf.cell(
+            anchos_c[2],
+            7,
+            pdf.texto_seguro(calculos.formato_porcentaje(comp["icc_declarado"])),
+            border=1,
+            align="R",
+            fill=fondo,
+        )
+        pdf.cell(
+            anchos_c[3],
+            7,
+            pdf.texto_seguro(calculos.formato_porcentaje(comp["icc_verificado"])),
+            border=1,
+            align="R",
+            fill=fondo,
+        )
+        dep_txt = f"{comp['dependencias_verificadas']} ({comp['dependencias_declaradas']} decl.)"
+        pdf.cell(anchos_c[4], 7, pdf.texto_seguro(dep_txt), border=1, align="C", fill=fondo)
+        pdf.cell(
+            anchos_c[5],
+            7,
+            pdf.texto_seguro(calculos.formato_pesos(comp["capital_riesgo"])),
+            border=1,
+            align="R",
+            fill=fondo,
+        )
+        pdf.ln()
+
+    # 3. Gráfica de barras del capital en riesgo por saber (nativa en fpdf2)
+    pdf.ln(6)
+    pdf.titulo_seccion("3. Gráfica de capital en riesgo por saber")
+    if not evaluaciones:
+        pdf.set_font(pdf.familia, "I", 9.5)
+        pdf.cell(0, 7, pdf.texto_seguro("No hay saberes activos para graficar."), new_x="LMARGIN", new_y="NEXT")
+    else:
+        ordenadas_cr = sorted(evaluaciones, key=lambda e: e["capital_riesgo"], reverse=True)
+        max_cr = max((e["capital_riesgo"] for e in ordenadas_cr), default=0.0) or 1.0
+        ancho_etiq = 58.0
+        ancho_val = 28.0
+        ancho_barra_max = (pdf.w - pdf.l_margin - pdf.r_margin) - ancho_etiq - ancho_val - 4.0
+        alto_fila = 7.0
+
+        pdf.set_font(pdf.familia, "", 7.5)
+        for ev in ordenadas_cr:
+            if pdf.get_y() > pdf.h - 24:
+                pdf.add_page()
+            y_act = pdf.get_y()
+            etiq = f"{ev['codigo']} {ev['nombre']}"
+            if len(etiq) > 34:
+                etiq = etiq[:31] + "..."
+            pdf.set_xy(pdf.l_margin, y_act)
+            pdf.set_text_color(*_RGB_TEXTO)
+            pdf.cell(ancho_etiq, alto_fila, pdf.texto_seguro(etiq), align="L")
+
+            x_barra = pdf.l_margin + ancho_etiq + 2.0
+            frac = max(0.0, min(1.0, float(ev["capital_riesgo"]) / max_cr))
+            ancho_b = max(1.0, ancho_barra_max * frac) if ev["capital_riesgo"] > 0 else 0.0
+            rgb_b = _SEMAFORO_RGB.get(ev["semaforo_verificado"], _RGB_PRIMARIO)
+            # Fondo guía suave
+            pdf.set_fill_color(236, 241, 245)
+            pdf.rect(x_barra, y_act + 1.2, ancho_barra_max, alto_fila - 2.4, style="F")
+            if ancho_b > 0:
+                pdf.set_fill_color(*rgb_b)
+                pdf.rect(x_barra, y_act + 1.2, ancho_b, alto_fila - 2.4, style="F")
+
+            pdf.set_xy(x_barra + ancho_barra_max + 2.0, y_act)
+            pdf.set_text_color(*_RGB_TEXTO)
+            pdf.cell(ancho_val, alto_fila, pdf.texto_seguro(calculos.formato_pesos(ev["capital_riesgo"])), align="R")
+            pdf.set_y(y_act + alto_fila)
+
+        pdf.ln(2)
+        pdf.set_font(pdf.familia, "I", 7.5)
+        pdf.set_text_color(*_RGB_GRIS)
+        pdf.cell(
+            0,
+            5,
+            pdf.texto_seguro("Color de barra según semáforo de riesgo verificado: rojo >= 3,0 · amarillo 1,5 a 3,0 · verde < 1,5."),
+            new_x="LMARGIN",
+            new_y="NEXT",
+        )
+        pdf.set_text_color(*_RGB_TEXTO)
+
+    # 4. Inventario de saberes
+    pdf.add_page()
+    pdf.titulo_seccion("4. Inventario de saberes y capital en riesgo")
     if not evaluaciones:
         pdf.set_font(pdf.familia, "I", 10)
         pdf.cell(0, 8, pdf.texto_seguro("No hay saberes activos registrados."), new_x="LMARGIN", new_y="NEXT")
@@ -392,9 +514,9 @@ def generar_pdf(conn: sqlite3.Connection, persona_id: int | None) -> bytes:
             )
             pdf.ln()
 
-    # 4. Evidencias y Bitácora completa con SHA-256
+    # 5. Evidencias y Bitácora completa con SHA-256
     pdf.add_page()
-    pdf.titulo_seccion("3. Verificación de evidencias (SHA-256)")
+    pdf.titulo_seccion("5. Verificación de evidencias (SHA-256)")
     if not lista_evidencias:
         pdf.set_font(pdf.familia, "I", 9.5)
         pdf.cell(0, 7, pdf.texto_seguro("Aún no hay evidencias adjuntas registradas."), new_x="LMARGIN", new_y="NEXT")
@@ -437,7 +559,7 @@ def generar_pdf(conn: sqlite3.Connection, persona_id: int | None) -> bytes:
             pdf.set_text_color(*_RGB_TEXTO)
             pdf.ln(1)
 
-    pdf.titulo_seccion("4. Bitácora completa de auditoría")
+    pdf.titulo_seccion("6. Bitácora completa de auditoría")
     entradas = list(reversed(bitacora.listar(conn)))  # orden cronológico ascendente
     if not entradas:
         pdf.set_font(pdf.familia, "I", 9.5)
@@ -480,11 +602,11 @@ def generar_pdf(conn: sqlite3.Connection, persona_id: int | None) -> bytes:
                         )
             pdf.set_text_color(*_RGB_TEXTO)
 
-    # 5. Líneas de firma
+    # 7. Líneas de firma
     if pdf.get_y() > pdf.h - 50:
         pdf.add_page()
     pdf.ln(10)
-    pdf.titulo_seccion("5. Aprobación y firma")
+    pdf.titulo_seccion("7. Aprobación y firma")
     pdf.ln(12)
     y_firma = pdf.get_y()
     pdf.set_draw_color(*_RGB_TEXTO)

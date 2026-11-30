@@ -463,3 +463,68 @@ def test_escenario_demo_y_demo_en_vivo(conn):
     assert d["capital_riesgo_total"] == pytest.approx(112_675_000)
     assert d["dependencias_verificadas"] == 7
     assert d["ahorro_comprobado"] == pytest.approx(350_000)
+
+
+# --- Noche: evolución de la solidez, búsqueda y bloqueo de PIN ------------------------------
+
+def test_evolucion_solidez_con_eventos_sinteticos():
+    def ev(id_, entidad, entidad_id, accion, despues, fecha):
+        return {"id": id_, "entidad": entidad, "entidad_id": entidad_id, "accion": accion,
+                "fecha_hora": fecha, "detalle": {"antes": None, "despues": despues}}
+
+    eventos = [
+        ev(1, "saber", 1, "crear", {"nivel_doc_declarado": 1, "nivel_doc_verificado": 0}, "2026-11-01 10:00:00"),
+        ev(2, "dominio", 7, "crear", {"persona": "Andrés", "nivel": 4}, "2026-11-01 10:00:00"),
+        ev(3, "dominio", 7, "validar", {"persona": "Andrés", "nivel": 4, "verificado": 1}, "2026-11-10 09:00:00"),
+        ev(4, "aporte", 3, "validar", {"estado": "validado"}, "2026-11-10 09:00:00"),   # se ignora
+        ev(5, "dominio", 8, "validar", {"persona": "Felipe", "nivel": 2, "verificado": 1}, "2026-11-20 09:00:00"),
+        ev(6, "saber", 1, "validar", {"nivel_doc_declarado": 3, "nivel_doc_verificado": 3}, "2026-11-25 09:00:00"),
+    ]
+    puntos = calculos.evolucion_solidez(eventos)
+    assert [round(p["s_verificada"], 1) for p in puntos] == [0.0, 15.0, 40.0, 90.0]
+    assert [round(p["s_declarada"], 1) for p in puntos] == [31.7, 31.7, 56.7, 90.0]
+    assert puntos[0]["fecha_hora"] == "2026-11-01 10:00:00"   # crear saber + dominio en el mismo instante
+    assert calculos.evolucion_solidez([]) == []
+
+
+def test_evolucion_solidez_desde_la_bitacora_real(conn_piloto):
+    andres, felipe, laura, jorge = (_id_persona(conn_piloto, n) for n in ("Andrés", "Felipe", "Laura", "Jorge"))
+    sab = _saber(conn_piloto, "SAB-001")["id"]
+    a1 = repositorio.registrar_aporte(conn_piloto, andres, "se_hacer", "Tramito el DEX", sab)
+    repositorio.validar_aporte(conn_piloto, jorge, a1, {"tipo": "dominio", "persona_id": andres, "nivel": 4})
+    a2 = repositorio.registrar_aporte(conn_piloto, andres, "ensene", "Le enseñé a Felipe", sab)
+    repositorio.validar_aporte(conn_piloto, laura, a2, {"tipo": "dominio", "persona_id": felipe, "nivel": 2})
+    puntos = calculos.evolucion_solidez(bitacora.eventos_solidez(conn_piloto, sab))
+    finales = (round(puntos[-1]["s_verificada"], 1), round(puntos[-1]["s_declarada"], 1))
+    actual = next(e for e in repositorio.evaluaciones(conn_piloto) if e["id"] == sab)
+    assert finales == (round(actual["s_verificada"], 1), round(actual["s_declarada"], 1)) == (40.0, 56.7)
+    fechas = [p["fecha_hora"] for p in puntos]
+    assert len(fechas) == len(set(fechas))  # un punto por instante: el estado final de ese instante
+
+
+def test_normalizar_texto_y_buscar_saberes(conn_piloto):
+    assert calculos.normalizar_texto("  Andrés ÉXITO ") == "andres exito"
+    ids = {s["codigo"]: s["id"] for s in repositorio.listar_saberes(conn_piloto)}
+    assert repositorio.buscar_saberes(conn_piloto, "ANDRES") == {ids["SAB-001"], ids["SAB-003"], ids["SAB-008"]}
+    assert repositorio.buscar_saberes(conn_piloto, "bodega") == {ids["SAB-010"]}
+    assert repositorio.buscar_saberes(conn_piloto, "relaciones compradores") == {ids["SAB-003"]}
+    assert repositorio.buscar_saberes(conn_piloto, "") == set(ids.values())
+
+
+def test_bloqueo_de_pin_con_reloj_simulado():
+    from core import auth
+
+    reloj = [1000.0]
+    ahora = lambda: reloj[0]  # noqa: E731
+    auth.limpiar_fallos()
+    for quedan in (4, 3, 2, 1):
+        assert auth.registrar_fallo(42, ahora) == quedan
+        assert auth.segundos_bloqueo(42, ahora) == 0
+    assert auth.registrar_fallo(42, ahora) == 0
+    assert auth.segundos_bloqueo(42, ahora) == config.BLOQUEO_SEGUNDOS
+    reloj[0] += config.BLOQUEO_SEGUNDOS - 1
+    assert auth.segundos_bloqueo(42, ahora) == 1
+    reloj[0] += 1
+    assert auth.segundos_bloqueo(42, ahora) == 0
+    assert auth.segundos_bloqueo(7, ahora) == 0          # otra persona no queda bloqueada
+    auth.limpiar_fallos()

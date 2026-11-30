@@ -11,37 +11,18 @@ import pandas as pd  # noqa: E402
 import plotly.graph_objects as go  # noqa: E402
 import streamlit as st  # noqa: E402
 
-from core import acciones, calculos, config, db, evidencias, repositorio  # noqa: E402
-from seed.piloto_cafe import cargar_piloto  # noqa: E402
+from core import acciones, auth, calculos, config, evidencias, repositorio  # noqa: E402
 
 st.set_page_config(page_title="Acciones de mejora — SIGCI", page_icon="🎯", layout="wide")
 
-
-@st.cache_resource
-def _obtener_conexion():
-    conn = db.conectar()
-    cargar_piloto(conn)
-    return conn
-
-
-def _verificar_responsable() -> int:
-    persona_id = st.session_state.get("persona_id")
-    rol = st.session_state.get("rol")
-    if not persona_id:
-        st.warning("Debes iniciar sesión en la página principal para acceder a esta sección.")
-        st.stop()
-    if rol != "responsable":
-        st.error("Esta sección es exclusiva para usuarios con rol de **responsable**.")
-        st.stop()
-    return int(persona_id)
-
-
-conn = _obtener_conexion()
-actor_id = _verificar_responsable()
+auth.requerir_sesion("responsable")
+conn = auth.conexion()
+actor_id = int(st.session_state["persona_id"])
 
 st.title("Acciones de mejora y evolución mensual")
 if repositorio.es_piloto(conn):
     st.caption(f"🏷️ {config.ETIQUETA_PILOTO}")
+auth.mostrar_aviso()
 
 _ETIQUETA_ESTADO = {
     "pendiente": "⏳ Pendiente",
@@ -150,20 +131,24 @@ with tab_acciones:
                                         valor_despues=val_despues,
                                         evidencia_id=ev_id,
                                     )
-                                    st.success(
-                                        f"Acción cerrada. Ahorro calculado: **{calculos.formato_pesos(ahorro_prev)}**."
+                                    auth.avisar(
+                                        f"Acción #{ac['id']} cerrada. Ahorro declarado: {calculos.formato_pesos(ahorro_prev)}."
                                     )
                                     st.rerun()
-                                except ValueError as exc:
+                                except (ValueError, repositorio.ErrorSIGCI) as exc:
                                     st.error(str(exc))
+                                except Exception as exc:
+                                    auth.mostrar_error_inesperado(exc)
                     else:
                         if col_btn.button("Actualizar estado", key=f"upd_ac_{ac['id']}"):
                             try:
                                 acciones.actualizar_estado_accion(conn, actor_id, ac["id"], nuevo_estado)
-                                st.success("Estado actualizado y registrado en la bitácora.")
+                                auth.avisar(f"Estado de la acción #{ac['id']} actualizado.")
                                 st.rerun()
-                            except ValueError as exc:
+                            except (ValueError, repositorio.ErrorSIGCI) as exc:
                                 st.error(str(exc))
+                            except Exception as exc:
+                                auth.mostrar_error_inesperado(exc)
                 else:
                     if ahorro_comp > 0:
                         st.success(f"Acción cerrada con evidencia verificada · Ahorro comprobado: **{calculos.formato_pesos(ahorro_comp)}**")
@@ -207,26 +192,33 @@ with tab_nueva:
             valor_unitario = st.number_input("Valor unitario (COP)", min_value=0.0, step=1000.0, value=25000.0)
 
         if st.form_submit_button("Crear acción de mejora", type="primary"):
-            try:
-                acciones.crear_accion(
-                    conn,
-                    actor_id,
-                    {
-                        "saber_id": saber_id,
-                        "descripcion": descripcion,
-                        "responsable_id": responsable_id,
-                        "fecha_inicio": fecha_inicio.isoformat(),
-                        "fecha_fin": fecha_fin.isoformat(),
-                        "indicador": indicador.strip() or None,
-                        "unidad": unidad.strip() or None,
-                        "valor_antes": float(valor_antes),
-                        "valor_unitario_cop": float(valor_unitario),
-                    },
-                )
-                st.success("Acción de mejora creada y registrada en la bitácora.")
-                st.rerun()
-            except ValueError as exc:
-                st.error(str(exc))
+            if not descripcion.strip():
+                st.error("Escribe una descripción para la acción de mejora.")
+            elif fecha_fin < fecha_inicio:
+                st.error("La fecha estimada de cierre no puede ser anterior a la fecha de inicio.")
+            else:
+                try:
+                    nuevo_id = acciones.crear_accion(
+                        conn,
+                        actor_id,
+                        {
+                            "saber_id": saber_id,
+                            "descripcion": descripcion,
+                            "responsable_id": responsable_id,
+                            "fecha_inicio": fecha_inicio.isoformat(),
+                            "fecha_fin": fecha_fin.isoformat(),
+                            "indicador": indicador.strip() or None,
+                            "unidad": unidad.strip() or None,
+                            "valor_antes": float(valor_antes),
+                            "valor_unitario_cop": float(valor_unitario),
+                        },
+                    )
+                    auth.avisar(f"Acción de mejora #{nuevo_id} creada y registrada en la bitácora.")
+                    st.rerun()
+                except (ValueError, repositorio.ErrorSIGCI) as exc:
+                    st.error(str(exc))
+                except Exception as exc:
+                    auth.mostrar_error_inesperado(exc)
 
 # ---------------------------------------------------------------------------
 # Tab 3: Evolución mensual (corte_mensual)
@@ -239,9 +231,12 @@ with tab_evolucion:
     )
 
     if st.button("📸 Guardar corte de este mes", type="primary"):
-        acciones.guardar_corte_mensual(conn, actor_id)
-        st.success("Corte mensual guardado y registrado en la bitácora.")
-        st.rerun()
+        try:
+            acciones.guardar_corte_mensual(conn, actor_id)
+            auth.avisar("Corte mensual guardado y registrado en la bitácora.")
+            st.rerun()
+        except Exception as exc:
+            auth.mostrar_error_inesperado(exc)
 
     cortes = acciones.cortes_mensuales(conn)
     if not cortes:

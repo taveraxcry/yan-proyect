@@ -54,11 +54,11 @@ python -m seed.escenario_demo
 python -m seed.escenario_demo --desde-cero
 ```
 
-Cifras iniciales del escenario demo (*Datos ilustrativos*):
+Cifras iniciales del escenario demo (*Datos ilustrativos*, 5 aportes validados + 1 acción de mejora en `SAB-005`):
 - **Conocimiento respaldado (ICC):** `8,3 %` verificado · `44,4 %` declarado
 - **Dependencias críticas:** `8` verificadas · `5` declaradas
 - **Capital en riesgo total:** `$117.425.000`
-- **Ahorro comprobado:** `$0`
+- **Ahorro comprobado:** `$350.000`
 
 ### Guion corto de la demostración en vivo (3 minutos)
 

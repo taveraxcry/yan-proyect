@@ -129,3 +129,8 @@ def describir(entrada: dict[str, Any]) -> str:
     if det.get("nota"):
         texto += f" ({det['nota']})"
     return texto
+
+
+def eventos_solidez(conn: sqlite3.Connection, saber_id: int) -> list[dict[str, Any]]:
+    """Entradas del saber y de sus dominios en orden cronológico (para calculos.evolucion_solidez)."""
+    return [h for h in reversed(historial_saber(conn, saber_id)) if h["entidad"] in ("saber", "dominio")]

@@ -163,6 +163,64 @@ def top_capital_riesgo(evaluaciones: Iterable[Mapping[str, Any]], k: int = 5) ->
 
 
 # ---------------------------------------------------------------------------
+# Evolución de la solidez reconstruida desde la bitácora
+# ---------------------------------------------------------------------------
+
+def evolucion_solidez(eventos: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """Reconstruye cómo cambió la solidez de UN saber, reproduciendo su bitácora en orden.
+
+    `eventos`: entradas de bitácora del saber y de sus dominios, en orden cronológico
+    (id ascendente), con `entidad`, `entidad_id`, `accion`, `fecha_hora` y `detalle`
+    ({"antes", "despues"}). Devuelve un punto por cada cambio de solidez:
+    {fecha_hora, s_declarada, s_verificada, n_declarado, n_verificado}.
+    """
+    doc_dec = doc_ver = 0
+    dominios: dict[int, dict[str, int]] = {}
+    puntos: list[dict[str, Any]] = []
+    for ev in eventos:
+        despues = (ev.get("detalle") or {}).get("despues") or {}
+        entidad, accion = ev.get("entidad"), ev.get("accion")
+        if entidad == "saber":
+            doc_dec = int(despues.get("nivel_doc_declarado", doc_dec))
+            doc_ver = int(despues.get("nivel_doc_verificado", doc_ver))
+        elif entidad == "dominio":
+            actual = dominios.setdefault(ev["entidad_id"], {"nivel": 0, "verificado": 0})
+            if despues.get("nivel") is not None:
+                actual["nivel"] = int(despues["nivel"])
+            if accion == "validar":
+                actual["verificado"] = 1
+            elif "verificado" in despues:
+                actual["verificado"] = int(despues["verificado"])
+        else:
+            continue
+        lista = list(dominios.values())
+        n_dec, n_ver = contar_personas(lista, verificado=False), contar_personas(lista, verificado=True)
+        punto = {
+            "fecha_hora": ev.get("fecha_hora"),
+            "s_declarada": solidez(n_dec, doc_dec),
+            "s_verificada": solidez(n_ver, doc_ver),
+            "n_declarado": n_dec,
+            "n_verificado": n_ver,
+        }
+        ultimo = puntos[-1] if puntos else None
+        if ultimo and (ultimo["s_declarada"], ultimo["s_verificada"]) == (punto["s_declarada"], punto["s_verificada"]):
+            continue
+        if ultimo and ultimo["fecha_hora"] == punto["fecha_hora"]:
+            puntos[-1] = punto  # mismo instante: queda el estado final de ese instante
+        else:
+            puntos.append(punto)
+    return puntos
+
+
+def normalizar_texto(texto: Any) -> str:
+    """Minúsculas y sin tildes, para buscar 'andres' y encontrar 'Andrés'."""
+    import unicodedata
+
+    base = unicodedata.normalize("NFKD", str(texto or "")).encode("ascii", "ignore").decode("ascii")
+    return base.lower().strip()
+
+
+# ---------------------------------------------------------------------------
 # Atajos con conexión (firmas acordadas con Gemini). Leen con core/repositorio.py
 # y calculan con las funciones puras de arriba.
 # ---------------------------------------------------------------------------

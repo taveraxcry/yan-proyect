@@ -104,6 +104,16 @@ def test_pdf_se_genera_con_datos_del_piloto_y_registra_bitacora(conn_piloto):
     assert pdf_bytes.startswith(b"%PDF-")
     assert len(pdf_bytes) > 1500
 
+    texto = _extraer_texto_pdf(pdf_bytes)
+    assert "Contenido del reporte" in texto
+    assert "Capital intelectual por componente" in texto
+    assert "Capital humano" in texto
+    assert "Capital estructural" in texto
+    assert "Capital relacional" in texto
+    assert "Gráfica de capital en riesgo por saber" in texto
+    # Verifica que la bitácora usa descripciones legibles en lugar de JSON crudo
+    assert "registró el saber" in texto
+
     despues_bitacora = bitacora.listar(conn_piloto, entidad="reporte")
     assert len(despues_bitacora) == antes_bitacora + 1
     assert despues_bitacora[0]["accion"] == "crear"

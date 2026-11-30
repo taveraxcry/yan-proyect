@@ -12,7 +12,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from core import calculos, config, repositorio
+from core import analisis, calculos, config, repositorio
 
 _COLORES_SEMAFORO = {
     "rojo": config.COLOR_ROJO,
@@ -97,6 +97,46 @@ def _grafica_capital_en_riesgo(evaluaciones: list[dict[str, Any]]) -> go.Figure:
     return fig
 
 
+def _grafica_por_componente(componentes: list[dict[str, Any]]) -> go.Figure:
+    """Gráfica Plotly de barras agrupadas: ICC declarado vs. verificado por componente."""
+    nombres = [c["nombre_tecnico"] for c in componentes]
+    icc_dec = [c["icc_declarado"] for c in componentes]
+    icc_ver = [c["icc_verificado"] for c in componentes]
+
+    fig = go.Figure(
+        data=[
+            go.Bar(
+                name="Declarado (%)",
+                x=nombres,
+                y=icc_dec,
+                marker_color=config.COLOR_ACENTO,
+                text=[calculos.formato_porcentaje(v) for v in icc_dec],
+                textposition="outside",
+            ),
+            go.Bar(
+                name="Verificado (%)",
+                x=nombres,
+                y=icc_ver,
+                marker_color=config.COLOR_PRIMARIO,
+                text=[calculos.formato_porcentaje(v) for v in icc_ver],
+                textposition="outside",
+            ),
+        ]
+    )
+    fig.update_layout(
+        barmode="group",
+        height=340,
+        margin=dict(l=10, r=10, t=30, b=30),
+        yaxis=dict(title="Conocimiento respaldado (%)", range=[0, 110], gridcolor="#E8EDF2"),
+        xaxis=dict(title=""),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+        plot_bgcolor="rgba(0,0,0,0)",
+        paper_bgcolor="rgba(0,0,0,0)",
+        font=dict(color=config.COLOR_TEXTO, size=12),
+    )
+    return fig
+
+
 def mostrar_balance(conn: sqlite3.Connection) -> None:
     """Renderiza el Balance completo para el rol responsable."""
     empresa = repositorio.obtener_empresa(conn)
@@ -173,6 +213,30 @@ def mostrar_balance(conn: sqlite3.Connection) -> None:
     st.caption("Color según semáforo de riesgo verificado: rojo ≥ 3,0 · amarillo 1,5 a 3,0 · verde < 1,5.")
     fig = _grafica_capital_en_riesgo(evaluaciones)
     st.plotly_chart(fig, width="stretch")
+
+    st.divider()
+
+    # Análisis por componente del capital intelectual
+    st.markdown("### Capital intelectual por componente")
+    componentes = analisis.resumen_por_componente(evaluaciones)
+    col_graf, col_tab = st.columns([3, 2])
+    with col_graf:
+        st.plotly_chart(_grafica_por_componente(componentes), width="stretch")
+    with col_tab:
+        tabla_comp = pd.DataFrame(
+            [
+                {
+                    "Componente": c["nombre_tecnico"],
+                    "Saberes": c["num_saberes"],
+                    "ICC decl.": calculos.formato_porcentaje(c["icc_declarado"]),
+                    "ICC verif.": calculos.formato_porcentaje(c["icc_verificado"]),
+                    "Dep. críticas": f"{c['dependencias_verificadas']} ({c['dependencias_declaradas']} decl.)",
+                    "Capital en riesgo": calculos.formato_pesos(c["capital_riesgo"]),
+                }
+                for c in componentes
+            ]
+        )
+        st.dataframe(tabla_comp, width="stretch", hide_index=True)
 
     st.divider()
 

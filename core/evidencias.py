@@ -197,7 +197,10 @@ def mostrar_evidencia(ruta_relativa: str | None, tipo_archivo: str) -> None:
         return
 
     if tipo_archivo == "foto":
-        st.image(str(ruta), width="stretch")
+        try:
+            st.image(str(ruta), width="stretch")
+        except Exception:
+            st.warning(f"No se pudo mostrar la imagen de evidencia (`{ruta_relativa}`).")
     elif tipo_archivo == "audio":
         ext = ruta.suffix.lstrip(".").lower()
         formato = {

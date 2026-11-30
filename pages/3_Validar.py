@@ -14,15 +14,17 @@ conn = auth.conexion()
 yo = st.session_state["persona_id"]
 
 st.title("✅ Validar aportes")
-st.caption("Revisa lo que compartió el equipo. Lo que valides pasa a contar como **comprobado**.")
+st.caption("Revisa lo que compartió el equipo. Lo que valides pasa a contar como **comprobado**.",
+           help=config.AYUDA_COMPROBADO)
 if repositorio.es_piloto(conn):
     st.caption(f"🏷️ **{config.ETIQUETA_PILOTO}**")
+auth.mostrar_aviso()
 
 # Resultado de la última validación (antes → después).
 if "resultado_validacion" in st.session_state:
     r = st.session_state.pop("resultado_validacion")
     a, d = r["antes"], r["despues"]
-    st.success(r["mensaje"])
+    st.success(r["mensaje"], icon="✅")
     c1, c2, c3 = st.columns(3)
     c1.metric("Conocimiento respaldado (comprobado)", calculos.formato_porcentaje(d["icc_verificado"]),
               f"antes {calculos.formato_porcentaje(a['icc_verificado'])}", delta_color="off")
@@ -30,8 +32,6 @@ if "resultado_validacion" in st.session_state:
               f"antes {a['dependencias_verificadas']}", delta_color="off")
     c3.metric("Capital en riesgo", calculos.formato_pesos(d["capital_riesgo_total"]),
               f"antes {calculos.formato_pesos(a['capital_riesgo_total'])}", delta_color="off")
-if "aviso_validar" in st.session_state:
-    st.success(st.session_state.pop("aviso_validar"))
 
 personas = repositorio.listar_personas(conn)
 saberes = repositorio.listar_saberes(conn)
@@ -40,12 +40,11 @@ nombre_persona = {p["id"]: p["nombre"] for p in personas}
 
 
 def mostrar_evidencias(lista: list[dict]) -> None:
+    if not lista:
+        st.caption("Sin archivos adjuntos.")
     for e in lista:
         st.caption(f"📎 {e['nombre_original'] or e['tipo_archivo']} · huella `{(e['sha256'] or '')[:12]}…`")
-        if e["tipo_archivo"] == "texto":
-            st.markdown(f"> {repositorio.texto_de_evidencia(e)}")
-        else:
-            evidencias.mostrar_evidencia(e["ruta"], e["tipo_archivo"])
+        evidencias.mostrar_evidencia(e["ruta"], e["tipo_archivo"])
 
 
 # ---------------------------------------------------------------------------
@@ -55,17 +54,21 @@ pendientes = repositorio.listar_aportes(conn, estado="en_revision")
 st.subheader(f"Aportes en revisión ({len(pendientes)})")
 if not pendientes:
     st.info("🎉 Bandeja limpia: no hay aportes por revisar.")
+if not saberes and pendientes:
+    st.warning("Para validar un aporte primero debe existir al menos un saber en el Inventario.")
 
 for ap in reversed(pendientes):  # los más antiguos primero
     tipo_txt = config.TIPOS_APORTE.get(ap["tipo"], (ap["tipo"], ""))[0]
     tema = nombre_saber.get(ap["saber_id"], "sin tema asignado")
-    with st.expander(f"⏳ {tipo_txt} — {ap['persona_nombre']} · {tema} · {calculos.formato_fecha(ap['creado_en'])}"):
+    with st.expander(f"⏳ {tipo_txt}, de {ap['persona_nombre']} · {tema} · {calculos.formato_fecha(ap['creado_en'])}"):
         st.write(ap["descripcion"])
-        lista = repositorio.listar_evidencias(conn, aporte_id=ap["id"])
-        mostrar_evidencias(lista)
+        lista = [e for e in repositorio.listar_evidencias(conn, aporte_id=ap["id"])]
+        mostrar_evidencias([e for e in lista if e["tipo_archivo"] != "texto"])
 
         if yo == ap["persona_id"] or any(e["subido_por"] == yo for e in lista):
             st.info("Este aporte es tuyo: debe validarlo otro responsable.")
+            continue
+        if not saberes:
             continue
 
         st.markdown("---")
@@ -75,15 +78,17 @@ for ap in reversed(pendientes):  # los más antiguos primero
             saber_id = ap["saber_id"]
             if saber_id is None:
                 saber_id = st.selectbox("¿A qué saber corresponde?", list(nombre_saber),
-                                        format_func=nombre_saber.get, key=f"saber_{ap['id']}")
+                                        format_func=nombre_saber.get, key=f"saber_{ap['id']}",
+                                        help="El aporte llegó sin tema: elige el saber al que pertenece.")
             saber = repositorio.obtener_saber(conn, saber_id)
             que = st.radio("Qué cambia", ["El nivel de una persona", "La documentación del saber"],
-                           key=f"que_{ap['id']}", horizontal=True, label_visibility="collapsed")
+                           key=f"que_{ap['id']}", horizontal=True, label_visibility="collapsed",
+                           help="Elige un solo cambio por aporte.")
             if que == "El nivel de una persona":
                 ids = list(nombre_persona)
                 persona_id = st.selectbox(
-                    "Persona", ids, index=ids.index(ap["persona_id"]), format_func=nombre_persona.get,
-                    key=f"persona_{ap['id']}",
+                    "Persona", ids, index=ids.index(ap["persona_id"]) if ap["persona_id"] in ids else 0,
+                    format_func=nombre_persona.get, key=f"persona_{ap['id']}",
                     help="Si alguien enseñó, elige a quien aprendió.")
                 dom = repositorio.obtener_dominio(conn, saber_id, persona_id)
                 if dom:
@@ -93,15 +98,20 @@ for ap in reversed(pendientes):  # los más antiguos primero
                     st.caption("Esta persona aún no tiene nivel en este saber.")
                 nivel = st.selectbox("Nuevo nivel comprobado", list(config.ESCALA_DOMINIO),
                                      index=dom["nivel"] if dom else 2, key=f"nivel_{ap['id']}",
-                                     format_func=lambda n: f"{n} · {config.ESCALA_DOMINIO[n]}")
+                                     format_func=lambda n: f"{n} · {config.ESCALA_DOMINIO[n]}",
+                                     help=config.AYUDA_DOMINIO)
                 cambio = {"tipo": "dominio", "persona_id": persona_id, "nivel": nivel, "saber_id": saber_id}
+                resumen = f"{nombre_persona[persona_id]} quedó con nivel {nivel} comprobado en {saber['codigo']}"
             else:
-                st.caption(f"Documentación actual: declarada {saber['nivel_doc_declarado']} · "
-                           f"comprobada {saber['nivel_doc_verificado']}")
+                dec, ver = saber["nivel_doc_declarado"], saber["nivel_doc_verificado"]
+                st.caption(f"Documentación actual: declarada {dec} ({config.ESCALA_DOCUMENTACION[dec]}) · "
+                           f"comprobada {ver} ({config.ESCALA_DOCUMENTACION[ver]})")
                 nivel = st.selectbox("Nuevo nivel de documentación comprobado", list(config.ESCALA_DOCUMENTACION),
                                      index=saber["nivel_doc_declarado"], key=f"doc_{ap['id']}",
-                                     format_func=lambda n: f"{n} · {config.ESCALA_DOCUMENTACION[n]}")
+                                     format_func=lambda n: f"{n} · {config.ESCALA_DOCUMENTACION[n]}",
+                                     help=config.AYUDA_DOCUMENTACION)
                 cambio = {"tipo": "documentacion", "nivel": nivel, "saber_id": saber_id}
+                resumen = f"la documentación de {saber['codigo']} quedó en nivel {nivel} comprobado"
 
             if st.button("Validar", type="primary", key=f"validar_{ap['id']}", icon="✅"):
                 try:
@@ -110,41 +120,46 @@ for ap in reversed(pendientes):  # los más antiguos primero
                     st.error(str(e))
                 else:
                     st.session_state["resultado_validacion"] = {
-                        **res, "mensaje": f"Aporte de {ap['persona_nombre']} validado. Así cambió el balance:"}
+                        **res, "mensaje": f"Aporte de {ap['persona_nombre']} validado: {resumen}. Así cambió el balance:"}
                     st.rerun()
 
         with rechazar_col:
-            st.markdown("**Rechazar**")
-            comentario = st.text_area("Comentario para la persona", key=f"coment_{ap['id']}",
+            st.markdown("**Devolver con comentario**")
+            comentario = st.text_area("Comentario para la persona *", key=f"coment_{ap['id']}", max_chars=500,
                                       placeholder="Ej.: falta la foto de la lista de asistencia.")
             if st.button("Rechazar", key=f"rechazar_{ap['id']}", icon="↩️"):
-                try:
-                    repositorio.rechazar_aporte(conn, yo, ap["id"], comentario)
-                except repositorio.ErrorSIGCI as e:
-                    st.error(str(e))
+                if len((comentario or "").strip()) < 5:
+                    st.warning("Escribe un comentario (mínimo 5 letras) para que la persona sepa qué mejorar.")
                 else:
-                    st.session_state["aviso_validar"] = (f"Aporte devuelto a {ap['persona_nombre']} "
-                                                         "con tu comentario.")
-                    st.rerun()
+                    try:
+                        repositorio.rechazar_aporte(conn, yo, ap["id"], comentario)
+                    except repositorio.ErrorSIGCI as e:
+                        st.error(str(e))
+                    else:
+                        auth.avisar(f"Aporte devuelto a {ap['persona_nombre']} con tu comentario. "
+                                    "Lo verá en «Mis aportes» y podrá corregirlo.")
+                        st.rerun()
 
 # ---------------------------------------------------------------------------
 # Evidencias sueltas (p. ej. de acciones de mejora)
 # ---------------------------------------------------------------------------
+st.subheader("Evidencias de acciones de mejora por comprobar")
 sueltas = repositorio.evidencias_sueltas_por_validar(conn)
-if sueltas:
-    st.subheader(f"Evidencias de acciones de mejora por comprobar ({len(sueltas)})")
+if not sueltas:
+    st.info("No hay evidencias de acciones de mejora pendientes.")
+else:
     st.caption("Al comprobarlas, el ahorro de la acción cerrada cuenta como ahorro comprobado.")
-    for e in sueltas:
-        with st.expander(f"📎 {e['nombre_original']} — {e['subido_por_nombre'] or '—'} · "
-                         f"{e['saber_codigo'] or 'sin saber'} · {calculos.formato_fecha(e['creado_en'])}"):
-            mostrar_evidencias([e])
-            if e["subido_por"] == yo:
-                st.info("Esta evidencia la subiste tú: debe comprobarla otro responsable.")
-            elif st.button("Marcar como comprobada", key=f"ev_{e['id']}", icon="✅"):
-                try:
-                    repositorio.validar_evidencia(conn, yo, e["id"])
-                except repositorio.ErrorSIGCI as err:
-                    st.error(str(err))
-                else:
-                    st.session_state["aviso_validar"] = "Evidencia comprobada."
-                    st.rerun()
+for e in sueltas:
+    with st.expander(f"📎 {e['nombre_original']}, de {e['subido_por_nombre'] or '—'} · "
+                     f"{e['saber_codigo'] or 'sin saber'} · {calculos.formato_fecha(e['creado_en'])}"):
+        mostrar_evidencias([e])
+        if e["subido_por"] == yo:
+            st.info("Esta evidencia la subiste tú: debe comprobarla otro responsable.")
+        elif st.button("Marcar como comprobada", key=f"ev_{e['id']}", icon="✅"):
+            try:
+                repositorio.validar_evidencia(conn, yo, e["id"])
+            except repositorio.ErrorSIGCI as err:
+                st.error(str(err))
+            else:
+                auth.avisar(f"Evidencia «{e['nombre_original']}» comprobada.")
+                st.rerun()

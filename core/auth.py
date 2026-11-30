@@ -4,15 +4,21 @@ from __future__ import annotations
 import hashlib
 import hmac
 import secrets
+import time
+from typing import Any, Callable
+
+from core import config
 
 _ITERACIONES = 100_000
 
 
 def pin_valido(pin: str) -> bool:
+    """True si el PIN son exactamente 4 dígitos."""
     return isinstance(pin, str) and len(pin) == 4 and pin.isdigit()
 
 
 def hash_pin(pin: str) -> str:
+    """Hash PBKDF2-SHA256 con sal aleatoria, en formato 'pbkdf2$sal$hash'."""
     if not pin_valido(pin):
         raise ValueError("El PIN debe tener exactamente 4 dígitos.")
     sal = secrets.token_hex(16)
@@ -21,6 +27,7 @@ def hash_pin(pin: str) -> str:
 
 
 def verificar_pin(pin: str, pin_hash: str) -> bool:
+    """Compara un PIN con su hash en tiempo constante."""
     try:
         _, sal, esperado = pin_hash.split("$")
     except (ValueError, AttributeError):
@@ -30,12 +37,47 @@ def verificar_pin(pin: str, pin_hash: str) -> bool:
 
 
 # ---------------------------------------------------------------------------
+# Bloqueo tras PIN errados (en memoria del servidor, por persona)
+# ---------------------------------------------------------------------------
+_fallos: dict[int, list[float]] = {}   # persona_id -> [intentos fallidos seguidos, bloqueado_hasta]
+
+
+def segundos_bloqueo(persona_id: int, ahora: Callable[[], float] = time.time) -> int:
+    """Segundos que faltan para poder intentar de nuevo (0 si no está bloqueada)."""
+    _, hasta = _fallos.get(persona_id, (0, 0.0))
+    return max(0, int(hasta - ahora() + 0.999))
+
+
+def registrar_fallo(persona_id: int, ahora: Callable[[], float] = time.time) -> int:
+    """Suma un PIN errado. Al llegar a MAX_INTENTOS_PIN bloquea BLOQUEO_SEGUNDOS.
+
+    Devuelve cuántos intentos quedan antes del bloqueo (0 si quedó bloqueada).
+    """
+    intentos, _ = _fallos.get(persona_id, (0, 0.0))
+    intentos += 1
+    if intentos >= config.MAX_INTENTOS_PIN:
+        _fallos[persona_id] = [0, ahora() + config.BLOQUEO_SEGUNDOS]
+        return 0
+    _fallos[persona_id] = [intentos, 0.0]
+    return config.MAX_INTENTOS_PIN - intentos
+
+
+def limpiar_fallos(persona_id: int | None = None) -> None:
+    """Borra el conteo de fallos de una persona (o de todas si persona_id es None)."""
+    if persona_id is None:
+        _fallos.clear()
+    else:
+        _fallos.pop(persona_id, None)
+
+
+# ---------------------------------------------------------------------------
 # Sesión en Streamlit: st.session_state["persona_id"], ["nombre"], ["rol"]
 # ---------------------------------------------------------------------------
 CLAVES_SESION = ("persona_id", "nombre", "rol")
 
 
-def iniciar_sesion(persona: dict) -> None:
+def iniciar_sesion(persona: dict[str, Any]) -> None:
+    """Guarda persona_id, nombre y rol en st.session_state."""
     import streamlit as st
 
     st.session_state["persona_id"] = persona["id"]
@@ -44,6 +86,7 @@ def iniciar_sesion(persona: dict) -> None:
 
 
 def cerrar_sesion() -> None:
+    """Quita los datos de la persona de la sesión."""
     import streamlit as st
 
     for clave in CLAVES_SESION:
@@ -51,12 +94,14 @@ def cerrar_sesion() -> None:
 
 
 def hay_sesion() -> bool:
+    """True si alguien ya entró."""
     import streamlit as st
 
     return st.session_state.get("persona_id") is not None
 
 
 def es_responsable() -> bool:
+    """True si quien entró tiene rol responsable."""
     import streamlit as st
 
     return st.session_state.get("rol") == "responsable"
@@ -88,3 +133,31 @@ def conexion():
         return conn
 
     return _abrir()
+
+
+def mostrar_error_inesperado(exc: BaseException) -> None:
+    """Muestra un mensaje amigable (sin traceback) y deja el detalle en la consola del servidor."""
+    import logging
+
+    import streamlit as st
+
+    logging.getLogger("sigci").exception("Error inesperado en la interfaz", exc_info=exc)
+    st.error("😕 Algo salió mal al mostrar esta pantalla. Intenta de nuevo; si vuelve a pasar, "
+             "avisa al responsable. Tus datos guardados no se perdieron.")
+
+
+def avisar(mensaje: str) -> None:
+    """Guarda una confirmación para mostrarla después del st.rerun()."""
+    import streamlit as st
+
+    st.session_state["_aviso_sigci"] = mensaje
+
+
+def mostrar_aviso() -> None:
+    """Muestra (una sola vez) la confirmación guardada con avisar()."""
+    import streamlit as st
+
+    mensaje = st.session_state.pop("_aviso_sigci", None)
+    if mensaje:
+        st.success(mensaje, icon="✅")
+        st.toast(mensaje, icon="✅")

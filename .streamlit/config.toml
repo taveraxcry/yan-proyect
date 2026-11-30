@@ -12,3 +12,7 @@ headless = true
 
 [browser]
 gatherUsageStats = false
+
+[client]
+# Nunca mostrar trazas técnicas al usuario (los errores se registran en la consola).
+showErrorDetails = "none"

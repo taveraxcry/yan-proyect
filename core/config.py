@@ -84,3 +84,27 @@ PIN_PILOTO = "1234"
 SEMAFORO_ETIQUETA = {"rojo": "🔴 Alto", "amarillo": "🟠 Medio", "verde": "🟢 Bajo"}
 COMPONENTES_CORTO = {"humano": "Personas", "estructural": "Procesos", "relacional": "Relaciones"}
 ZONA_HORARIA_HORAS = -5  # Colombia (sin horario de verano). SQLite guarda UTC.
+
+# --- Acceso ----------------------------------------------------------------------
+MAX_INTENTOS_PIN = 5     # intentos fallidos seguidos antes de bloquear
+BLOQUEO_SEGUNDOS = 60    # duración del bloqueo
+
+# --- Ayudas en lenguaje sencillo (help=) -----------------------------------------
+AYUDA_DOMINIO = (
+    "¿Qué tan bien lo sabe hacer esta persona?\n\n"
+    "- **0 · No lo sabe**\n- **1 · Lo hace con ayuda** de alguien\n- **2 · Lo hace solo**, sin ayuda\n"
+    "- **3 · Lo hace y resuelve problemas** cuando algo sale mal\n- **4 · Puede enseñarlo** a otra persona\n\n"
+    "Desde el nivel 2 la persona cuenta como respaldo del saber."
+)
+AYUDA_DOCUMENTACION = (
+    "¿Qué tan escrito está este saber?\n\n"
+    "- **0 · Solo en la cabeza de alguien**: no hay nada escrito\n- **1 · Notas sueltas**\n"
+    "- **2 · Procedimiento escrito**, paso a paso\n"
+    "- **3 · Procedimiento probado por otra persona**: alguien distinto lo siguió y le funcionó"
+)
+AYUDA_CRITICIDAD = "1 = si falta, casi no afecta · 5 = si falta, la empresa se frena o pierde clientes."
+AYUDA_COMPROBADO = ("**Declarado** es lo que la empresa dice. **Comprobado** es lo que un responsable validó "
+                    "con una evidencia (foto, audio o texto) que subió otra persona.")
+LARGO_MINIMO_DESCRIPCION = 10
+LARGO_MAXIMO_DESCRIPCION = 2000
+MAX_ARCHIVOS_APORTE = 10

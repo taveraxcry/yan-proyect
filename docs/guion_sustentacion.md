@@ -33,7 +33,7 @@
 ### Minutos 2:50 – 5:20 · Fórmulas, arquitectura y diagnóstico del piloto (Diapositivas 5–7)
 - **Fórmulas (1:00):** *"Cada saber mide cuántas personas lo hacen solas ($n \ge 2$) para obtener el respaldo $R(n)$ y su documentación $D$. Con eso obtenemos la Solidez $S$. Al cruzar la solidez verificada con el costo de aprendizaje y los días de parada, obtenemos el Capital en Riesgo en pesos."*
 - **Controles (0:45):** *"Todo corre en local en Python, Streamlit y SQLite. Toda escritura deja rastro en una bitácora que SQLite impide modificar o borrar. Ningún usuario puede validar su propio aporte."*
-- **Piloto ilustrativo (0:45):** *"Usamos el caso ilustrativo Café Altura S.A.S.: 9 empleados y 12 saberes. Al inicio, aunque declaran 44,4 % de respaldo, su ICC verificado es 0,0 % y el capital en riesgo llega a \$123.400.000. Para la demostración partimos del escenario demo con 5 aportes ya validados: **8,3 % verificado**, **8 dependencias críticas** y **\$117.425.000** en riesgo, donde `SAB-001` (trámite de exportación) aún depende solo de Andrés (\$16.150.000 en riesgo)."*
+- **Piloto ilustrativo (0:45):** *"Usamos el caso ilustrativo Café Altura S.A.S.: 9 empleados y 12 saberes. Al inicio, aunque declaran 44,4 % de respaldo, su ICC verificado es 0,0 % y el capital en riesgo llega a \$123.400.000. Para la demostración partimos del escenario demo con 5 aportes ya validados y 1 acción de mejora cerrada en `SAB-005`: **8,3 % verificado**, **8 dependencias críticas**, **\$117.425.000** en riesgo y **\$350.000** de ahorro comprobado, donde `SAB-001` (trámite de exportación) aún depende solo de Andrés (\$16.150.000 en riesgo)."*
 
 ---
 

@@ -1,7 +1,6 @@
 """Página 5 — Reporte PDF, copia de seguridad, configuración y bitácora (solo responsable)."""
 from __future__ import annotations
 
-import json
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -11,37 +10,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import pandas as pd  # noqa: E402
 import streamlit as st  # noqa: E402
 
-from core import bitacora, calculos, config, db, reporte_pdf, repositorio, respaldo  # noqa: E402
-from seed.piloto_cafe import cargar_piloto  # noqa: E402
+from core import auth, bitacora, calculos, config, reporte_pdf, repositorio, respaldo  # noqa: E402
 
 st.set_page_config(page_title="Reporte y configuración — SIGCI", page_icon="📄", layout="wide")
 
-
-@st.cache_resource
-def _obtener_conexion():
-    conn = db.conectar()
-    cargar_piloto(conn)
-    return conn
-
-
-def _verificar_responsable() -> int:
-    persona_id = st.session_state.get("persona_id")
-    rol = st.session_state.get("rol")
-    if not persona_id:
-        st.warning("Debes iniciar sesión en la página principal para acceder a esta sección.")
-        st.stop()
-    if rol != "responsable":
-        st.error("Esta sección es exclusiva para usuarios con rol de **responsable**.")
-        st.stop()
-    return int(persona_id)
-
-
-conn = _obtener_conexion()
-actor_id = _verificar_responsable()
+auth.requerir_sesion("responsable")
+conn = auth.conexion()
+actor_id = int(st.session_state["persona_id"])
 
 st.title("Reporte y configuración")
 if repositorio.es_piloto(conn):
     st.caption(f"🏷️ {config.ETIQUETA_PILOTO}")
+auth.mostrar_aviso()
 
 tab_reporte, tab_empresa, tab_personas, tab_bitacora = st.tabs(
     ["📄 Reporte y respaldo", "🏢 Empresa", "👥 Personas", "📜 Bitácora"]
@@ -58,11 +38,14 @@ with tab_reporte:
     )
 
     if st.button("Generar PDF", type="primary"):
-        with st.spinner("Generando reporte PDF y verificando huellas..."):
-            pdf_bytes = reporte_pdf.generar_pdf(conn, actor_id)
-        st.session_state["ultimo_pdf_sigci"] = pdf_bytes
-        st.session_state["ultimo_pdf_nombre"] = f"reporte_sigci_{datetime.now().strftime('%Y%m%d_%H%M')}.pdf"
-        st.success("Reporte PDF generado correctamente y registrado en la bitácora.")
+        try:
+            with st.spinner("Generando reporte PDF y verificando huellas..."):
+                pdf_bytes = reporte_pdf.generar_pdf(conn, actor_id)
+            st.session_state["ultimo_pdf_sigci"] = pdf_bytes
+            st.session_state["ultimo_pdf_nombre"] = f"reporte_sigci_{datetime.now().strftime('%Y%m%d_%H%M')}.pdf"
+            st.success("Reporte PDF generado correctamente y registrado en la bitácora.")
+        except Exception as exc:
+            auth.mostrar_error_inesperado(exc)
 
     if "ultimo_pdf_sigci" in st.session_state:
         st.download_button(
@@ -77,11 +60,14 @@ with tab_reporte:
     st.subheader("Copia de seguridad completa (.zip)")
     st.write("Incluye la base de datos `sigci.db` y todos los archivos de `evidencias/`.")
     if st.button("Preparar copia de seguridad (.zip)"):
-        with st.spinner("Empaquetando base de datos y evidencias..."):
-            zip_bytes = respaldo.exportar_zip()
-        st.session_state["ultimo_zip_sigci"] = zip_bytes
-        st.session_state["ultimo_zip_nombre"] = f"respaldo_sigci_{datetime.now().strftime('%Y%m%d_%H%M')}.zip"
-        st.success("Copia de seguridad lista para descargar.")
+        try:
+            with st.spinner("Empaquetando base de datos y evidencias..."):
+                zip_bytes = respaldo.exportar_zip()
+            st.session_state["ultimo_zip_sigci"] = zip_bytes
+            st.session_state["ultimo_zip_nombre"] = f"respaldo_sigci_{datetime.now().strftime('%Y%m%d_%H%M')}.zip"
+            st.success("Copia de seguridad lista para descargar.")
+        except Exception as exc:
+            auth.mostrar_error_inesperado(exc)
 
     if "ultimo_zip_sigci" in st.session_state:
         st.download_button(
@@ -147,10 +133,12 @@ with tab_empresa:
                                 "costo_dia_parada": float(costo_dia_parada),
                             },
                         )
-                        st.success("Datos de la empresa actualizados y registrados en la bitácora.")
+                        auth.avisar("Datos de la empresa actualizados y registrados en la bitácora.")
                         st.rerun()
-                    except repositorio.ErrorSIGCI as exc:
+                    except (repositorio.ErrorSIGCI, ValueError) as exc:
                         st.error(str(exc))
+                    except Exception as exc:
+                        auth.mostrar_error_inesperado(exc)
 
 # ---------------------------------------------------------------------------
 # Tab 3: Personas y autorización de datos (Ley 1581 de 2012)
@@ -205,10 +193,12 @@ with tab_personas:
                             "autoriza_datos": p_autoriza,
                         },
                     )
-                    st.success(f"Persona **{p_nombre.strip()}** creada correctamente.")
+                    auth.avisar(f"Persona {p_nombre.strip()} creada correctamente.")
                     st.rerun()
-                except repositorio.ErrorSIGCI as exc:
+                except (repositorio.ErrorSIGCI, ValueError) as exc:
                     st.error(str(exc))
+                except Exception as exc:
+                    auth.mostrar_error_inesperado(exc)
 
     with col_corregir:
         st.markdown("#### Corregir persona existente")
@@ -249,10 +239,12 @@ with tab_personas:
                         if e_pin_nuevo.strip():
                             datos_act["pin"] = e_pin_nuevo.strip()
                         repositorio.actualizar_persona(conn, actor_id, sel_id, datos_act)
-                        st.success("Cambios guardados y registrados en la bitácora.")
+                        auth.avisar("Cambios de persona guardados y registrados en la bitácora.")
                         st.rerun()
-                    except repositorio.ErrorSIGCI as exc:
+                    except (repositorio.ErrorSIGCI, ValueError) as exc:
                         st.error(str(exc))
+                    except Exception as exc:
+                        auth.mostrar_error_inesperado(exc)
 
 # ---------------------------------------------------------------------------
 # Tab 4: Bitácora completa (solo lectura)

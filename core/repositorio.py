@@ -221,6 +221,30 @@ def actualizar_saber(conn: sqlite3.Connection, persona_id: int, saber_id: int, d
 modificar_saber = actualizar_saber  # alias
 
 
+def buscar_saberes(conn: sqlite3.Connection, texto: str) -> set[int]:
+    """Ids de los saberes activos que coinciden con `texto` (RF-20).
+
+    Busca, sin importar tildes ni mayúsculas, en código, nombre, descripción, área, tipo de saber
+    y nombres de las personas que lo dominan. Cada palabra del texto debe aparecer en algún campo.
+    """
+    palabras = calculos.normalizar_texto(texto).split()
+    if not palabras:
+        return {s["id"] for s in listar_saberes(conn)}
+    personas: dict[int, list[str]] = {}
+    for d in conn.execute(
+        "SELECT d.saber_id, p.nombre FROM dominio d JOIN persona p ON p.id = d.persona_id"
+    ).fetchall():
+        personas.setdefault(d["saber_id"], []).append(d["nombre"])
+    encontrados = set()
+    for s in listar_saberes(conn):
+        campos = [s["codigo"], s["nombre"], s["descripcion"], s["area"], s["componente"],
+                  config.COMPONENTES_CORTO.get(s["componente"] or "", ""), *personas.get(s["id"], [])]
+        bolsa = " ".join(calculos.normalizar_texto(c) for c in campos)
+        if all(pal in bolsa for pal in palabras):
+            encontrados.add(s["id"])
+    return encontrados
+
+
 # ---------------------------------------------------------------------------
 # Dominio (quién sabe qué)
 # ---------------------------------------------------------------------------
