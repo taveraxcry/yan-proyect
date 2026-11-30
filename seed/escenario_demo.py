@@ -107,6 +107,7 @@ def cargar_escenario(conn: sqlite3.Connection) -> bool:
 
 
 def _borrar_datos() -> None:
+    """Borra la base y las evidencias de data/ (para --desde-cero)."""
     if config.DB_PATH.exists():
         config.DB_PATH.unlink()
     if config.EVIDENCIAS_DIR.exists():

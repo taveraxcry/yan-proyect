@@ -146,14 +146,14 @@ def test_pin_se_guarda_con_hash(conn_piloto):
 def test_nivel_verificado_no_se_cambia_a_mano(conn_piloto):
     saber = repositorio.listar_saberes(conn_piloto)[0]
     with pytest.raises(repositorio.ErrorSIGCI):
-        repositorio.modificar_saber(conn_piloto, 1, saber["id"], {"nivel_doc_verificado": 3})
+        repositorio.actualizar_saber(conn_piloto, 1, saber["id"], {"nivel_doc_verificado": 3})
 
 
 def test_modificar_saber_deja_antes_y_despues(conn_piloto):
     from core import bitacora
 
     saber = repositorio.listar_saberes(conn_piloto)[0]
-    repositorio.modificar_saber(conn_piloto, 1, saber["id"], {"criticidad": 4})
+    repositorio.actualizar_saber(conn_piloto, 1, saber["id"], {"criticidad": 4})
     ultima = bitacora.listar(conn_piloto, "saber", saber["id"], limite=1)[0]
     assert ultima["accion"] == "modificar"
     assert ultima["detalle"]["antes"] == {"criticidad": 5}

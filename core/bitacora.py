@@ -46,6 +46,7 @@ def listar(
     entidad_id: int | None = None,
     limite: int | None = None,
 ) -> list[dict[str, Any]]:
+    """Entradas de la bitácora (más reciente primero), filtrables por entidad e id."""
     sql = (
         "SELECT b.*, p.nombre AS persona_nombre FROM bitacora b "
         "LEFT JOIN persona p ON p.id = b.persona_id WHERE 1=1"

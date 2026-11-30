@@ -21,11 +21,13 @@ class ErrorSIGCI(Exception):
 # ---------------------------------------------------------------------------
 
 def _fila(conn: sqlite3.Connection, tabla: str, id_: int) -> dict[str, Any] | None:
+    """Una fila de `tabla` por id, como dict (None si no existe)."""
     r = conn.execute(f"SELECT * FROM {tabla} WHERE id = ?", (id_,)).fetchone()
     return dict(r) if r else None
 
 
 def _insertar(conn: sqlite3.Connection, tabla: str, datos: dict[str, Any]) -> int:
+    """INSERT de `datos` en `tabla`; devuelve el id nuevo. Solo se usa dentro de una transacción."""
     columnas = ", ".join(datos)
     marcas = ", ".join("?" for _ in datos)
     cur = conn.execute(f"INSERT INTO {tabla} ({columnas}) VALUES ({marcas})", tuple(datos.values()))
@@ -33,12 +35,14 @@ def _insertar(conn: sqlite3.Connection, tabla: str, datos: dict[str, Any]) -> in
 
 
 def _actualizar(conn: sqlite3.Connection, tabla: str, id_: int, cambios: dict[str, Any]) -> None:
+    """UPDATE de `cambios` en la fila `id_` de `tabla`. Solo se usa dentro de una transacción."""
     asignaciones = ", ".join(f"{c} = ?" for c in cambios)
     conn.execute(f"UPDATE {tabla} SET {asignaciones} WHERE id = ?", (*cambios.values(), id_))
 
 
 def _diferencias(actual: dict[str, Any], cambios: dict[str, Any]) -> tuple[dict, dict]:
     # Un texto vacío equivale a "sin dato" (None): no cuenta como cambio.
+    """Compara la fila actual con los cambios y devuelve (antes, despues) solo de lo que cambia."""
     for k, v in list(cambios.items()):
         if isinstance(v, str) and not v.strip():
             cambios[k] = None
@@ -47,7 +51,10 @@ def _diferencias(actual: dict[str, Any], cambios: dict[str, Any]) -> tuple[dict,
     return antes, despues
 
 
-def _log(conn, actor_id, accion, entidad, entidad_id, antes=None, despues=None, nota=None) -> int:
+def _log(conn: sqlite3.Connection, actor_id: int | None, accion: str, entidad: str, entidad_id: int | None,
+         antes: dict[str, Any] | None = None, despues: dict[str, Any] | None = None,
+         nota: str | None = None) -> int:
+    """Atajo para registrar en la bitácora con el detalle estándar {antes, despues, nota}."""
     return bitacora.registrar(conn, actor_id, accion, entidad, entidad_id,
                               bitacora.detalle(antes, despues, nota))
 
@@ -59,12 +66,14 @@ CAMPOS_EMPRESA = ("nombre", "sector", "num_empleados", "valor_hora", "costo_dia_
 
 
 def obtener_empresa(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    """La empresa registrada (la app maneja una sola), o None."""
     r = conn.execute("SELECT * FROM empresa ORDER BY id LIMIT 1").fetchone()
     return dict(r) if r else None
 
 
 def crear_empresa(conn: sqlite3.Connection, persona_id: int | None, datos: dict[str, Any],
                   nota: str | None = None) -> int:
+    """Crea la empresa y lo registra en la bitácora."""
     datos = {k: v for k, v in datos.items() if k in CAMPOS_EMPRESA}
     if not str(datos.get("nombre", "")).strip():
         raise ErrorSIGCI("El nombre de la empresa es obligatorio.")
@@ -96,15 +105,18 @@ CAMPOS_PERSONA = ("nombre", "cargo", "area", "rol", "autoriza_datos", "activo")
 
 
 def listar_personas(conn: sqlite3.Connection, solo_activas: bool = True) -> list[dict[str, Any]]:
+    """Personas ordenadas por nombre (por defecto, solo las activas)."""
     sql = "SELECT * FROM persona" + (" WHERE activo = 1" if solo_activas else "") + " ORDER BY nombre"
     return [dict(r) for r in conn.execute(sql).fetchall()]
 
 
 def obtener_persona(conn: sqlite3.Connection, persona_id: int) -> dict[str, Any] | None:
+    """Una persona por id (con su pin_hash), o None."""
     return _fila(conn, "persona", persona_id)
 
 
 def _normalizar_persona(datos: dict[str, Any]) -> dict[str, Any]:
+    """Deja solo los campos permitidos y valida el rol."""
     limpio = {k: v for k, v in datos.items() if k in CAMPOS_PERSONA}
     for k in ("autoriza_datos", "activo"):
         if k in limpio:
@@ -153,6 +165,7 @@ def actualizar_persona(conn: sqlite3.Connection, persona_id_actor: int, persona_
 
 
 def autenticar(conn: sqlite3.Connection, persona_id: int, pin: str) -> dict[str, Any] | None:
+    """La persona si está activa y el PIN coincide; si no, None."""
     p = obtener_persona(conn, persona_id)
     if p and p["activo"] and auth.verificar_pin(pin, p["pin_hash"]):
         return p
@@ -169,15 +182,18 @@ CAMPOS_SABER = (
 
 
 def listar_saberes(conn: sqlite3.Connection, solo_activos: bool = True) -> list[dict[str, Any]]:
+    """Saberes ordenados por código (por defecto, solo los activos)."""
     sql = "SELECT * FROM saber" + (" WHERE estado = 'activo'" if solo_activos else "") + " ORDER BY codigo"
     return [dict(r) for r in conn.execute(sql).fetchall()]
 
 
 def obtener_saber(conn: sqlite3.Connection, saber_id: int) -> dict[str, Any] | None:
+    """Un saber por id, o None."""
     return _fila(conn, "saber", saber_id)
 
 
 def siguiente_codigo_saber(conn: sqlite3.Connection) -> str:
+    """Siguiente código libre con formato SAB-001."""
     r = conn.execute("SELECT codigo FROM saber WHERE codigo LIKE 'SAB-%' ORDER BY codigo DESC LIMIT 1").fetchone()
     numero = int(r["codigo"].split("-")[1]) + 1 if r else 1
     return f"SAB-{numero:03d}"
@@ -185,6 +201,7 @@ def siguiente_codigo_saber(conn: sqlite3.Connection) -> str:
 
 def crear_saber(conn: sqlite3.Connection, persona_id: int | None, datos: dict[str, Any],
                 nota: str | None = None) -> int:
+    """Crea un saber (con nivel de documentación verificado en 0) y lo registra en la bitácora."""
     datos = {k: v for k, v in datos.items() if k in CAMPOS_SABER}
     if not str(datos.get("nombre", "")).strip():
         raise ErrorSIGCI("El nombre del saber es obligatorio.")
@@ -204,6 +221,7 @@ def crear_saber(conn: sqlite3.Connection, persona_id: int | None, datos: dict[st
 
 
 def actualizar_saber(conn: sqlite3.Connection, persona_id: int, saber_id: int, datos: dict[str, Any]) -> None:
+    """Corrige datos de un saber guardando antes y después. Nunca cambia el nivel verificado."""
     if "nivel_doc_verificado" in datos:
         raise ErrorSIGCI("El nivel verificado solo cambia al validar una evidencia.")
     cambios = {k: v for k, v in datos.items() if k in CAMPOS_SABER and k != "codigo"}
@@ -217,8 +235,6 @@ def actualizar_saber(conn: sqlite3.Connection, persona_id: int, saber_id: int, d
     except sqlite3.IntegrityError as e:
         raise ErrorSIGCI(f"No se pudo guardar: {e}") from e
 
-
-modificar_saber = actualizar_saber  # alias
 
 
 def buscar_saberes(conn: sqlite3.Connection, texto: str) -> set[int]:
@@ -250,6 +266,7 @@ def buscar_saberes(conn: sqlite3.Connection, texto: str) -> set[int]:
 # ---------------------------------------------------------------------------
 
 def listar_dominios(conn: sqlite3.Connection, saber_id: int | None = None) -> list[dict[str, Any]]:
+    """Niveles de las personas (de un saber o de todos), con nombre y cargo."""
     sql = (
         "SELECT d.*, p.nombre AS persona_nombre, p.cargo AS persona_cargo "
         "FROM dominio d JOIN persona p ON p.id = d.persona_id"
@@ -263,6 +280,7 @@ def listar_dominios(conn: sqlite3.Connection, saber_id: int | None = None) -> li
 
 
 def obtener_dominio(conn: sqlite3.Connection, saber_id: int, persona_id: int) -> dict[str, Any] | None:
+    """El nivel de una persona en un saber, o None."""
     r = conn.execute(
         "SELECT * FROM dominio WHERE saber_id = ? AND persona_id = ?", (saber_id, persona_id)
     ).fetchone()
@@ -311,6 +329,7 @@ def listar_aportes(
     conn: sqlite3.Connection, estado: str | None = None, persona_id: int | None = None,
     saber_id: int | None = None,
 ) -> list[dict[str, Any]]:
+    """Aportes con nombre de la persona y del saber, filtrables por estado, persona o saber."""
     sql = (
         "SELECT a.*, p.nombre AS persona_nombre, s.codigo AS saber_codigo, s.nombre AS saber_nombre "
         "FROM aporte a JOIN persona p ON p.id = a.persona_id LEFT JOIN saber s ON s.id = a.saber_id WHERE 1=1"
@@ -325,11 +344,13 @@ def listar_aportes(
 
 
 def contar_pendientes(conn: sqlite3.Connection) -> int:
+    """Cuántos aportes están en revisión."""
     return conn.execute("SELECT COUNT(*) FROM aporte WHERE estado = 'en_revision'").fetchone()[0]
 
 
 def listar_evidencias(conn: sqlite3.Connection, saber_id: int | None = None,
                       aporte_id: int | None = None) -> list[dict[str, Any]]:
+    """Evidencias con quién las subió y el estado del aporte, filtrables por saber o aporte."""
     sql = (
         "SELECT e.*, p.nombre AS subido_por_nombre, a.estado AS aporte_estado "
         "FROM evidencia e LEFT JOIN persona p ON p.id = e.subido_por "
@@ -372,7 +393,9 @@ def texto_de_evidencia(evidencia: dict[str, Any]) -> str:
     return ruta.read_text(encoding="utf-8") if evidencia.get("ruta") and ruta.is_file() else ""
 
 
-def _insertar_evidencia(conn, persona_id, saber_id, aporte_id, meta: dict[str, Any]) -> int:
+def _insertar_evidencia(conn: sqlite3.Connection, persona_id: int | None, saber_id: int | None,
+                        aporte_id: int | None, meta: dict[str, Any]) -> int:
+    """Inserta una evidencia con soporte 'soportado' y registra 'adjuntar' (sin commit)."""
     datos = {
         "saber_id": saber_id, "aporte_id": aporte_id,
         "tipo_archivo": meta["tipo_archivo"], "nombre_original": meta.get("nombre_original"),
@@ -418,6 +441,7 @@ def registrar_aporte(
 
 
 def obtener_aporte(conn: sqlite3.Connection, aporte_id: int) -> dict[str, Any] | None:
+    """Un aporte por id, o None."""
     return _fila(conn, "aporte", aporte_id)
 
 
@@ -435,7 +459,8 @@ def evidencias_sueltas_por_validar(conn: sqlite3.Connection) -> list[dict[str, A
 # Validar y rechazar (solo responsable, nunca lo propio)
 # ---------------------------------------------------------------------------
 
-def _exigir_validador(conn, validador_id: int, autores: set[int | None]) -> None:
+def _exigir_validador(conn: sqlite3.Connection, validador_id: int, autores: set[int | None]) -> None:
+    """Lanza ErrorSIGCI si quien valida no es responsable o si es autor de lo que valida."""
     validador = obtener_persona(conn, validador_id)
     if not validador or validador["rol"] != "responsable":
         raise ErrorSIGCI("Solo un responsable puede validar o rechazar.")
@@ -522,6 +547,7 @@ def validar_aporte(
 
 
 def rechazar_aporte(conn: sqlite3.Connection, validador_id: int, aporte_id: int, comentario: str) -> None:
+    """Devuelve un aporte con comentario obligatorio; no cambia ningún indicador."""
     aporte = obtener_aporte(conn, aporte_id)
     if aporte is None:
         raise ErrorSIGCI("El aporte no existe.")
@@ -570,6 +596,7 @@ def evaluaciones(conn: sqlite3.Connection) -> list[dict[str, Any]]:
 
 
 def acciones_para_ahorro(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+    """Acciones de mejora con la marca `evidencia_verificada` para calcular el ahorro."""
     sql = (
         "SELECT a.*, (e.soporte = 'verificado') AS evidencia_verificada "
         "FROM accion_mejora a LEFT JOIN evidencia e ON e.id = a.evidencia_id"
@@ -578,9 +605,11 @@ def acciones_para_ahorro(conn: sqlite3.Connection) -> list[dict[str, Any]]:
 
 
 def balance(conn: sqlite3.Connection) -> dict[str, Any]:
+    """Los indicadores de la empresa (declarados y verificados) calculados por core/calculos.py."""
     return calculos.balance(evaluaciones(conn), acciones_para_ahorro(conn))
 
 
 def es_piloto(conn: sqlite3.Connection) -> bool:
+    """True si la empresa es la del piloto (para mostrar la etiqueta 'Datos ilustrativos')."""
     empresa = obtener_empresa(conn)
     return bool(empresa and empresa["nombre"] == config.EMPRESA_PILOTO)

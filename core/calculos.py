@@ -6,9 +6,12 @@ responsable distinto de quien subió la evidencia).
 """
 from __future__ import annotations
 
-from typing import Any, Iterable, Mapping
+from typing import TYPE_CHECKING, Any, Iterable, Mapping
 
 from core import config
+
+if TYPE_CHECKING:  # solo para los type hints
+    import sqlite3
 
 # ---------------------------------------------------------------------------
 # Fórmulas básicas
@@ -74,10 +77,12 @@ def icc(pares: Iterable[tuple[float, float]]) -> float:
 
 
 def es_dependencia_critica(criticidad: int, n: int) -> bool:
+    """Criticidad >= 4 y como máximo 1 persona que lo domina."""
     return criticidad >= config.CRITICIDAD_DEPENDENCIA and n <= config.MAX_PERSONAS_DEPENDENCIA
 
 
 def ahorro_accion(valor_antes: float | None, valor_despues: float | None, valor_unitario: float | None) -> float:
+    """(valor antes − valor después) × valor unitario; 0 si falta algún dato."""
     if valor_antes is None or valor_despues is None or valor_unitario is None:
         return 0.0
     return (valor_antes - valor_despues) * valor_unitario
@@ -159,6 +164,7 @@ def balance(evaluaciones: Iterable[Mapping[str, Any]], acciones: Iterable[Mappin
 
 
 def top_capital_riesgo(evaluaciones: Iterable[Mapping[str, Any]], k: int = 5) -> list[Mapping[str, Any]]:
+    """Los k saberes con mayor capital en riesgo."""
     return sorted(evaluaciones, key=lambda e: e["capital_riesgo"], reverse=True)[:k]
 
 
@@ -225,7 +231,7 @@ def normalizar_texto(texto: Any) -> str:
 # y calculan con las funciones puras de arriba.
 # ---------------------------------------------------------------------------
 
-def tabla_saberes(conn) -> list[dict[str, Any]]:
+def tabla_saberes(conn: "sqlite3.Connection") -> list[dict[str, Any]]:
     """Un dict por saber activo: id, codigo, nombre, area, componente, criticidad, s_declarada,
     s_verificada, riesgo_verificado, exposicion, capital_riesgo, semaforo (verificado), y más."""
     from core import repositorio  # import local: repositorio importa este módulo
@@ -233,7 +239,7 @@ def tabla_saberes(conn) -> list[dict[str, Any]]:
     return repositorio.evaluaciones(conn)
 
 
-def indicadores_empresa(conn) -> dict[str, Any]:
+def indicadores_empresa(conn: "sqlite3.Connection") -> dict[str, Any]:
     """icc_declarado, icc_verificado, dependencias_declaradas, dependencias_verificadas,
     capital_riesgo_total, ahorro_comprobado (y sus versiones declaradas)."""
     from core import repositorio

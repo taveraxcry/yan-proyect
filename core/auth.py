@@ -5,9 +5,12 @@ import hashlib
 import hmac
 import secrets
 import time
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any, Callable
 
 from core import config
+
+if TYPE_CHECKING:  # solo para los type hints
+    import sqlite3
 
 _ITERACIONES = 100_000
 
@@ -119,12 +122,13 @@ def requerir_sesion(rol: str | None = None) -> None:
         st.stop()
 
 
-def conexion():
+def conexion() -> "sqlite3.Connection":
     """Conexión compartida (cacheada) a la base; carga el piloto si la base está vacía."""
     import streamlit as st
 
     @st.cache_resource
-    def _abrir():
+    def _abrir() -> "sqlite3.Connection":
+        """Abre la base una sola vez por proceso y carga el piloto si está vacía."""
         from core import db
         from seed.piloto_cafe import cargar_piloto
 
