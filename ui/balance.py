@@ -1,0 +1,199 @@
+"""Balance ejecutivo de capital intelectual para el responsable.
+
+Todas las cifras provienen de `core/repositorio.py` y `core/calculos.py`: esta pantalla
+no realiza cálculos propios.
+"""
+from __future__ import annotations
+
+import sqlite3
+from typing import Any
+
+import pandas as pd
+import plotly.graph_objects as go
+import streamlit as st
+
+from core import calculos, config, repositorio
+
+_COLORES_SEMAFORO = {
+    "rojo": config.COLOR_ROJO,
+    "amarillo": config.COLOR_AMARILLO,
+    "verde": config.COLOR_VERDE,
+}
+
+_ETIQUETAS_SEMAFORO = {
+    "rojo": "🔴 Alto",
+    "amarillo": "🟠 Medio",
+    "verde": "🟢 Bajo",
+}
+
+
+def _aportes_validados_por_persona(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+    """Lista alfabética (sin ranking ni puntos) de aportes validados por persona."""
+    filas = conn.execute(
+        """
+        SELECT p.nombre, COALESCE(p.cargo, '') AS cargo, COALESCE(p.area, '') AS area,
+               COUNT(a.id) AS aportes_validados
+        FROM persona p
+        LEFT JOIN aporte a
+          ON a.persona_id = p.id AND a.estado = 'validado'
+        WHERE p.activo = 1
+        GROUP BY p.id
+        ORDER BY p.nombre ASC
+        """
+    ).fetchall()
+    return [dict(r) for r in filas]
+
+
+def _grafica_capital_en_riesgo(evaluaciones: list[dict[str, Any]]) -> go.Figure:
+    """Gráfica Plotly de barras horizontales de capital en riesgo por saber, por semáforo."""
+    ordenadas = sorted(evaluaciones, key=lambda e: e["capital_riesgo"])
+    etiquetas = [f"{e['codigo']} · {e['nombre']}" for e in ordenadas]
+    valores = [e["capital_riesgo"] for e in ordenadas]
+    colores = [_COLORES_SEMAFORO.get(e["semaforo_verificado"], config.COLOR_PRIMARIO) for e in ordenadas]
+    textos = [calculos.formato_pesos(v) for v in valores]
+    custom = [
+        [
+            calculos.formato_porcentaje(e["solidez_verificada"]),
+            f"{e['riesgo_verificado']:.2f}".replace(".", ","),
+            _ETIQUETAS_SEMAFORO.get(e["semaforo_verificado"], ""),
+        ]
+        for e in ordenadas
+    ]
+
+    fig = go.Figure(
+        go.Bar(
+            x=valores,
+            y=etiquetas,
+            orientation="h",
+            marker_color=colores,
+            text=textos,
+            textposition="outside",
+            cliponaxis=False,
+            customdata=custom,
+            hovertemplate=(
+                "<b>%{y}</b><br>"
+                "Capital en riesgo: %{text}<br>"
+                "Solidez verificada: %{customdata[0]}<br>"
+                "Riesgo verificado: %{customdata[1]} (%{customdata[2]})"
+                "<extra></extra>"
+            ),
+        )
+    )
+    altura = max(320, 38 * len(ordenadas) + 80)
+    fig.update_layout(
+        height=altura,
+        margin=dict(l=10, r=120, t=20, b=30),
+        xaxis=dict(
+            title="Capital en riesgo (COP)",
+            tickprefix="$",
+            separatethousands=True,
+            gridcolor="#E8EDF2",
+        ),
+        yaxis=dict(title="", automargin=True),
+        plot_bgcolor="rgba(0,0,0,0)",
+        paper_bgcolor="rgba(0,0,0,0)",
+        font=dict(color=config.COLOR_TEXTO, size=12),
+    )
+    return fig
+
+
+def mostrar_balance(conn: sqlite3.Connection) -> None:
+    """Renderiza el Balance completo para el rol responsable."""
+    empresa = repositorio.obtener_empresa(conn)
+    nombre_empresa = empresa["nombre"] if empresa else "Empresa"
+
+    st.subheader(f"Balance de conocimiento — {nombre_empresa}")
+
+    if repositorio.es_piloto(conn):
+        st.caption(f"🏷️ {config.ETIQUETA_PILOTO}")
+
+    # Aviso de aportes en revisión
+    pendientes = repositorio.contar_pendientes(conn)
+    if pendientes > 0:
+        texto = "1 aporte en revisión pendiente por validar." if pendientes == 1 else f"{pendientes} aportes en revisión pendientes por validar."
+        st.warning(f"Tienes **{texto}** Revisa la sección **Validar** para actualizar los indicadores verificados.")
+    else:
+        st.info("No hay aportes pendientes de revisión en este momento.")
+
+    # 4 tarjetas principales
+    indicadores = repositorio.balance(conn)
+    c1, c2, c3, c4 = st.columns(4)
+    with c1:
+        st.metric(
+            label="Conocimiento respaldado",
+            value=calculos.formato_porcentaje(indicadores["icc_verificado"]),
+            delta=f"Declarado: {calculos.formato_porcentaje(indicadores['icc_declarado'])}",
+            delta_color="off",
+        )
+    with c2:
+        st.metric(
+            label="Dependencias críticas",
+            value=str(indicadores["dependencias_verificadas"]),
+            delta=f"Declaradas: {indicadores['dependencias_declaradas']}",
+            delta_color="off",
+        )
+    with c3:
+        st.metric(
+            label="Capital en riesgo total",
+            value=calculos.formato_pesos(indicadores["capital_riesgo_total"]),
+            delta=f"Declarado: {calculos.formato_pesos(indicadores['capital_riesgo_total_declarado'])}",
+            delta_color="off",
+        )
+    with c4:
+        st.metric(
+            label="Ahorro comprobado",
+            value=calculos.formato_pesos(indicadores["ahorro_comprobado"]),
+        )
+
+    evaluaciones = repositorio.evaluaciones(conn)
+    if not evaluaciones:
+        st.info("Aún no hay saberes registrados en el inventario.")
+        return
+
+    st.divider()
+
+    # Top 5 de saberes por capital en riesgo
+    st.markdown("### Top 5 de saberes por capital en riesgo")
+    top5 = calculos.top_capital_riesgo(evaluaciones, k=5)
+    filas_top5 = [
+        {
+            "Semáforo": _ETIQUETAS_SEMAFORO.get(e["semaforo_verificado"], ""),
+            "Código": e["codigo"],
+            "Saber": e["nombre"],
+            "Criticidad": e["criticidad"],
+            "Solidez verificada": calculos.formato_porcentaje(e["solidez_verificada"]),
+            "Capital en riesgo": calculos.formato_pesos(e["capital_riesgo"]),
+        }
+        for e in top5
+    ]
+    st.dataframe(pd.DataFrame(filas_top5), width="stretch", hide_index=True)
+
+    # Gráfica Plotly de capital en riesgo por saber
+    st.markdown("### Capital en riesgo por saber")
+    st.caption("Color según semáforo de riesgo verificado: rojo ≥ 3,0 · amarillo 1,5 a 3,0 · verde < 1,5.")
+    fig = _grafica_capital_en_riesgo(evaluaciones)
+    st.plotly_chart(fig, width="stretch")
+
+    st.divider()
+
+    # Tabla "Aportes validados por persona" (sin ranking ni puntos)
+    st.markdown("### Aportes validados por persona")
+    personas_aportes = _aportes_validados_por_persona(conn)
+    if not personas_aportes:
+        st.info("Aún no hay personas activas registradas.")
+    else:
+        total_validados = sum(p["aportes_validados"] for p in personas_aportes)
+        if total_validados == 0:
+            st.info("Aún no hay aportes validados. Cuando el responsable valide evidencias aparecerán aquí.")
+        tabla_personas = pd.DataFrame(
+            [
+                {
+                    "Persona": p["nombre"],
+                    "Cargo": p["cargo"] or "—",
+                    "Área": p["area"] or "—",
+                    "Aportes validados": p["aportes_validados"],
+                }
+                for p in personas_aportes
+            ]
+        )
+        st.dataframe(tabla_personas, width="stretch", hide_index=True)

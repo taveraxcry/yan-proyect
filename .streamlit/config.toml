@@ -1,0 +1,14 @@
+# Paleta rescatada de Ghost Auditory
+[theme]
+base = "light"
+primaryColor = "#008080"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F3EFE6"
+textColor = "#0A2540"
+
+[server]
+maxUploadSize = 20
+headless = true
+
+[browser]
+gatherUsageStats = false

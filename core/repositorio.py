@@ -1,0 +1,562 @@
+"""Única puerta de escritura a la base de datos.
+
+Cada escritura se hace en una transacción (`with conn:`) que incluye su entrada en la
+bitácora: o quedan las dos, o ninguna. Aquí no se borra nada; corregir es escribir
+de nuevo, y la bitácora guarda el antes y el después.
+"""
+from __future__ import annotations
+
+import sqlite3
+from typing import Any
+
+from core import auth, bitacora, calculos, config
+
+
+class ErrorSIGCI(Exception):
+    """Error de regla de negocio, con un mensaje listo para mostrar en pantalla."""
+
+
+# ---------------------------------------------------------------------------
+# Utilidades internas
+# ---------------------------------------------------------------------------
+
+def _fila(conn: sqlite3.Connection, tabla: str, id_: int) -> dict[str, Any] | None:
+    r = conn.execute(f"SELECT * FROM {tabla} WHERE id = ?", (id_,)).fetchone()
+    return dict(r) if r else None
+
+
+def _insertar(conn: sqlite3.Connection, tabla: str, datos: dict[str, Any]) -> int:
+    columnas = ", ".join(datos)
+    marcas = ", ".join("?" for _ in datos)
+    cur = conn.execute(f"INSERT INTO {tabla} ({columnas}) VALUES ({marcas})", tuple(datos.values()))
+    return cur.lastrowid
+
+
+def _actualizar(conn: sqlite3.Connection, tabla: str, id_: int, cambios: dict[str, Any]) -> None:
+    asignaciones = ", ".join(f"{c} = ?" for c in cambios)
+    conn.execute(f"UPDATE {tabla} SET {asignaciones} WHERE id = ?", (*cambios.values(), id_))
+
+
+def _diferencias(actual: dict[str, Any], cambios: dict[str, Any]) -> tuple[dict, dict]:
+    # Un texto vacío equivale a "sin dato" (None): no cuenta como cambio.
+    for k, v in list(cambios.items()):
+        if isinstance(v, str) and not v.strip():
+            cambios[k] = None
+    antes = {k: actual.get(k) for k in cambios if actual.get(k) != cambios[k]}
+    despues = {k: cambios[k] for k in antes}
+    return antes, despues
+
+
+def _log(conn, actor_id, accion, entidad, entidad_id, antes=None, despues=None, nota=None) -> int:
+    return bitacora.registrar(conn, actor_id, accion, entidad, entidad_id,
+                              bitacora.detalle(antes, despues, nota))
+
+
+# ---------------------------------------------------------------------------
+# Empresa
+# ---------------------------------------------------------------------------
+CAMPOS_EMPRESA = ("nombre", "sector", "num_empleados", "valor_hora", "costo_dia_parada")
+
+
+def obtener_empresa(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    r = conn.execute("SELECT * FROM empresa ORDER BY id LIMIT 1").fetchone()
+    return dict(r) if r else None
+
+
+def crear_empresa(conn: sqlite3.Connection, persona_id: int | None, datos: dict[str, Any],
+                  nota: str | None = None) -> int:
+    datos = {k: v for k, v in datos.items() if k in CAMPOS_EMPRESA}
+    if not str(datos.get("nombre", "")).strip():
+        raise ErrorSIGCI("El nombre de la empresa es obligatorio.")
+    with conn:
+        id_ = _insertar(conn, "empresa", datos)
+        _log(conn, persona_id, "crear", "empresa", id_, None, datos, nota)
+    return id_
+
+
+def actualizar_empresa(conn: sqlite3.Connection, persona_id: int, datos: dict[str, Any]) -> None:
+    """Actualiza la (única) empresa. Si no existe, la crea."""
+    actual = obtener_empresa(conn)
+    if actual is None:
+        crear_empresa(conn, persona_id, datos)
+        return
+    cambios = {k: v for k, v in datos.items() if k in CAMPOS_EMPRESA}
+    antes, despues = _diferencias(actual, cambios)
+    if not despues:
+        return
+    with conn:
+        _actualizar(conn, "empresa", actual["id"], despues)
+        _log(conn, persona_id, "modificar", "empresa", actual["id"], antes, despues)
+
+
+# ---------------------------------------------------------------------------
+# Personas
+# ---------------------------------------------------------------------------
+CAMPOS_PERSONA = ("nombre", "cargo", "area", "rol", "autoriza_datos", "activo")
+
+
+def listar_personas(conn: sqlite3.Connection, solo_activas: bool = True) -> list[dict[str, Any]]:
+    sql = "SELECT * FROM persona" + (" WHERE activo = 1" if solo_activas else "") + " ORDER BY nombre"
+    return [dict(r) for r in conn.execute(sql).fetchall()]
+
+
+def obtener_persona(conn: sqlite3.Connection, persona_id: int) -> dict[str, Any] | None:
+    return _fila(conn, "persona", persona_id)
+
+
+def _normalizar_persona(datos: dict[str, Any]) -> dict[str, Any]:
+    limpio = {k: v for k, v in datos.items() if k in CAMPOS_PERSONA}
+    for k in ("autoriza_datos", "activo"):
+        if k in limpio:
+            limpio[k] = int(bool(limpio[k]))
+    if "rol" in limpio and limpio["rol"] not in ("responsable", "colaborador"):
+        raise ErrorSIGCI("El rol debe ser 'responsable' o 'colaborador'.")
+    if "nombre" in limpio:
+        limpio["nombre"] = str(limpio["nombre"]).strip()
+    return limpio
+
+
+def crear_persona(conn: sqlite3.Connection, persona_id_actor: int | None, datos: dict[str, Any],
+                  nota: str | None = None) -> int:
+    """datos: nombre, cargo, area, rol, pin (4 dígitos), autoriza_datos."""
+    limpio = _normalizar_persona(datos)
+    limpio.setdefault("rol", "colaborador")
+    if not limpio.get("nombre"):
+        raise ErrorSIGCI("El nombre es obligatorio.")
+    pin = str(datos.get("pin", ""))
+    if not auth.pin_valido(pin):
+        raise ErrorSIGCI("El PIN debe tener exactamente 4 dígitos.")
+    with conn:
+        id_ = _insertar(conn, "persona", {**limpio, "pin_hash": auth.hash_pin(pin)})
+        _log(conn, persona_id_actor, "crear", "persona", id_, None, limpio, nota)
+    return id_
+
+
+def actualizar_persona(conn: sqlite3.Connection, persona_id_actor: int, persona_id: int,
+                       datos: dict[str, Any]) -> None:
+    """Cambia datos de una persona. Si `datos` trae "pin", también cambia el PIN."""
+    pin = datos.get("pin")
+    cambios = _normalizar_persona(datos)
+    antes, despues = _diferencias(obtener_persona(conn, persona_id), cambios)
+    if pin:
+        if not auth.pin_valido(str(pin)):
+            raise ErrorSIGCI("El PIN debe tener exactamente 4 dígitos.")
+        antes["pin"], despues["pin"] = "(oculto)", "(cambiado)"
+    if not despues:
+        return
+    with conn:
+        columnas = {k: v for k, v in despues.items() if k != "pin"}
+        if pin:
+            columnas["pin_hash"] = auth.hash_pin(str(pin))
+        _actualizar(conn, "persona", persona_id, columnas)
+        _log(conn, persona_id_actor, "modificar", "persona", persona_id, antes, despues)
+
+
+def autenticar(conn: sqlite3.Connection, persona_id: int, pin: str) -> dict[str, Any] | None:
+    p = obtener_persona(conn, persona_id)
+    if p and p["activo"] and auth.verificar_pin(pin, p["pin_hash"]):
+        return p
+    return None
+
+
+# ---------------------------------------------------------------------------
+# Saberes
+# ---------------------------------------------------------------------------
+CAMPOS_SABER = (
+    "codigo", "nombre", "descripcion", "area", "componente", "criticidad",
+    "horas_aprendizaje", "dias_parada", "nivel_doc_declarado", "estado",
+)
+
+
+def listar_saberes(conn: sqlite3.Connection, solo_activos: bool = True) -> list[dict[str, Any]]:
+    sql = "SELECT * FROM saber" + (" WHERE estado = 'activo'" if solo_activos else "") + " ORDER BY codigo"
+    return [dict(r) for r in conn.execute(sql).fetchall()]
+
+
+def obtener_saber(conn: sqlite3.Connection, saber_id: int) -> dict[str, Any] | None:
+    return _fila(conn, "saber", saber_id)
+
+
+def siguiente_codigo_saber(conn: sqlite3.Connection) -> str:
+    r = conn.execute("SELECT codigo FROM saber WHERE codigo LIKE 'SAB-%' ORDER BY codigo DESC LIMIT 1").fetchone()
+    numero = int(r["codigo"].split("-")[1]) + 1 if r else 1
+    return f"SAB-{numero:03d}"
+
+
+def crear_saber(conn: sqlite3.Connection, persona_id: int | None, datos: dict[str, Any],
+                nota: str | None = None) -> int:
+    datos = {k: v for k, v in datos.items() if k in CAMPOS_SABER}
+    if not str(datos.get("nombre", "")).strip():
+        raise ErrorSIGCI("El nombre del saber es obligatorio.")
+    datos["nombre"] = datos["nombre"].strip()
+    if not datos.get("codigo"):
+        datos["codigo"] = siguiente_codigo_saber(conn)
+    # El nivel verificado nunca se fija al crear: solo cambia al validar una evidencia.
+    datos["nivel_doc_verificado"] = 0
+    datos["creado_por"] = persona_id
+    try:
+        with conn:
+            id_ = _insertar(conn, "saber", datos)
+            _log(conn, persona_id, "crear", "saber", id_, None, datos, nota)
+    except sqlite3.IntegrityError as e:
+        raise ErrorSIGCI(f"No se pudo crear el saber (¿código repetido?): {e}") from e
+    return id_
+
+
+def actualizar_saber(conn: sqlite3.Connection, persona_id: int, saber_id: int, datos: dict[str, Any]) -> None:
+    if "nivel_doc_verificado" in datos:
+        raise ErrorSIGCI("El nivel verificado solo cambia al validar una evidencia.")
+    cambios = {k: v for k, v in datos.items() if k in CAMPOS_SABER and k != "codigo"}
+    antes, despues = _diferencias(obtener_saber(conn, saber_id), cambios)
+    if not despues:
+        return
+    try:
+        with conn:
+            _actualizar(conn, "saber", saber_id, despues)
+            _log(conn, persona_id, "modificar", "saber", saber_id, antes, despues)
+    except sqlite3.IntegrityError as e:
+        raise ErrorSIGCI(f"No se pudo guardar: {e}") from e
+
+
+modificar_saber = actualizar_saber  # alias
+
+
+# ---------------------------------------------------------------------------
+# Dominio (quién sabe qué)
+# ---------------------------------------------------------------------------
+
+def listar_dominios(conn: sqlite3.Connection, saber_id: int | None = None) -> list[dict[str, Any]]:
+    sql = (
+        "SELECT d.*, p.nombre AS persona_nombre, p.cargo AS persona_cargo "
+        "FROM dominio d JOIN persona p ON p.id = d.persona_id"
+    )
+    params: tuple = ()
+    if saber_id is not None:
+        sql += " WHERE d.saber_id = ?"
+        params = (saber_id,)
+    sql += " ORDER BY d.nivel DESC, p.nombre"
+    return [dict(r) for r in conn.execute(sql, params).fetchall()]
+
+
+def obtener_dominio(conn: sqlite3.Connection, saber_id: int, persona_id: int) -> dict[str, Any] | None:
+    r = conn.execute(
+        "SELECT * FROM dominio WHERE saber_id = ? AND persona_id = ?", (saber_id, persona_id)
+    ).fetchone()
+    return dict(r) if r else None
+
+
+def asignar_dominio(
+    conn: sqlite3.Connection, persona_id_actor: int | None, saber_id: int, persona_id: int, nivel: int,
+    nota: str | None = None,
+) -> int:
+    """Nivel declarado de una persona en un saber (lo asigna el responsable).
+
+    Si el nivel ya está verificado, no se cambia a mano: se cambia validando un aporte.
+    """
+    if not 0 <= nivel <= 4:
+        raise ErrorSIGCI("El nivel debe estar entre 0 y 4.")
+    actual = obtener_dominio(conn, saber_id, persona_id)
+    if actual is not None and actual["nivel"] == nivel:
+        return actual["id"]
+    if actual is not None and actual["verificado"]:
+        raise ErrorSIGCI("Este nivel ya está verificado. Para cambiarlo, valida un aporte con evidencia.")
+    persona = obtener_persona(conn, persona_id)
+    if persona is None:
+        raise ErrorSIGCI("La persona no existe.")
+    with conn:
+        if actual is None:
+            id_ = _insertar(conn, "dominio", {"saber_id": saber_id, "persona_id": persona_id, "nivel": nivel})
+            _log(conn, persona_id_actor, "crear", "dominio", id_, None,
+                 {"saber_id": saber_id, "persona_id": persona_id, "persona": persona["nombre"], "nivel": nivel}, nota)
+            return id_
+        conn.execute(
+            "UPDATE dominio SET nivel = ?, actualizado_en = CURRENT_TIMESTAMP WHERE id = ?",
+            (nivel, actual["id"]),
+        )
+        _log(conn, persona_id_actor, "modificar", "dominio", actual["id"],
+             {"persona": persona["nombre"], "nivel": actual["nivel"]},
+             {"persona": persona["nombre"], "nivel": nivel}, nota)
+        return actual["id"]
+
+
+# ---------------------------------------------------------------------------
+# Aportes y evidencias
+# ---------------------------------------------------------------------------
+
+def listar_aportes(
+    conn: sqlite3.Connection, estado: str | None = None, persona_id: int | None = None,
+    saber_id: int | None = None,
+) -> list[dict[str, Any]]:
+    sql = (
+        "SELECT a.*, p.nombre AS persona_nombre, s.codigo AS saber_codigo, s.nombre AS saber_nombre "
+        "FROM aporte a JOIN persona p ON p.id = a.persona_id LEFT JOIN saber s ON s.id = a.saber_id WHERE 1=1"
+    )
+    params: list[Any] = []
+    for campo, valor in (("a.estado", estado), ("a.persona_id", persona_id), ("a.saber_id", saber_id)):
+        if valor is not None:
+            sql += f" AND {campo} = ?"
+            params.append(valor)
+    sql += " ORDER BY a.id DESC"
+    return [dict(r) for r in conn.execute(sql, params).fetchall()]
+
+
+def contar_pendientes(conn: sqlite3.Connection) -> int:
+    return conn.execute("SELECT COUNT(*) FROM aporte WHERE estado = 'en_revision'").fetchone()[0]
+
+
+def listar_evidencias(conn: sqlite3.Connection, saber_id: int | None = None,
+                      aporte_id: int | None = None) -> list[dict[str, Any]]:
+    sql = (
+        "SELECT e.*, p.nombre AS subido_por_nombre, a.estado AS aporte_estado "
+        "FROM evidencia e LEFT JOIN persona p ON p.id = e.subido_por "
+        "LEFT JOIN aporte a ON a.id = e.aporte_id WHERE 1=1"
+    )
+    params: list[Any] = []
+    if saber_id is not None:
+        sql += " AND e.saber_id = ?"
+        params.append(saber_id)
+    if aporte_id is not None:
+        sql += " AND e.aporte_id = ?"
+        params.append(aporte_id)
+    sql += " ORDER BY e.id DESC"
+    return [dict(r) for r in conn.execute(sql, params).fetchall()]
+
+
+def _guardar_texto(codigo_saber: str | None, texto: str) -> dict[str, Any]:
+    """Guarda el texto de un aporte como archivo .txt, para que tenga huella SHA-256 verificable."""
+    import hashlib
+    import uuid
+    from datetime import datetime
+
+    carpeta = config.EVIDENCIAS_DIR / (codigo_saber or config.CARPETA_SIN_SABER)
+    carpeta.mkdir(parents=True, exist_ok=True)
+    ruta = carpeta / f"{datetime.now():%Y%m%d_%H%M%S}_{uuid.uuid4().hex[:8]}.txt"
+    datos = texto.encode("utf-8")
+    ruta.write_bytes(datos)
+    return {
+        "tipo_archivo": "texto",
+        "nombre_original": "descripcion.txt",
+        "ruta": ruta.relative_to(config.DATA_DIR).as_posix(),
+        "sha256": hashlib.sha256(datos).hexdigest(),
+        "tamano_bytes": len(datos),
+    }
+
+
+def texto_de_evidencia(evidencia: dict[str, Any]) -> str:
+    """Contenido de una evidencia de tipo texto ('' si el archivo no está)."""
+    ruta = config.DATA_DIR / (evidencia.get("ruta") or "")
+    return ruta.read_text(encoding="utf-8") if evidencia.get("ruta") and ruta.is_file() else ""
+
+
+def _insertar_evidencia(conn, persona_id, saber_id, aporte_id, meta: dict[str, Any]) -> int:
+    datos = {
+        "saber_id": saber_id, "aporte_id": aporte_id,
+        "tipo_archivo": meta["tipo_archivo"], "nombre_original": meta.get("nombre_original"),
+        "ruta": meta.get("ruta"), "sha256": meta.get("sha256"), "tamano_bytes": meta.get("tamano_bytes"),
+        "soporte": "soportado", "subido_por": persona_id,
+    }
+    id_ = _insertar(conn, "evidencia", datos)
+    _log(conn, persona_id, "adjuntar", "evidencia", id_, None, datos)
+    return id_
+
+
+def registrar_evidencia(conn: sqlite3.Connection, persona_id: int, meta: dict[str, Any],
+                        saber_id: int | None = None, aporte_id: int | None = None) -> int:
+    """Inserta en `evidencia` un archivo ya guardado por core/evidencias.py y lo registra."""
+    with conn:
+        return _insertar_evidencia(conn, persona_id, saber_id, aporte_id, meta)
+
+
+def registrar_aporte(
+    conn: sqlite3.Connection, persona_id: int, tipo: str, descripcion: str,
+    saber_id: int | None = None, archivos: list[dict[str, Any]] | None = None,
+) -> int:
+    """Crea un aporte "En revisión" con sus evidencias, todo en una transacción.
+
+    `archivos` son los dict que devuelve core/evidencias.py (ya guardados en disco).
+    Si no trae archivos, el texto de la descripción se guarda como evidencia de texto.
+    """
+    if tipo not in config.TIPOS_APORTE:
+        raise ErrorSIGCI("Elige qué quieres compartir.")
+    if not descripcion or not descripcion.strip():
+        raise ErrorSIGCI("Cuéntanos con tus palabras qué quieres compartir.")
+    archivos = list(archivos or [])
+    saber = obtener_saber(conn, saber_id) if saber_id else None
+    if not archivos:
+        archivos = [_guardar_texto(saber["codigo"] if saber else None, descripcion.strip())]
+    datos = {"persona_id": persona_id, "tipo": tipo, "descripcion": descripcion.strip(), "saber_id": saber_id}
+    with conn:
+        aporte_id = _insertar(conn, "aporte", datos)
+        _log(conn, persona_id, "crear", "aporte", aporte_id, None, {**datos, "estado": "en_revision"})
+        for meta in archivos:
+            _insertar_evidencia(conn, persona_id, saber_id, aporte_id, meta)
+    return aporte_id
+
+
+def obtener_aporte(conn: sqlite3.Connection, aporte_id: int) -> dict[str, Any] | None:
+    return _fila(conn, "aporte", aporte_id)
+
+
+def evidencias_sueltas_por_validar(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+    """Evidencias sin aporte (p. ej. de acciones de mejora) que aún no están verificadas."""
+    sql = (
+        "SELECT e.*, p.nombre AS subido_por_nombre, s.codigo AS saber_codigo, s.nombre AS saber_nombre "
+        "FROM evidencia e LEFT JOIN persona p ON p.id = e.subido_por LEFT JOIN saber s ON s.id = e.saber_id "
+        "WHERE e.aporte_id IS NULL AND e.soporte = 'soportado' ORDER BY e.id"
+    )
+    return [dict(r) for r in conn.execute(sql).fetchall()]
+
+
+# ---------------------------------------------------------------------------
+# Validar y rechazar (solo responsable, nunca lo propio)
+# ---------------------------------------------------------------------------
+
+def _exigir_validador(conn, validador_id: int, autores: set[int | None]) -> None:
+    validador = obtener_persona(conn, validador_id)
+    if not validador or validador["rol"] != "responsable":
+        raise ErrorSIGCI("Solo un responsable puede validar o rechazar.")
+    if validador_id in autores:
+        raise ErrorSIGCI("Nadie valida lo que subió: este aporte debe revisarlo otro responsable.")
+
+
+def validar_aporte(
+    conn: sqlite3.Connection, validador_id: int, aporte_id: int, cambio: dict[str, Any],
+) -> dict[str, Any]:
+    """Valida un aporte: aplica UN cambio verificado y marca sus evidencias como verificadas.
+
+    cambio = {"tipo": "dominio", "persona_id": int, "nivel": 0-4, ["saber_id"]}
+           | {"tipo": "documentacion", "nivel": 0-3, ["saber_id"]}
+    Devuelve {"antes": balance, "despues": balance} para mostrar el efecto.
+    """
+    aporte = obtener_aporte(conn, aporte_id)
+    if aporte is None:
+        raise ErrorSIGCI("El aporte no existe.")
+    if aporte["estado"] != "en_revision":
+        raise ErrorSIGCI("Este aporte ya fue revisado.")
+    evidencias = listar_evidencias(conn, aporte_id=aporte_id)
+    _exigir_validador(conn, validador_id, {aporte["persona_id"], *(e["subido_por"] for e in evidencias)})
+    if not evidencias:
+        raise ErrorSIGCI("El aporte no tiene evidencias para validar.")
+
+    saber_id = aporte["saber_id"] or cambio.get("saber_id")
+    saber = obtener_saber(conn, saber_id) if saber_id else None
+    if saber is None:
+        raise ErrorSIGCI("Elige a qué saber corresponde este aporte.")
+    nivel = int(cambio.get("nivel", -1))
+    nota = f"Validado con el aporte #{aporte_id}"
+    balance_antes = balance(conn)
+
+    with conn:
+        if aporte["saber_id"] is None:
+            conn.execute("UPDATE aporte SET saber_id = ? WHERE id = ?", (saber_id, aporte_id))
+            conn.execute("UPDATE evidencia SET saber_id = ? WHERE aporte_id = ?", (saber_id, aporte_id))
+            _log(conn, validador_id, "modificar", "aporte", aporte_id, {"saber_id": None},
+                 {"saber_id": saber_id, "saber": saber["codigo"]})
+
+        if cambio.get("tipo") == "dominio":
+            if not 0 <= nivel <= 4:
+                raise ErrorSIGCI("El nivel de dominio debe estar entre 0 y 4.")
+            persona = obtener_persona(conn, cambio.get("persona_id"))
+            if persona is None:
+                raise ErrorSIGCI("Elige la persona cuyo nivel cambia.")
+            actual = obtener_dominio(conn, saber_id, persona["id"])
+            if actual is None:
+                dom_id = _insertar(conn, "dominio", {"saber_id": saber_id, "persona_id": persona["id"],
+                                                     "nivel": nivel, "verificado": 1})
+                antes = {"persona": persona["nombre"], "nivel": None, "verificado": 0}
+            else:
+                dom_id = actual["id"]
+                conn.execute("UPDATE dominio SET nivel = ?, verificado = 1, actualizado_en = CURRENT_TIMESTAMP "
+                             "WHERE id = ?", (nivel, dom_id))
+                antes = {"persona": persona["nombre"], "nivel": actual["nivel"], "verificado": actual["verificado"]}
+            _log(conn, validador_id, "validar", "dominio", dom_id, antes,
+                 {"persona": persona["nombre"], "nivel": nivel, "verificado": 1}, nota)
+            resumen = {"cambio": "dominio", "persona": persona["nombre"], "nivel": nivel}
+
+        elif cambio.get("tipo") == "documentacion":
+            if not 0 <= nivel <= 3:
+                raise ErrorSIGCI("El nivel de documentación debe estar entre 0 y 3.")
+            antes = {"nivel_doc_declarado": saber["nivel_doc_declarado"],
+                     "nivel_doc_verificado": saber["nivel_doc_verificado"]}
+            despues = {"nivel_doc_declarado": max(saber["nivel_doc_declarado"], nivel),
+                       "nivel_doc_verificado": nivel}
+            _actualizar(conn, "saber", saber_id, despues)
+            _log(conn, validador_id, "validar", "saber", saber_id, antes, despues, nota)
+            resumen = {"cambio": "documentacion", "nivel": nivel}
+        else:
+            raise ErrorSIGCI("Elige qué cambia: el nivel de una persona o la documentación del saber.")
+
+        for e in evidencias:
+            conn.execute("UPDATE evidencia SET soporte = 'verificado' WHERE id = ?", (e["id"],))
+            _log(conn, validador_id, "validar", "evidencia", e["id"], {"soporte": e["soporte"]},
+                 {"soporte": "verificado"}, nota)
+        conn.execute("UPDATE aporte SET estado = 'validado' WHERE id = ?", (aporte_id,))
+        _log(conn, validador_id, "validar", "aporte", aporte_id, {"estado": "en_revision"},
+             {"estado": "validado", **resumen})
+
+    return {"antes": balance_antes, "despues": balance(conn)}
+
+
+def rechazar_aporte(conn: sqlite3.Connection, validador_id: int, aporte_id: int, comentario: str) -> None:
+    aporte = obtener_aporte(conn, aporte_id)
+    if aporte is None:
+        raise ErrorSIGCI("El aporte no existe.")
+    if aporte["estado"] != "en_revision":
+        raise ErrorSIGCI("Este aporte ya fue revisado.")
+    evidencias = listar_evidencias(conn, aporte_id=aporte_id)
+    _exigir_validador(conn, validador_id, {aporte["persona_id"], *(e["subido_por"] for e in evidencias)})
+    if not comentario or not comentario.strip():
+        raise ErrorSIGCI("Escribe un comentario para que la persona sepa qué mejorar.")
+    with conn:
+        conn.execute("UPDATE aporte SET estado = 'rechazado', comentario_revision = ? WHERE id = ?",
+                     (comentario.strip(), aporte_id))
+        _log(conn, validador_id, "rechazar", "aporte", aporte_id, {"estado": "en_revision"},
+             {"estado": "rechazado", "comentario": comentario.strip()})
+
+
+def validar_evidencia(conn: sqlite3.Connection, validador_id: int, evidencia_id: int) -> None:
+    """Marca como verificada una evidencia suelta (sin aporte), p. ej. de una acción de mejora."""
+    e = _fila(conn, "evidencia", evidencia_id)
+    if e is None:
+        raise ErrorSIGCI("La evidencia no existe.")
+    if e["soporte"] == "verificado":
+        return
+    _exigir_validador(conn, validador_id, {e["subido_por"]})
+    with conn:
+        conn.execute("UPDATE evidencia SET soporte = 'verificado' WHERE id = ?", (evidencia_id,))
+        _log(conn, validador_id, "validar", "evidencia", evidencia_id, {"soporte": e["soporte"]},
+             {"soporte": "verificado"})
+
+
+# ---------------------------------------------------------------------------
+# Lecturas combinadas para los cálculos
+# ---------------------------------------------------------------------------
+
+def evaluaciones(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+    """Indicadores de cada saber activo (el cálculo lo hace core/calculos.py)."""
+    empresa = obtener_empresa(conn) or {"valor_hora": 0, "costo_dia_parada": 0}
+    dominios_por_saber: dict[int, list] = {}
+    for d in listar_dominios(conn):
+        dominios_por_saber.setdefault(d["saber_id"], []).append(d)
+    return [
+        calculos.evaluar_saber(s, dominios_por_saber.get(s["id"], []),
+                               empresa["valor_hora"], empresa["costo_dia_parada"])
+        for s in listar_saberes(conn)
+    ]
+
+
+def acciones_para_ahorro(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+    sql = (
+        "SELECT a.*, (e.soporte = 'verificado') AS evidencia_verificada "
+        "FROM accion_mejora a LEFT JOIN evidencia e ON e.id = a.evidencia_id"
+    )
+    return [dict(r) for r in conn.execute(sql).fetchall()]
+
+
+def balance(conn: sqlite3.Connection) -> dict[str, Any]:
+    return calculos.balance(evaluaciones(conn), acciones_para_ahorro(conn))
+
+
+def es_piloto(conn: sqlite3.Connection) -> bool:
+    empresa = obtener_empresa(conn)
+    return bool(empresa and empresa["nombre"] == config.EMPRESA_PILOTO)

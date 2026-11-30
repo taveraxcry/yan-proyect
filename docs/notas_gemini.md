@@ -1,0 +1,122 @@
+# Notas de Gemini (trabajo en paralelo con Claude Code)
+
+Este documento registra cada módulo entregado, sus firmas exactas, notas de integración y dependencias.
+
+---
+
+## 1. `core/evidencias.py` — LISTO ✅
+
+**Pruebas:** `tests/test_evidencias.py` (CP-05, CP-06, grabación `.wav`, validación de formato/tamaño, verificación de huella).
+
+**Firmas exactas:**
+- `procesar_archivo(archivo_subido: Any, codigo_saber: str | None = None) -> dict[str, Any]`
+  - Admite `jpg, jpeg, png, heic` (`tipo_archivo = "foto"`) y `m4a, mp3, wav` (`tipo_archivo = "audio"`).
+  - Convierte `.heic` a `.jpg` con `pillow-heif` + `Pillow`.
+  - Guarda en `config.EVIDENCIAS_DIR / (codigo_saber or config.CARPETA_SIN_SABER) / <nombre_unico>`.
+  - Retorna:
+    ```python
+    {
+        "tipo_archivo": "foto" | "audio",
+        "nombre_original": str,
+        "ruta": str,          # relativa a config.DATA_DIR (posix, ej. "evidencias/SAB-001/...")
+        "sha256": str,        # SHA-256 del archivo final guardado en disco
+        "tamano_bytes": int,  # tamaño del archivo final guardado en disco
+    }
+    ```
+  - Lanza `ValueError` en español si el formato no se admite, el archivo está vacío o supera `config.MAX_BYTES_ARCHIVO` (20 MB).
+- `procesar_audio_grabado(datos: bytes | Any, codigo_saber: str | None = None) -> dict[str, Any]`
+  - Para `st.audio_input` (acepta `bytes` o `UploadedFile`). Guarda `.wav` con el mismo diccionario de retorno (`nombre_original = "grabacion.wav"`).
+- `verificar_huella(ruta_relativa: str | None, sha256: str | None) -> bool`
+- `mostrar_evidencia(ruta_relativa: str | None, tipo_archivo: str) -> None`
+- `resolver_ruta(ruta_relativa: str | Path) -> Path`
+
+**Notas de integración:**
+- Lee `config.DATA_DIR`, `config.EVIDENCIAS_DIR`, `config.CARPETA_SIN_SABER`, `config.EXT_FOTO`, `config.EXT_AUDIO`, `config.MAX_BYTES_ARCHIVO` dinámicamente (compatible con `tests/conftest.py`).
+- No requiere dependencias nuevas fuera de `requirements.txt` (`Pillow`, `pillow-heif`, `streamlit`).
+
+---
+
+## 2. `ui/balance.py` — LISTO ✅
+
+**Firmas exactas:**
+- `mostrar_balance(conn: sqlite3.Connection) -> None`
+  - Pensada para llamarse desde `app.py` cuando entra un usuario con rol `responsable`.
+  - Muestra:
+    - Etiqueta `config.ETIQUETA_PILOTO` ("Datos ilustrativos") cuando `repositorio.es_piloto(conn)` es verdadero.
+    - Aviso con la cantidad de aportes en revisión (`repositorio.contar_pendientes(conn)`).
+    - 4 tarjetas `st.metric`: conocimiento respaldado (verificado vs. declarado), dependencias críticas (verificadas vs. declaradas), capital en riesgo total en COP (verificado vs. declarado) y ahorro comprobado en COP.
+    - Tabla Top 5 de saberes por capital en riesgo con semáforo (`#D32F2F`, `#F57C00`, `#388E3C`).
+    - Gráfica Plotly de barras horizontales de capital en riesgo por saber coloreada por semáforo.
+    - Tabla "Aportes validados por persona" ordenada alfabéticamente (sin ranking ni puntos).
+  - No realiza cálculos propios; consume `repositorio.balance(conn)`, `repositorio.evaluaciones(conn)` y `core/calculos.py`.
+  - No requiere dependencias nuevas fuera de `requirements.txt` (`streamlit`, `plotly`, `pandas`).
+
+---
+
+## 3. `core/reporte_pdf.py`, `core/respaldo.py` y `pages/5_Reporte_y_configuracion.py` — LISTO ✅
+
+**Pruebas:** `tests/test_reporte.py` (generación de PDF con piloto y registro en bitácora, CP-10 archivo alterado marcado como `HUELLA NO COINCIDE`, y respaldo `.zip` con `sigci.db` + `evidencias/`).
+
+**Firmas exactas:**
+- `core/reporte_pdf.py`:
+  - `generar_pdf(conn: sqlite3.Connection, persona_id: int | None) -> bytes`
+  - Usa `fpdf2` con fuente TrueType Unicode (Arial/Calibri en Windows, DejaVu/Liberation en Linux, fallback Helvetica).
+  - Incluye portada, 4 indicadores, inventario con solidez declarada/verificada, riesgo y capital en riesgo, verificación de evidencias con SHA-256 (marcando en rojo `#D32F2F` `"HUELLA NO COINCIDE"` si falla `evidencias.verificar_huella`), bitácora completa, líneas de firma y pie `"Datos ilustrativos"` en cada página.
+  - Registra `accion='crear', entidad='reporte'` en la bitácora.
+- `core/respaldo.py`:
+  - `exportar_zip() -> bytes`
+  - Empaqueta `sigci.db` (vía `sqlite3.backup` consistente) y todo `evidencias/` en un `.zip` en memoria.
+- `pages/5_Reporte_y_configuracion.py`:
+  - Solo rol `responsable`. Usa `repositorio.actualizar_empresa`, `repositorio.crear_persona`, `repositorio.actualizar_persona`, `reporte_pdf.generar_pdf`, `respaldo.exportar_zip` y `bitacora.listar`.
+  - No requiere dependencias nuevas fuera de `requirements.txt`.
+
+---
+
+## 4. `core/acciones.py` y `pages/4_Acciones.py` — LISTO ✅
+
+**Pruebas:** `tests/test_acciones.py` (cálculo de ahorro, creación/cambio de estado/cierre de acciones con bitácora, y cortes mensuales).
+
+**Firmas exactas (`core/acciones.py`):**
+- `crear_accion(conn: sqlite3.Connection, persona_id: int | None, datos: dict[str, Any]) -> int`
+- `actualizar_estado_accion(conn: sqlite3.Connection, persona_id: int | None, accion_id: int, estado: str, valor_despues: float | None = None, evidencia_id: int | None = None) -> None`
+- `ahorro_accion(fila: Mapping[str, Any]) -> float` (delega a `core/calculos.ahorro_accion`)
+- `guardar_corte_mensual(conn: sqlite3.Connection, persona_id: int | None, fecha: str | None = None) -> int`
+- `cortes_mensuales(conn: sqlite3.Connection) -> list[dict[str, Any]]`
+- Helpers adicionales: `listar_acciones(conn)`, `obtener_accion(conn, accion_id)`, `registrar_evidencia_accion(conn, persona_id, saber_id, meta_archivo)`.
+
+**Notas:**
+- Todas las escrituras usan `with conn:` + `bitacora.registrar(...)` en la misma transacción; nunca se borran registros.
+- `pages/4_Acciones.py` es exclusiva para el rol `responsable`.
+- No requiere dependencias nuevas fuera de `requirements.txt`.
+
+---
+
+## 5. `README.md` — LISTO ✅
+
+- Documenta instalación, ejecución, pruebas (`pytest`), datos del piloto (**Café Altura S.A.S.**, datos ilustrativos, PIN `1234`), estructura del proyecto y elementos rescatados de **Ghost Auditory**.
+
+---
+
+## 6. Actualización de integración, flujo CP-09 y documentación — LISTO ✅
+
+- **Streamlit 1.67 (`width="stretch"`):** reemplazado `use_container_width` por `width="stretch"` en `core/evidencias.py`, `ui/balance.py`, `pages/4_Acciones.py` y `pages/5_Reporte_y_configuracion.py`.
+- **Personas (`pages/5_Reporte_y_configuracion.py`):** verificado uso de `datos["pin"]` en `repositorio.crear_persona` y `repositorio.actualizar_persona`.
+- **Ahorro comprobado (`core/acciones.py`, `pages/4_Acciones.py`, `tests/test_acciones.py`):**
+  - `acciones.ahorro_accion(fila, solo_comprobado=True)` exige `estado == 'cerrada'` y evidencia con `soporte == 'verificado'` (o `evidencia_verificada` verdadero).
+  - Añadido `acciones.ahorro_total(conn) -> float` delegando a `calculos.ahorro_comprobado(repositorio.acciones_para_ahorro(conn), verificado=True)`.
+- **Prueba punta a punta (`tests/test_flujo.py`):** activa (sin `skip`, ya que `repositorio.registrar_aporte` y `repositorio.validar_aporte` ya existen). Valida CP-08 y CP-09 en el flujo completo Andrés → Felipe → Laura sobre `SAB-001`.
+- **Documentación académica:** creados `docs/documento_academico.md` (con las cifras reales del piloto ilustrativo Café Altura S.A.S.) y `docs/guion_sustentacion.md` (10 minutos, 10 diapositivas + demo en vivo).
+- **Pendiente Tarea 7 (capturas en navegador):** `docs/notas_claude.md` aún no existe y el navegador local del usuario es Brave (el subagente de navegador requiere Chrome con depuración remota). Cuando Claude Code publique `docs/notas_claude.md` y/o se habilite el navegador para capturas, se ejecuta el recorrido visual en `docs/capturas/`.
+
+---
+
+## 7. Bloque 7 — Documentación final, marcadores y actualización de `evidencias.py` — LISTO ✅
+
+- `core/evidencias.py`: `mostrar_evidencia(ruta, "texto")` ahora también renderiza el contenido del `.txt` (atendiendo la sugerencia de `docs/notas_claude.md`).
+- `docs/documento_academico.md`:
+  - Agregados marcadores de portada: `[UNIVERSIDAD]`, `[PROGRAMA]`, `[DOCENTE]`, `[FECHA]`.
+  - Agregados marcadores de capturas: `[CAPTURA: Balance]`, `[CAPTURA: Aportar]`, `[CAPTURA: Hoja de vida]`, `[CAPTURA: Validar]`, `[CAPTURA: Reporte PDF]`.
+  - Actualizada la sección 7 con las cifras exactas de `seed/escenario_demo.py` (`8,3 %` verificado / `$117.425.000`) y el resultado tras la demo en vivo Andrés → Felipe → Laura (`11,0 %` verificado / `7` dependencias críticas / `$112.675.000`, `-$4.750.000`).
+  - Revisada coherencia de nombres de pantallas contra `app.py`, fórmulas, ortografía y etiqueta *Datos ilustrativos*.
+- `docs/guion_sustentacion.md` y `README.md`: actualizados con el comando `python -m seed.escenario_demo --desde-cero`, usuarios/PIN del piloto y guion corto de la demo en vivo con las cifras finales.
+- Tarea de capturas automáticas cancelada por el usuario (las tomará manualmente).

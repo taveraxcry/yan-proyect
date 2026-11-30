@@ -1,0 +1,84 @@
+"""Conexión a SQLite y creación del esquema (tal cual la especificación)."""
+from __future__ import annotations
+
+import sqlite3
+from pathlib import Path
+
+from core import config
+
+ESQUEMA = """
+CREATE TABLE empresa (id INTEGER PRIMARY KEY, nombre TEXT NOT NULL, sector TEXT, num_empleados INTEGER,
+  valor_hora REAL NOT NULL DEFAULT 25000, costo_dia_parada REAL NOT NULL DEFAULT 1500000,
+  creado_en TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE persona (id INTEGER PRIMARY KEY, nombre TEXT NOT NULL, cargo TEXT, area TEXT,
+  rol TEXT NOT NULL CHECK (rol IN ('responsable','colaborador')), pin_hash TEXT NOT NULL,
+  autoriza_datos INTEGER NOT NULL DEFAULT 0, activo INTEGER NOT NULL DEFAULT 1,
+  creado_en TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE saber (id INTEGER PRIMARY KEY, codigo TEXT UNIQUE NOT NULL, nombre TEXT NOT NULL, descripcion TEXT,
+  area TEXT, componente TEXT CHECK (componente IN ('humano','estructural','relacional')),
+  criticidad INTEGER NOT NULL CHECK (criticidad BETWEEN 1 AND 5),
+  horas_aprendizaje REAL NOT NULL DEFAULT 0, dias_parada REAL NOT NULL DEFAULT 0,
+  nivel_doc_declarado INTEGER NOT NULL DEFAULT 0 CHECK (nivel_doc_declarado BETWEEN 0 AND 3),
+  nivel_doc_verificado INTEGER NOT NULL DEFAULT 0 CHECK (nivel_doc_verificado BETWEEN 0 AND 3),
+  estado TEXT NOT NULL DEFAULT 'activo', creado_por INTEGER REFERENCES persona(id),
+  creado_en TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE dominio (id INTEGER PRIMARY KEY, saber_id INTEGER NOT NULL REFERENCES saber(id),
+  persona_id INTEGER NOT NULL REFERENCES persona(id), nivel INTEGER NOT NULL CHECK (nivel BETWEEN 0 AND 4),
+  verificado INTEGER NOT NULL DEFAULT 0, actualizado_en TEXT DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (saber_id, persona_id));
+CREATE TABLE aporte (id INTEGER PRIMARY KEY, persona_id INTEGER NOT NULL REFERENCES persona(id),
+  tipo TEXT NOT NULL, descripcion TEXT NOT NULL, saber_id INTEGER REFERENCES saber(id),
+  estado TEXT NOT NULL DEFAULT 'en_revision' CHECK (estado IN ('en_revision','validado','rechazado')),
+  comentario_revision TEXT, creado_en TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE evidencia (id INTEGER PRIMARY KEY, saber_id INTEGER REFERENCES saber(id),
+  aporte_id INTEGER REFERENCES aporte(id),
+  tipo_archivo TEXT NOT NULL CHECK (tipo_archivo IN ('foto','audio','texto')),
+  nombre_original TEXT, ruta TEXT, sha256 TEXT, tamano_bytes INTEGER,
+  soporte TEXT NOT NULL DEFAULT 'soportado' CHECK (soporte IN ('soportado','verificado')),
+  subido_por INTEGER REFERENCES persona(id), creado_en TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE bitacora (id INTEGER PRIMARY KEY, fecha_hora TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  persona_id INTEGER REFERENCES persona(id), accion TEXT NOT NULL, entidad TEXT NOT NULL,
+  entidad_id INTEGER, detalle TEXT);
+CREATE TRIGGER bitacora_sin_cambios BEFORE UPDATE ON bitacora
+BEGIN SELECT RAISE(ABORT, 'La bitacora no se puede modificar'); END;
+CREATE TRIGGER bitacora_sin_borrado BEFORE DELETE ON bitacora
+BEGIN SELECT RAISE(ABORT, 'La bitacora no se puede borrar'); END;
+CREATE TABLE accion_mejora (id INTEGER PRIMARY KEY, saber_id INTEGER REFERENCES saber(id),
+  descripcion TEXT NOT NULL, responsable_id INTEGER REFERENCES persona(id), fecha_inicio TEXT, fecha_fin TEXT,
+  indicador TEXT, unidad TEXT, valor_antes REAL, valor_despues REAL, valor_unitario_cop REAL,
+  estado TEXT NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente','en_curso','cerrada')),
+  evidencia_id INTEGER REFERENCES evidencia(id));
+CREATE TABLE corte_mensual (id INTEGER PRIMARY KEY, fecha TEXT NOT NULL, icc_declarado REAL,
+  icc_verificado REAL, dependencias INTEGER, capital_riesgo REAL, ahorro REAL);
+"""
+
+
+def __getattr__(nombre: str) -> Path:
+    """db.RUTA_DATA, db.RUTA_EVIDENCIAS y db.RUTA_DB se leen siempre de config (así
+    respetan el monkeypatch de las pruebas)."""
+    alias = {"RUTA_DATA": "DATA_DIR", "RUTA_EVIDENCIAS": "EVIDENCIAS_DIR", "RUTA_DB": "DB_PATH"}
+    if nombre in alias:
+        return Path(getattr(config, alias[nombre]))
+    raise AttributeError(nombre)
+
+
+def conectar(ruta: Path | None = None) -> sqlite3.Connection:
+    """Abre la base (creando data/ y las tablas si no existen) y devuelve la conexión."""
+    ruta = Path(ruta) if ruta else config.DB_PATH
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    config.EVIDENCIAS_DIR.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(ruta, check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    crear_esquema(conn)
+    return conn
+
+
+def crear_esquema(conn: sqlite3.Connection) -> None:
+    """Ejecuta el esquema solo si la base está vacía (el SQL se usa tal cual, sin IF NOT EXISTS)."""
+    existe = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='empresa'"
+    ).fetchone()
+    if not existe:
+        conn.executescript(ESQUEMA)
+        conn.commit()
