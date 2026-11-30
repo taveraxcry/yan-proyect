@@ -97,9 +97,14 @@ with tab_acciones:
 
                     if nuevo_estado == "cerrada":
                         st.markdown("**Datos de cierre**")
+                        valor_defecto_despues = (
+                            float(ac["valor_despues"])
+                            if ac.get("valor_despues") is not None
+                            else float(ac.get("valor_antes") or 0.0)
+                        )
                         val_despues = st.number_input(
                             f"Valor después ({ac.get('unidad') or 'unidad'})",
-                            value=float(ac["valor_despues"]) if ac.get("valor_despues") is not None else 0.0,
+                            value=valor_defecto_despues,
                             key=f"despues_ac_{ac['id']}",
                         )
                         archivo_ev = st.file_uploader(
@@ -110,11 +115,26 @@ with tab_acciones:
                         ahorro_prev = calculos.ahorro_accion(
                             ac.get("valor_antes"), val_despues, ac.get("valor_unitario_cop")
                         )
-                        st.info(f"Ahorro calculado al cerrar: **{calculos.formato_pesos(ahorro_prev)}**")
+                        motivo_negativo = ""
+                        if ahorro_prev < 0:
+                            st.warning(
+                                f"⚠️ El valor después es mayor que el valor antes "
+                                f"(ahorro estimado: **{calculos.formato_pesos(ahorro_prev)}**). "
+                                "Para confirmar el cierre debes explicar el motivo."
+                            )
+                            motivo_negativo = st.text_input(
+                                "Motivo del ahorro negativo *",
+                                placeholder="Ej.: Se requirió tiempo adicional de calibración durante el arranque.",
+                                key=f"motivo_neg_{ac['id']}",
+                            )
+                        else:
+                            st.info(f"Ahorro calculado al cerrar: **{calculos.formato_pesos(ahorro_prev)}**")
 
                         if st.button("Cerrar acción", type="primary", key=f"cerrar_ac_{ac['id']}"):
                             if archivo_ev is None and not ac.get("evidencia_id"):
                                 st.error("Adjunta una evidencia (foto o audio) para cerrar la acción.")
+                            elif ahorro_prev < 0 and not motivo_negativo.strip():
+                                st.error("Debes escribir un motivo obligatorio para cerrar una acción con ahorro negativo.")
                             else:
                                 try:
                                     ev_id = ac.get("evidencia_id")
@@ -130,6 +150,7 @@ with tab_acciones:
                                         "cerrada",
                                         valor_despues=val_despues,
                                         evidencia_id=ev_id,
+                                        motivo_ahorro_negativo=motivo_negativo or None,
                                     )
                                     auth.avisar(
                                         f"Acción #{ac['id']} cerrada. Ahorro declarado: {calculos.formato_pesos(ahorro_prev)}."
@@ -155,7 +176,8 @@ with tab_acciones:
                     else:
                         st.info(
                             f"Acción cerrada (ahorro declarado: **{calculos.formato_pesos(ahorro_est)}**). "
-                            "Sumará al ahorro comprobado cuando su evidencia pase a estado **verificado**."
+                            "Otro responsable debe comprobar la evidencia en "
+                            "**Validar → Evidencias de acciones de mejora por comprobar** para que sume al ahorro comprobado."
                         )
 
 # ---------------------------------------------------------------------------
@@ -165,11 +187,13 @@ with tab_nueva:
     st.subheader("Registrar acción de mejora")
     saberes = repositorio.listar_saberes(conn)
     personas = repositorio.listar_personas(conn)
+    empresa_actual = repositorio.obtener_empresa(conn) or {}
+    valor_hora_defecto = float(empresa_actual.get("valor_hora") or 25000.0)
 
     opciones_saberes = {None: "Sin saber específico", **{s["id"]: f"{s['codigo']} · {s['nombre']}" for s in saberes}}
     opciones_personas = {None: "Sin asignar", **{p["id"]: p["nombre"] for p in personas}}
 
-    with st.form("form_nueva_accion", clear_on_submit=True):
+    with st.form("form_nueva_accion", clear_on_submit=False):
         descripcion = st.text_area("Descripción de la acción *")
         c1, c2 = st.columns(2)
         with c1:
@@ -180,7 +204,7 @@ with tab_nueva:
             )
             fecha_inicio = st.date_input("Fecha de inicio", value=date.today())
             indicador = st.text_input("Indicador a mejorar", placeholder="Ej.: Horas de reproceso al mes")
-            valor_antes = st.number_input("Valor antes", min_value=0.0, step=1.0, value=0.0)
+            valor_antes = st.number_input("Valor antes *", min_value=0.0, step=1.0, value=1.0)
         with c2:
             responsable_id = st.selectbox(
                 "Responsable de la acción",
@@ -189,13 +213,15 @@ with tab_nueva:
             )
             fecha_fin = st.date_input("Fecha estimada de cierre", value=date.today())
             unidad = st.text_input("Unidad", placeholder="Ej.: horas/mes, errores, días")
-            valor_unitario = st.number_input("Valor unitario (COP)", min_value=0.0, step=1000.0, value=25000.0)
+            valor_unitario = st.number_input("Valor unitario (COP)", min_value=0.0, step=1000.0, value=valor_hora_defecto)
 
         if st.form_submit_button("Crear acción de mejora", type="primary"):
             if not descripcion.strip():
                 st.error("Escribe una descripción para la acción de mejora.")
             elif fecha_fin < fecha_inicio:
                 st.error("La fecha estimada de cierre no puede ser anterior a la fecha de inicio.")
+            elif valor_antes <= 0:
+                st.error("El «Valor antes» debe ser mayor que 0 para poder medir el ahorro.")
             else:
                 try:
                     nuevo_id = acciones.crear_accion(
@@ -230,13 +256,32 @@ with tab_evolucion:
         "las dependencias críticas, el capital en riesgo y el ahorro comprobado."
     )
 
-    if st.button("📸 Guardar corte de este mes", type="primary"):
-        try:
-            acciones.guardar_corte_mensual(conn, actor_id)
-            auth.avisar("Corte mensual guardado y registrado en la bitácora.")
-            st.rerun()
-        except Exception as exc:
-            auth.mostrar_error_inesperado(exc)
+    hoy_iso = date.today().isoformat()
+    corte_hoy = acciones.corte_en_fecha(conn, hoy_iso)
+    if corte_hoy is None:
+        if st.button("📸 Guardar corte de este mes", type="primary"):
+            try:
+                acciones.guardar_corte_mensual(conn, actor_id, fecha=hoy_iso)
+                auth.avisar("Corte mensual guardado y registrado en la bitácora.")
+                st.rerun()
+            except (ValueError, repositorio.ErrorSIGCI) as exc:
+                st.error(str(exc))
+            except Exception as exc:
+                auth.mostrar_error_inesperado(exc)
+    else:
+        st.info(
+            f"Ya existe un corte guardado para hoy (**{date.today().strftime('%d/%m/%Y')}**). "
+            "Si los indicadores cambiaron, puedes registrar una versión actualizada (se crea un registro nuevo sin borrar el anterior)."
+        )
+        if st.button("🔄 Actualizar corte de hoy"):
+            try:
+                acciones.guardar_corte_mensual(conn, actor_id, fecha=hoy_iso, permitir_actualizacion=True)
+                auth.avisar("Corte actualizado con un nuevo registro en la bitácora.")
+                st.rerun()
+            except (ValueError, repositorio.ErrorSIGCI) as exc:
+                st.error(str(exc))
+            except Exception as exc:
+                auth.mostrar_error_inesperado(exc)
 
     cortes = acciones.cortes_mensuales(conn)
     if not cortes:

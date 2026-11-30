@@ -169,7 +169,7 @@ with tab_personas:
 
     with col_nueva:
         st.markdown("#### Registrar nueva persona")
-        with st.form("form_nueva_persona", clear_on_submit=True):
+        with st.form("form_nueva_persona", clear_on_submit=False):
             p_nombre = st.text_input("Nombre completo *")
             p_cargo = st.text_input("Cargo")
             p_area = st.text_input("Área")
@@ -180,32 +180,42 @@ with tab_personas:
                 value=False,
             )
             if st.form_submit_button("Crear persona", type="primary"):
-                try:
-                    repositorio.crear_persona(
-                        conn,
-                        actor_id,
-                        {
-                            "nombre": p_nombre,
-                            "cargo": p_cargo.strip() or None,
-                            "area": p_area.strip() or None,
-                            "rol": p_rol,
-                            "pin": p_pin,
-                            "autoriza_datos": p_autoriza,
-                        },
+                nombres_existentes = {p["nombre"].strip().lower() for p in personas}
+                if p_nombre.strip().lower() in nombres_existentes:
+                    st.error(
+                        f"Ya existe una persona registrada con el nombre «{p_nombre.strip()}». "
+                        "Agrega el apellido o un distintivo para diferenciarla al entrar."
                     )
-                    auth.avisar(f"Persona {p_nombre.strip()} creada correctamente.")
-                    st.rerun()
-                except (repositorio.ErrorSIGCI, ValueError) as exc:
-                    st.error(str(exc))
-                except Exception as exc:
-                    auth.mostrar_error_inesperado(exc)
+                else:
+                    try:
+                        repositorio.crear_persona(
+                            conn,
+                            actor_id,
+                            {
+                                "nombre": p_nombre,
+                                "cargo": p_cargo.strip() or None,
+                                "area": p_area.strip() or None,
+                                "rol": p_rol,
+                                "pin": p_pin,
+                                "autoriza_datos": p_autoriza,
+                            },
+                        )
+                        auth.avisar(f"Persona {p_nombre.strip()} creada correctamente.")
+                        st.rerun()
+                    except (repositorio.ErrorSIGCI, ValueError) as exc:
+                        st.error(str(exc))
+                    except Exception as exc:
+                        auth.mostrar_error_inesperado(exc)
 
     with col_corregir:
         st.markdown("#### Corregir persona existente")
         if not personas:
             st.info("Registra primero una persona.")
         else:
-            opciones = {p["id"]: f"{p['nombre']} ({p['rol']})" for p in personas}
+            opciones = {
+                p["id"]: f"{p['nombre']} ({'Responsable' if p['rol'] == 'responsable' else 'Colaborador'})"
+                for p in personas
+            }
             sel_id = st.selectbox("Selecciona una persona", options=list(opciones.keys()), format_func=lambda i: opciones[i])
             sel = next(p for p in personas if p["id"] == sel_id)
 
@@ -239,6 +249,9 @@ with tab_personas:
                         if e_pin_nuevo.strip():
                             datos_act["pin"] = e_pin_nuevo.strip()
                         repositorio.actualizar_persona(conn, actor_id, sel_id, datos_act)
+                        if sel_id == actor_id and (e_rol != "responsable" or not e_activo):
+                            auth.cerrar_sesion()
+                            st.rerun()
                         auth.avisar("Cambios de persona guardados y registrados en la bitácora.")
                         st.rerun()
                     except (repositorio.ErrorSIGCI, ValueError) as exc:

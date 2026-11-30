@@ -92,35 +92,10 @@ def registrar_evidencia_accion(
     saber_id: int | None,
     meta_archivo: dict[str, Any],
 ) -> int:
-    """Inserta en `evidencia` un archivo ya guardado en disco y lo registra en bitácora."""
-    datos = {
-        "saber_id": saber_id,
-        "aporte_id": None,
-        "tipo_archivo": meta_archivo["tipo_archivo"],
-        "nombre_original": meta_archivo["nombre_original"],
-        "ruta": meta_archivo["ruta"],
-        "sha256": meta_archivo["sha256"],
-        "tamano_bytes": meta_archivo["tamano_bytes"],
-        "soporte": "soportado",
-        "subido_por": persona_id,
-    }
-    columnas = ", ".join(datos)
-    marcas = ", ".join("?" for _ in datos)
-    with conn:
-        cur = conn.execute(
-            f"INSERT INTO evidencia ({columnas}) VALUES ({marcas})",
-            tuple(datos.values()),
-        )
-        ev_id = int(cur.lastrowid)
-        bitacora.registrar(
-            conn,
-            persona_id,
-            "adjuntar",
-            "evidencia",
-            ev_id,
-            bitacora.detalle(None, datos),
-        )
-    return ev_id
+    """Inserta en `evidencia` un archivo ya guardado en disco delegando en `core/repositorio.py`."""
+    return repositorio.registrar_evidencia(
+        conn, persona_id, meta_archivo, saber_id=saber_id, aporte_id=None
+    )
 
 
 def actualizar_estado_accion(
@@ -130,14 +105,30 @@ def actualizar_estado_accion(
     estado: str,
     valor_despues: float | None = None,
     evidencia_id: int | None = None,
+    motivo_ahorro_negativo: str | None = None,
 ) -> None:
-    """Cambia el estado de una acción; al cerrarla registra valor después, evidencia y ahorro."""
+    """Cambia el estado de una acción; al cerrarla registra valor después, evidencia y ahorro.
+
+    Si al cerrar el ahorro resulta negativo (`valor_despues > valor_antes`), exige
+    `motivo_ahorro_negativo` no vacío y lo deja registrado en la bitácora.
+    """
     if estado not in ESTADOS_ACCION:
         raise ValueError(f"Estado de acción no válido: {estado}")
 
     actual = obtener_accion(conn, accion_id)
     if actual is None:
         raise ValueError(f"No existe la acción de mejora #{accion_id}.")
+
+    nota_cierre: str | None = None
+    if estado == "cerrada" and valor_despues is not None and actual.get("valor_antes") is not None:
+        if float(valor_despues) > float(actual["valor_antes"]):
+            motivo = (motivo_ahorro_negativo or "").strip()
+            if not motivo:
+                raise ValueError(
+                    "El valor después es mayor que el valor antes (ahorro negativo). "
+                    "Indica un motivo obligatorio para confirmar el cierre."
+                )
+            nota_cierre = f"Cierre con ahorro negativo: {motivo}"
 
     cambios: dict[str, Any] = {"estado": estado}
     if valor_despues is not None:
@@ -160,7 +151,7 @@ def actualizar_estado_accion(
             accion_bitacora,
             "accion_mejora",
             accion_id,
-            bitacora.detalle(antes, cambios),
+            bitacora.detalle(antes, cambios, nota=nota_cierre),
         )
 
 
@@ -191,21 +182,46 @@ def ahorro_total(conn: sqlite3.Connection) -> float:
     return calculos.ahorro_comprobado(repositorio.acciones_para_ahorro(conn), verificado=True)
 
 
+def corte_en_fecha(conn: sqlite3.Connection, fecha: str | None = None) -> dict[str, Any] | None:
+    """Devuelve el último corte registrado para una fecha dada (YYYY-MM-DD), o None."""
+    objetivo = fecha or date.today().isoformat()
+    r = conn.execute(
+        "SELECT * FROM corte_mensual WHERE fecha = ? ORDER BY id DESC LIMIT 1",
+        (objetivo,),
+    ).fetchone()
+    return dict(r) if r else None
+
+
 def guardar_corte_mensual(
     conn: sqlite3.Connection,
     persona_id: int | None,
     fecha: str | None = None,
+    permitir_actualizacion: bool = False,
 ) -> int:
-    """Guarda una fotografía de los indicadores actuales en `corte_mensual`."""
+    """Guarda una fotografía de los indicadores actuales en `corte_mensual`.
+
+    Si ya existe un corte con esa misma fecha y `permitir_actualizacion` es False,
+    lanza `ValueError`. Si es True, crea una nueva entrada (sin borrar la anterior)
+    y `cortes_mensuales` muestra la versión vigente por fecha.
+    """
+    fecha_final = fecha or date.today().isoformat()
+    existente = corte_en_fecha(conn, fecha_final)
+    if existente is not None and not permitir_actualizacion:
+        raise ValueError(
+            f"Ya existe un corte mensual registrado para {fecha_final}. "
+            "Usa la opción de actualizar el corte si deseas guardar una nueva fotografía de hoy."
+        )
+
     ind = repositorio.balance(conn)
     datos = {
-        "fecha": fecha or date.today().isoformat(),
+        "fecha": fecha_final,
         "icc_declarado": float(ind["icc_declarado"]),
         "icc_verificado": float(ind["icc_verificado"]),
         "dependencias": int(ind["dependencias_verificadas"]),
         "capital_riesgo": float(ind["capital_riesgo_total"]),
         "ahorro": float(ind["ahorro_comprobado"]),
     }
+    nota = "Actualización de corte del mismo día" if existente is not None else None
     columnas = ", ".join(datos)
     marcas = ", ".join("?" for _ in datos)
     with conn:
@@ -220,12 +236,23 @@ def guardar_corte_mensual(
             "crear",
             "corte_mensual",
             corte_id,
-            bitacora.detalle(None, datos),
+            bitacora.detalle(existente, datos, nota=nota),
         )
     return corte_id
 
 
 def cortes_mensuales(conn: sqlite3.Connection) -> list[dict[str, Any]]:
-    """Devuelve los cortes mensuales ordenados cronológicamente."""
-    filas = conn.execute("SELECT * FROM corte_mensual ORDER BY fecha ASC, id ASC").fetchall()
+    """Devuelve el corte vigente (más reciente) por cada fecha, ordenado cronológicamente."""
+    filas = conn.execute(
+        """
+        SELECT c.*
+        FROM corte_mensual c
+        INNER JOIN (
+            SELECT fecha, MAX(id) AS max_id
+            FROM corte_mensual
+            GROUP BY fecha
+        ) u ON u.max_id = c.id
+        ORDER BY c.fecha ASC, c.id ASC
+        """
+    ).fetchall()
     return [dict(r) for r in filas]

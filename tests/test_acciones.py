@@ -104,6 +104,54 @@ def test_guardar_y_listar_cortes_mensuales(conn_piloto):
     assert cortes[0]["fecha"] == "2026-11-30"
     assert cortes[0]["capital_riesgo"] > 0
 
+    # No permite duplicado en la misma fecha sin permitir_actualizacion=True
+    with pytest.raises(ValueError, match="Ya existe un corte"):
+        acciones.guardar_corte_mensual(conn_piloto, laura["id"], fecha="2026-11-30")
+
+    # Con permitir_actualizacion=True crea nuevo registro (sin borrar) y cortes_mensuales no repite fecha
+    corte_id_2 = acciones.guardar_corte_mensual(
+        conn_piloto, laura["id"], fecha="2026-11-30", permitir_actualizacion=True
+    )
+    assert corte_id_2 > corte_id
+    cortes_act = acciones.cortes_mensuales(conn_piloto)
+    assert len(cortes_act) == 1
+    assert cortes_act[0]["id"] == corte_id_2
+
     logs = bitacora.listar(conn_piloto, entidad="corte_mensual", entidad_id=corte_id)
     assert len(logs) == 1
     assert logs[0]["accion"] == "crear"
+
+
+def test_cerrar_accion_con_ahorro_negativo_exige_motivo(conn_piloto):
+    personas = repositorio.listar_personas(conn_piloto)
+    laura = next(p for p in personas if p["rol"] == "responsable")
+    saber = repositorio.listar_saberes(conn_piloto)[0]
+
+    accion_id = acciones.crear_accion(
+        conn_piloto,
+        laura["id"],
+        {
+            "saber_id": saber["id"],
+            "descripcion": "Ajustar proceso de prueba",
+            "responsable_id": laura["id"],
+            "valor_antes": 5.0,
+            "valor_unitario_cop": 25000.0,
+        },
+    )
+
+    with pytest.raises(ValueError, match="motivo obligatorio"):
+        acciones.actualizar_estado_accion(conn_piloto, laura["id"], accion_id, "cerrada", valor_despues=8.0)
+
+    # Con motivo obligatorio permite cerrar y deja nota en bitácora
+    acciones.actualizar_estado_accion(
+        conn_piloto,
+        laura["id"],
+        accion_id,
+        "cerrada",
+        valor_despues=8.0,
+        motivo_ahorro_negativo="Curva de adaptación inicial",
+    )
+    ac = acciones.obtener_accion(conn_piloto, accion_id)
+    assert ac["estado"] == "cerrada"
+    logs = bitacora.listar(conn_piloto, entidad="accion_mejora", entidad_id=accion_id)
+    assert any("Curva de adaptación inicial" in str(l["detalle"].get("nota", "")) for l in logs)

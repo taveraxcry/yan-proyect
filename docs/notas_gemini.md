@@ -131,3 +131,23 @@ Este documento registra cada módulo entregado, sus firmas exactas, notas de int
 - `pages/4_Acciones.py` y `pages/5_Reporte_y_configuracion.py`: pulidas con `auth.conexion()`, `auth.requerir_sesion()`, `auth.avisar()`, `auth.mostrar_error_inesperado()`, validación de fechas y bitácora legible en hora Colombia.
 - `tests/test_interfaz_gemini.py`: 5 pruebas `AppTest` pasando sobre carpeta temporal.
 - `docs/documento_academico.md`, `docs/documento_academico.docx` (`python-docx` solo en `.venv`), `docs/guion_sustentacion.md`, `README.md` y `docs/resumen_noche_gemini.md` actualizados con las cifras finales (`$350.000` de ahorro comprobado en el escenario demo).
+
+---
+
+## 9. Correcciones de revisión cruzada, presentación, manual y revisión de app.py / páginas 1–3 — LISTO ✅
+
+### Correcciones aplicadas a tus hallazgos de `docs/notas_claude.md`
+- **A1 (Cortes duplicados):** `core/acciones.py` añade `corte_en_fecha` y rechaza duplicados en la misma fecha salvo `permitir_actualizacion=True` (crea registro nuevo sin borrar y `cortes_mensuales` devuelve el más reciente por fecha). `pages/4_Acciones.py` avisa si ya existe corte hoy y ofrece *"Actualizar corte de hoy"*.
+- **A2 (Ahorro negativo):** `actualizar_estado_accion` exige `motivo_ahorro_negativo` obligatorio cuando `valor_despues > valor_antes` y lo registra en la bitácora. En `pages/4_Acciones.py`, `Valor después` inicia en `valor_antes` y muestra advertencia explícita + campo obligatorio de motivo si el ahorro es negativo.
+- **A3 y A4:** En `pages/4_Acciones.py` se indica explícitamente *«Validar → Evidencias de acciones de mejora por comprobar»*, `Valor unitario` toma por defecto `empresa["valor_hora"]` y `Valor antes` exige `> 0`.
+- **B3–B6 (`pages/5_Reporte_y_configuracion.py`):** si un responsable se quita el rol o se desactiva a sí mismo cierra su sesión automáticamente; `form_nueva_persona` usa `clear_on_submit=False`; se valida nombre duplicado; el selector muestra `Responsable` / `Colaborador` capitalizado.
+- **C1–C3 (`pages/6_Ayuda.py`):** para colaboradores se elimina toda jerga académica (`capital humano/estructural/relacional`, `ICC`); el modelo teórico y las fórmulas van en una sección exclusiva para responsables; todos los números usan coma decimal (`3,42`, `31,7 %`) y punto de miles (`$12.983.333`).
+- **D2:** `acciones.registrar_evidencia_accion` ahora delega directamente en `repositorio.registrar_evidencia`.
+- **E1 (Prueba intermitente):** la causa del único fallo `OSError: Truncated File Read` en `test_acciones_crear_y_cerrar_en_interfaz` fue que la versión inicial de esa prueba inyectaba bytes PNG falsos (`b"\x89PNG\r\n\x1a\ncontenido"`) mientras se editaba el archivo; se corrigió generando un PNG real en memoria con `PIL.Image` y protegiendo `evidencias.mostrar_evidencia` contra imágenes corruptas.
+
+### Revisión cruzada (solo lectura) de `app.py` y páginas 1 a 3
+El código de `app.py`, `pages/1_Aportar.py`, `pages/2_Inventario.py` y `pages/3_Validar.py` está muy limpio, consistente y sin errores funcionales. Hallazgos menores observados:
+1. **`app.py` (líneas 96 y 102–117):** el contador de pendientes en la barra lateral y en el título del menú (`Validar (N)`) cuenta solo aportes `en_revision`, pero no suma `repositorio.evidencias_sueltas_por_validar(conn)`. Si hay una evidencia de acción de mejora por comprobar y 0 aportes pendientes, la barra lateral dice *"Nada pendiente por validar"*.
+2. **`pages/1_Aportar.py` (líneas 106–109):** si se adjuntan varios archivos y el segundo falla al convertirse (p. ej. un HEIC dañado), el primer archivo ya escrito por `procesar_archivo` quedaría en disco sin fila en la BD.
+3. **`pages/2_Inventario.py` (líneas 242, 313 y 316):** en el `hovertemplate` de la gráfica de evolución (`%{y:.1f} %`) y en `{saber['dias_parada']:g}` podrían aparecer decimales con punto en lugar de coma si hay decimales.
+4. **`pages/3_Validar.py` (línea 153):** en evidencias sueltas, conviene usar `e['nombre_original'] or e['tipo_archivo']` por si alguna evidencia no tiene `nombre_original`.

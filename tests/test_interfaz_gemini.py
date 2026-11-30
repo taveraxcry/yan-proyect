@@ -40,13 +40,35 @@ def _ruta_pagina(nombre: str) -> str:
 
 
 def test_ayuda_visible_para_colaborador_y_responsable(entorno_ui):
-    for nombre in ("Andrés", "Laura"):
-        at = AppTest.from_file(_ruta_pagina("6_Ayuda.py"), default_timeout=15)
-        _configurar_sesion(at, entorno_ui["personas"][nombre])
-        at.run()
-        assert not at.exception
-        assert any("Ayuda" in t.value for t in at.title)
-        assert len(at.dataframe) >= 4
+    # Colaborador: ve Ayuda sin jerga académica
+    at_col = AppTest.from_file(_ruta_pagina("6_Ayuda.py"), default_timeout=15)
+    _configurar_sesion(at_col, entorno_ui["personas"]["Andrés"])
+    at_col.run()
+    assert not at_col.exception
+    assert any("Ayuda" in t.value for t in at_col.title)
+    texto_col = " ".join(
+        [m.value for m in at_col.markdown]
+        + [h.value for h in at_col.header]
+        + [s.value for s in at_col.subheader]
+        + [str(df.value.to_dict()) for df in at_col.dataframe]
+    ).lower()
+    assert "capital estructural" not in texto_col
+    assert "capital humano" not in texto_col
+    assert "icc" not in texto_col
+
+    # Responsable: ve también la sección del modelo teórico y números con coma decimal
+    at_resp = AppTest.from_file(_ruta_pagina("6_Ayuda.py"), default_timeout=15)
+    _configurar_sesion(at_resp, entorno_ui["personas"]["Laura"])
+    at_resp.run()
+    assert not at_resp.exception
+    texto_resp = " ".join(
+        [m.value for m in at_resp.markdown]
+        + [h.value for h in at_resp.header]
+        + [str(df.value.to_dict()) for df in at_resp.dataframe]
+    )
+    assert "Capital estructural" in texto_resp
+    assert "3,42" in texto_resp
+    assert "3.42" not in texto_resp
 
 
 def test_balance_renderiza_metricas_y_componentes(entorno_ui):

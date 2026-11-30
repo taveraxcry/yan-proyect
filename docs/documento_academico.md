@@ -146,12 +146,12 @@ La base SQLite se compone de 9 tablas relacionales: `empresa`, `persona`, `saber
 
    `[CAPTURA: Validar]`
 
-5. **Acciones de mejora (`pages/4_Acciones.py`):** registro, seguimiento, cierre con valor después y evidencia, cálculo de ahorro comprobado y evolución mensual (`corte_mensual`).
-6. **Reporte y configuración (`pages/5_Reporte_y_configuracion.py`):** parametrización de empresa y personas (casilla de autorización Ley 1581 de 2012), generación de **Reporte PDF** con verificación SHA-256 y líneas de firma, copia de seguridad `.zip` y visor de bitácora legible en hora de Colombia.
+5. **Acciones de mejora (`pages/4_Acciones.py`):** registro, seguimiento, cierre con valor después y evidencia (con advertencia explícita y motivo obligatorio si el ahorro resulta negativo), cálculo de ahorro comprobado y evolución mensual (`corte_mensual`, evitando cortes duplicados en la misma fecha).
+6. **Reporte y configuración (`pages/5_Reporte_y_configuracion.py`):** parametrización de empresa y personas (casilla de autorización Ley 1581 de 2012 y prevención de duplicados), generación de **Reporte PDF** con verificación SHA-256 y líneas de firma, copia de seguridad `.zip` y visor de bitácora legible en hora de Colombia.
 
    `[CAPTURA: Reporte PDF]`
 
-7. **Ayuda (`pages/6_Ayuda.py`):** guía accesible para todos los roles que explica qué es SIGCI, las escalas, los niveles de soporte, las fórmulas con un ejemplo numérico, el significado de cada indicador del Balance y un glosario corto.
+7. **Ayuda (`pages/6_Ayuda.py`):** guía accesible para todos los roles que explica en lenguaje sencillo qué es SIGCI, las escalas, los niveles de soporte y un glosario cotidiano; reserva los términos académicos del modelo y las fórmulas con ejemplo numérico para el rol de responsable.
 
 ---
 
