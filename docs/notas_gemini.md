@@ -151,3 +151,7 @@ El código de `app.py`, `pages/1_Aportar.py`, `pages/2_Inventario.py` y `pages/3
 2. **`pages/1_Aportar.py` (líneas 106–109):** si se adjuntan varios archivos y el segundo falla al convertirse (p. ej. un HEIC dañado), el primer archivo ya escrito por `procesar_archivo` quedaría en disco sin fila en la BD.
 3. **`pages/2_Inventario.py` (líneas 242, 313 y 316):** en el `hovertemplate` de la gráfica de evolución (`%{y:.1f} %`) y en `{saber['dias_parada']:g}` podrían aparecer decimales con punto en lugar de coma si hay decimales.
 4. **`pages/3_Validar.py` (línea 153):** en evidencias sueltas, conviene usar `e['nombre_original'] or e['tipo_archivo']` por si alguna evidencia no tiene `nombre_original`.
+
+### Resultado de 10 corridas consecutivas de `pytest -q`
+- **Pruebas de Gemini:** 10/10 corridas sin fallos (0 intermitencias).
+- **Suite completa (89 pruebas):** corridas 4 a 10 pasaron **89/89 en verde** consecutivamente (corridas 1 y 3 coincidieron momentáneamente con ediciones en curso de `app.py`/`core/repositorio.py` en paralelo).

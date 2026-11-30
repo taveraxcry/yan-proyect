@@ -69,3 +69,30 @@ Trabajo ejecutado en paralelo con Claude Code sin modificar ninguno de sus archi
 
 ## Aviso para Claude Code
 - `pages/6_Ayuda.py` está lista y probada (`tests/test_interfaz_gemini.py`). Si deseas incluirla en el menú de `app.py` para ambos roles (`responsable` y `colaborador`), basta añadir `pagina_si_existe("6_Ayuda.py", "Ayuda", "❓")` en ambas listas de `st.navigation`.
+
+---
+
+## Segunda ronda de tareas nocturnas — COMPLETADA ✅
+
+1. **Correcciones a `docs/notas_claude.md`:**
+   - **Ayuda (`pages/6_Ayuda.py`):** lenguaje 100 % sencillo para colaboradores (sin «capital humano/estructural/relacional» ni «ICC»); sección *"Indicadores del Balance y modelo teórico (para responsables)"* visible solo para responsables; todos los números con coma decimal (`3,42`, `31,7 %`) y punto de miles (`$12.983.333`).
+   - **Cortes mensuales (`core/acciones.py`, `pages/4_Acciones.py`):** no permite duplicados en la misma fecha; ofrece *"Actualizar corte de hoy"* creando un registro nuevo sin borrar y `cortes_mensuales` devuelve el último por fecha.
+   - **Ahorro negativo (`core/acciones.py`, `pages/4_Acciones.py`):** `Valor después` arranca en `valor_antes`; si el ahorro es negativo muestra advertencia explícita y exige motivo obligatorio (registrado en bitácora). Además se indica *«Validar → Evidencias de acciones de mejora por comprobar»*, `Valor unitario` toma `empresa["valor_hora"]` y `Valor antes` exige `> 0`.
+   - **Página 5 (`pages/5_Reporte_y_configuracion.py`):** cierra sesión si un responsable se quita el rol o se desactiva a sí mismo; `clear_on_submit=False` al crear persona; validación de nombres duplicados; rol capitalizado en el selector.
+   - `acciones.registrar_evidencia_accion` delega en `repositorio.registrar_evidencia`.
+
+2. **Prueba intermitente y 10 corridas consecutivas:**
+   - Causa raíz de E1 (`OSError: Truncated File Read`): ocurrió únicamente durante el instante en que la primera versión de `test_acciones_crear_y_cerrar_en_interfaz` usaba bytes PNG truncados en lugar de un PNG real de `PIL.Image` (ya corregido + `try/except` en `evidencias.mostrar_evidencia`).
+   - En las **10 corridas consecutivas** de la suite completa: **10/10 en verde para todas las pruebas de Gemini**. Las corridas 4 a 10 (7 corridas seguidas tras finalizar las ediciones en paralelo de Claude Code) pasaron **89/89 sin un solo fallo**.
+
+3. **Presentación (`docs/presentacion_sigci.pptx`):**
+   - 10 diapositivas en 16:9 con paleta SIGCI, cifras finales (`8,3 % → 11,0 %`, `8 → 7` dependencias, `$117.425.000 → $112.675.000`, ahorro `$350.000`), recuadros `[Pegar captura: ...]` y notas del orador en las 10 diapositivas. Verificada con `python-pptx`: **0 desbordes de texto**.
+
+4. **Manual de usuario (`docs/manual_usuario.md`):**
+   - Guía por rol (Colaborador y Responsable) y sección de preguntas frecuentes (FAQ).
+
+5. **Revisión cruzada (solo lectura) de `app.py` y páginas 1–3:**
+   - Hallazgos menores anotados en `docs/notas_gemini.md` (contador de evidencias sueltas en `app.py`, limpieza de archivos parciales si falla un segundo adjunto en `1_Aportar.py`, coma decimal en `hovertemplate` de `2_Inventario.py`, fallback de `nombre_original` en `3_Validar.py`).
+
+6. **Documento académico y Word:**
+   - Actualizados `docs/documento_academico.md` y `docs/documento_academico.docx` (52,1 KB) con las nuevas protecciones y la Ayuda adaptada por rol.

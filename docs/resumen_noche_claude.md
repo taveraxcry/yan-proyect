@@ -1,8 +1,8 @@
 # Resumen de la noche: Claude Code
 
-Las 10 tareas están completas. La suite completa (mía y de Gemini) pasa: **84 pruebas, 0 fallos**.
-`data/` quedó con el **escenario demo**, listo para la demo en vivo.
-Historial en git (rama `main`): un commit por tarea.
+**Estado final (cierre con Gemini, 30/11/2026):** la suite completa (Claude + Gemini) pasa
+**89 pruebas, 0 fallos, en 5 corridas seguidas** (sin pruebas intermitentes). `data/` quedó con el
+**escenario demo**, listo para la demo en vivo. Historial en git (rama `main`):
 
 ```
 3cf44ab Commit inicial de SIGCI (bloques 1 a 7)
@@ -11,8 +11,34 @@ Historial en git (rama `main`): un commit por tarea.
 de7204f Rendimiento: prueba con 200 saberes (tarea 7)
 3e38c86 Calidad del código en core/ (tarea 8)
 d931091 Revisión cruzada de las páginas de Gemini y dos correcciones (tarea 9)
-(+ commit final de cierre con este resumen)
+a9289e2 Cierre de la noche: data/ en escenario demo y resumen (tarea 10)
+81d32ba Prueba de la demo completa de la sustentación con AppTest
+0b86a8b Corrige los hallazgos de Gemini en app.py y páginas 1 a 3
+(+ commit final de cierre con presentación, manual y documento de Gemini)
 ```
+
+### Cierre conjunto con Gemini (después de la noche)
+- **`tests/test_demo_completa.py`:** recorre con AppTest la demo exacta del guion y comprueba las cifras
+  en pantalla, desde el escenario demo hasta el PDF.
+- **Corregí los 4 hallazgos de Gemini en mis pantallas:**
+  - la barra lateral cuenta también las evidencias de acciones por comprobar;
+  - Aportar no deja archivos sueltos si un adjunto falla;
+  - Inventario usa coma decimal en horas, días y la gráfica;
+  - Validar tiene un respaldo cuando una evidencia no tiene nombre.
+- **Gemini corrigió todos mis hallazgos sobre sus páginas** (A1–A4, B3–B6, C1–C3, D2, E1):
+  - la Ayuda usa lenguaje sencillo para colaboradores y tiene una sección técnica solo para responsables;
+  - no se repiten cortes mensuales en la misma fecha;
+  - un ahorro negativo exige un motivo;
+  - si un responsable se quita el rol a sí mismo, su sesión se cierra.
+- **Gemini entregó además:**
+  - `docs/presentacion_sigci.pptx` (10 diapositivas con notas del orador);
+  - `docs/manual_usuario.md`;
+  - `docs/documento_academico.docx`;
+  - el análisis por componente en el Balance y el PDF;
+  - el PDF ampliado con índice, gráfica y 7 secciones.
+- **Dato técnico:** AppTest no muestra la barra lateral de `app.py` en las páginas de `pages/`. Comprobé con
+  un cliente websocket contra `streamlit run` que el servidor real sí la envía, así que en el navegador se
+  ve y «Salir» funciona en todas las páginas.
 
 ---
 
@@ -111,22 +137,15 @@ d931091 Revisión cruzada de las páginas de Gemini y dos correcciones (tarea 9)
 
 ## d) Problemas conocidos
 
-- **Pendientes en archivos de Gemini** (detalle en `docs/notas_claude.md`, sección «Revisión cruzada»):
-  - A1: cortes mensuales duplicados en la misma fecha;
-  - A2: se acepta un ahorro negativo y «Valor después» arranca en 0;
-  - A3: no dice dónde se comprueba la evidencia de una acción;
-  - A4: valor unitario fijo en 25.000;
-  - B3: el rol de la sesión no se actualiza si alguien se quita el rol a sí mismo;
-  - B4: el formulario de nueva persona se borra si hay un error;
-  - B5: se permiten nombres duplicados;
-  - **C1: la Ayuda muestra «Capital estructural» a los colaboradores**, contra la regla de la especificación;
-  - C2: decimal con punto («3.42»);
-  - D1: `analisis.py` hace sumas fuera de `calculos.py`.
-
-  Ninguno rompe la demo.
-- **Prueba intermitente de Gemini:** `test_interfaz_gemini.py::test_acciones_crear_y_cerrar_en_interfaz`
-  falló una vez con «Truncated File Read» y pasó en todas las corridas siguientes. Lo más probable es que
-  coincidiera con una edición suya en paralelo.
+- **Hallazgos sobre los archivos de Gemini:** corrigió A1–A4, B3–B6, C1–C3 y D2. Solo queda **D1**, que
+  es leve: `core/analisis.py` suma indicadores por componente fuera de `core/calculos.py`, aunque usa
+  `calculos.icc`. No afecta ninguna cifra ni la demo.
+- **Prueba intermitente:** resuelta. El fallo «Truncated File Read» venía de una versión temprana de una
+  prueba de Gemini que usaba bytes PNG incompletos. Desde entonces: 5 corridas seguidas mías y 7 de
+  Gemini, todas en verde.
+- **AppTest y la barra lateral:** AppTest no muestra la barra lateral en las páginas de `pages/`, así que
+  las pruebas cambian de persona abriendo otra sesión. En el navegador real la barra y «Salir» sí
+  aparecen; lo comprobé contra el servidor.
 - **Versión de Python:** el entorno `.venv` usa Python 3.14.8 (el único instalado) con Streamlit 1.67. El
   código es compatible con 3.11.
 - **Carga de archivos sin cobertura de AppTest:** AppTest no puede simular la carga de archivos. Las fotos
@@ -140,7 +159,8 @@ d931091 Revisión cruzada de las páginas de Gemini y dos correcciones (tarea 9)
 
 Antes de empezar, en PowerShell, desde la carpeta del proyecto:
 ```powershell
-.venv\Scripts\python -m pytest -q                      # debe decir: 84 passed
+.venv\Scripts\python -m pytest -q                      # debe decir: 89 passed
+.venv\Scripts\python -m seed.escenario_demo --desde-cero   # solo si ya usaste la app
 .venv\Scripts\python -m streamlit run app.py           # abre http://localhost:8501
 ```
 
@@ -149,46 +169,51 @@ Antes de empezar, en PowerShell, desde la carpeta del proyecto:
    - Repite hasta 5 veces: aparece 🔒 «espera 60 segundos».
    - Elige **Laura** con **1234**: entra (el bloqueo es solo de Diana).
 2. **Balance de Laura (1 min).**
-   - Las 4 tarjetas dicen **8,3 %**, **8**, **$117.425.000** y **$350.000**.
-   - Debajo están el Top 5, la gráfica de barras y la tabla de aportes validados por persona.
+   - Las 4 tarjetas dicen **8,3 %** (declarado 44,4 %), **8** (declaradas 5), **$117.425.000** y **$350.000**.
    - Hay una etiqueta «Datos ilustrativos» y, en la barra lateral, «📥 Nada pendiente por validar».
-3. **Inventario (1,5 min).**
+   - En el Top 5, SAB-001 tiene **$16.150.000**.
+   - En **«Capital intelectual por componente»** hay barras declarado frente a verificado. Lo comprobado es
+     **5,0 %** en humano, **15,0 %** en estructural y **0,0 %** en relacional.
+3. **Inventario (1 min).**
    - Escribe **paola** en 🔎 Buscar: salen SAB-007, SAB-009 y SAB-011.
    - Borra la búsqueda y pulsa **⬇️ Descargar CSV**: se abre bien en Excel.
-   - Haz clic en la fila **SAB-001**: en «👥 Quién lo sabe», Andrés aparece ✅ Comprobado.
-   - En **📈 Evolución** hay una gráfica con la línea comprobada en 15,0 %.
+   - Haz clic en **SAB-001**: Andrés aparece ✅ Comprobado y **📈 Evolución** muestra 15,0 %.
 4. **Aportar como Andrés (1,5 min).**
    - Pulsa **Salir** y entra como **Andrés**.
    - Pulsa **Algo que enseñé**. Escribe «hola» y pulsa **Enviar aporte**: avisa «mínimo 10 letras».
-   - Escribe «Le enseñé a Felipe a tramitar el DEX y el certificado de origen», elige **SAB-001**, sube una
-     foto (sirve un HEIC del iPhone) y envía.
-   - Aparece «¡Gracias! Tu aporte quedó En revisión con 1 archivo», y abajo, en Mis aportes, el aporte con ⏳.
-   - En el menú solo hay Aportar, Inventario y Ayuda.
-5. **Validar como Laura (1,5 min).**
-   - Sal y entra como **Laura**: la barra lateral dice «📥 1 aporte por validar».
-   - En **Validar (1)** abre el aporte y mira la foto.
-   - Cambia la persona a **Felipe** y el nivel a **2 · Lo hace solo**; pasa el cursor por el ⓘ para ver la
-     escala explicada.
-   - Pulsa **Validar**. Debe decir **11,0 %** (antes 8,3 %), **7** (antes 8) y **$112.675.000**
-     (antes $117.425.000).
-6. **Efecto en el Inventario (0,5 min).**
-   - En SAB-001, Felipe aparece ✅ Comprobado y la foto ✅ Comprobada.
-   - **📈 Evolución** sube a **40,0 %**.
-   - La **🕒 Línea de tiempo** dice «Laura validó el nivel de Felipe: sin nivel → 2 · Lo hace solo».
-7. **Rechazo y regla de autoría (1 min).**
-   - Como Laura, en **Aportar** envía «Negocio el precio con el comprador de Japón» con SAB-003.
-   - En **Validar** verás «Este aporte es tuyo: debe validarlo otro responsable».
-   - Sal y entra como **Jorge**. En Validar, pulsa **Rechazar** sin comentario: avisa que falta el
-     comentario. Escribe uno y rechaza: dice «Aporte devuelto a Laura».
-8. **Acciones (0,5 min).** En **Acciones de mejora** aparece la acción «Estandarizar el registro de lotes…»
-   como ✅ Cerrada, con ahorro comprobado **$350.000**.
+   - Escribe «Le enseñé a Felipe el trámite completo del DEX y certificado de origen», elige **SAB-001**,
+     sube una foto (sirve un HEIC del iPhone) y envía.
+   - Aparece «¡Gracias! Tu aporte quedó En revisión con 1 archivo».
+   - En el menú solo hay **Aportar, Inventario y Ayuda**.
+5. **Ayuda como colaborador (0,5 min).**
+   - Abre **Ayuda**: las escalas tienen títulos sencillos («¿Qué tanto sabe hacer una persona? (0 a 4)»).
+   - **No** aparecen «Capital estructural» ni «ICC», ni la sección 5 de modelo teórico.
+6. **Validar como Laura (1,5 min).**
+   - Sal y entra como **Laura**: la barra lateral dice «📥 **1** aporte por validar» y el menú «Validar (1)».
+   - En **Validar** abre el aporte, mira la foto, elige **Felipe** y **2 · Lo hace solo** (el ⓘ explica la
+     escala) y pulsa **Validar**.
+   - Debe decir **11,0 %** (antes 8,3 %), **7** (antes 8) y **$112.675.000** (antes $117.425.000).
+   - En **Balance**, SAB-001 baja a **$11.400.000** en el Top 5.
+   - En **Inventario → SAB-001**, Felipe aparece ✅, la **📈 Evolución** sube a 40,0 % y la línea de
+     tiempo dice «Laura validó el nivel de Felipe: sin nivel → 2 · Lo hace solo».
+7. **Acciones de mejora (1 min).**
+   - En **Acciones de mejora**, la acción «Estandarizar el registro de lotes…» aparece ✅ Cerrada con
+     ahorro comprobado **$350.000**.
+   - En **📈 Evolución mensual**, pulsa **📸 Guardar corte de este mes**. Desde ese momento la pestaña ya no
+     deja guardar otro corte ese día: avisa «Ya existe un corte guardado para hoy» y ofrece
+     **🔄 Actualizar corte de hoy**.
+8. **Ayuda como responsable (0,5 min).** En **Ayuda** aparece la sección **«5. Indicadores del Balance y
+   modelo teórico (para responsables)»**, con las fórmulas y los números con coma decimal (por ejemplo,
+   31,7 %).
 9. **PDF y copia (1 min).**
-   - En **Reporte y configuración**, pulsa **Generar PDF** y descárgalo.
-   - Revisa la portada sin alertas, los 4 indicadores, el inventario, las huellas SHA-256 «OK» y las firmas.
+   - En **Reporte y configuración → Generar PDF**, descárgalo y revisa la portada: índice y sin alertas de
+     huella.
+   - Revisa las 7 secciones: indicadores, capital por componente, gráfica de capital en riesgo, inventario,
+     huellas SHA-256 «OK», bitácora en hora de Colombia con frases legibles, y firma.
    - Pulsa **Preparar copia de seguridad (.zip)** y descárgala.
 10. **Regla de responsables (0,5 min).**
     - En **Personas**, corrige a **Jorge** con rol Colaborador y guarda.
-    - Luego intenta lo mismo con **Laura**: debe decir «Debe quedar al menos un responsable activo».
+    - Intenta lo mismo con **Laura**: debe decir «Debe quedar al menos un responsable activo».
     - Vuelve a poner a Jorge como Responsable.
 
 Al terminar, para dejar la demo como estaba: cierra la app (Ctrl+C) y ejecuta
