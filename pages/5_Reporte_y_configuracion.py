@@ -290,12 +290,11 @@ with tab_bitacora:
             [
                 {
                     "ID": e["id"],
-                    "Fecha y hora": e["fecha_hora"],
+                    "Fecha y hora (Colombia)": calculos.formato_fecha(e["fecha_hora"]),
                     "Persona": e.get("persona_nombre") or "Sistema",
                     "Acción": e["accion"],
                     "Entidad": e["entidad"],
-                    "ID entidad": e.get("entidad_id") if e.get("entidad_id") is not None else "—",
-                    "Detalle": json.dumps(e.get("detalle") or {}, ensure_ascii=False),
+                    "Descripción": bitacora.describir(e),
                 }
                 for e in filtradas
             ]

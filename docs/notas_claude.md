@@ -16,9 +16,8 @@ Todas salen de `calculos.indicadores_empresa(conn)` sobre una base limpia; las f
 | Momento | Conocimiento respaldado (ICC) comprobado / declarado | Dependencias críticas comprobadas / declaradas | Capital en riesgo comprobado (declarado) | Ahorro comprobado |
 |---|---|---|---|---|
 | A. Piloto recién cargado (nada validado) | 0,0 % / 44,4 % | 8 / 5 | $123.400.000 ($83.515.000) | $0 |
-| B. Escenario demo (antes de la demo en vivo) | **8,3 %** / 44,4 % | **8** / 5 | **$117.425.000** ($83.515.000) | $0 |
-| C. Después de la demo (Laura valida a Felipe en SAB-001, nivel 2) | **11,0 %** / 47,0 % | **7** / 4 | **$112.675.000** ($78.765.000) | $0 |
-| D. Opcional: + acción de mejora cerrada y comprobada | 11,0 % / 47,0 % | 7 / 4 | $112.675.000 | **$720.000** |
+| B. Escenario demo (antes de la demo en vivo) | **8,3 %** / 44,4 % | **8** / 5 | **$117.425.000** ($83.515.000) | **$350.000** |
+| C. Después de la demo (Laura valida a Felipe en SAB-001, nivel 2) | **11,0 %** / 47,0 % | **7** / 4 | **$112.675.000** ($78.765.000) | **$350.000** |
 
 - **Efecto de la demo en vivo (B → C):** el ICC comprobado sube 2,7 puntos (8,3 % → 11,0 %), las dependencias
   críticas bajan de 8 a 7 y el capital en riesgo baja **$4.750.000** ($117.425.000 → $112.675.000).
@@ -28,8 +27,11 @@ Todas salen de `calculos.indicadores_empresa(conn)` sobre una base limpia; las f
   Jorge en SAB-004 (nivel 2, lo valida Laura), Diana en SAB-005 (nivel 2, Jorge), documentación de SAB-011
   en nivel 3 (Laura), Paola en SAB-009 (nivel 4, Jorge) y Andrés en SAB-001 (nivel 4, Jorge). Este último
   hace que la demo de Felipe reduzca las dependencias críticas.
-- **D** (usado en mi recorrido; no forma parte del escenario): Jorge cierra la acción "Ficha de calibración
-  de la tostadora" (SAB-004): lotes reprocesados por mes 6 → 2 × $180.000 = $720.000; Laura comprueba la evidencia.
+- **Ahorro comprobado (actualizado, tarea 2 de la noche):** el escenario incluye la acción de mejora
+  "Estandarizar el registro de lotes por finca con una planilla única" (SAB-005, responsable Jorge,
+  01/10/2026 a 15/11/2026). Indicador: horas al mes buscando datos de lotes, de 20 a 6; valor unitario
+  $25.000 (el valor hora de la empresa). Ahorro = (20 − 6) × $25.000 = **$350.000**. La acción está cerrada
+  y su evidencia (texto con la planilla) la comprobó Laura, así que cuenta como ahorro comprobado desde el inicio.
 - Las fórmulas que explican los números: S = (R + D)/2 × 100; R(1) = 0,3, R(2) = 0,8; CR = E × (1 − S_verificada/100);
   ICC = Σ(criticidad × S)/Σ criticidad, con Σ criticidad = 47.
 

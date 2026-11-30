@@ -172,7 +172,7 @@ def generar_pdf(conn: sqlite3.Connection, persona_id: int | None) -> bytes:
     generador = repositorio.obtener_persona(conn, persona_id) if persona_id else None
     nombre_generador = generador["nombre"] if generador else "Sistema"
     cargo_generador = (generador.get("cargo") or "") if generador else ""
-    fecha_str = datetime.now().strftime("%Y-%m-%d %H:%M")
+    fecha_str = datetime.now().strftime("%d/%m/%Y %H:%M")
 
     indicadores = repositorio.balance(conn)
     evaluaciones = repositorio.evaluaciones(conn)
@@ -448,18 +448,10 @@ def generar_pdf(conn: sqlite3.Connection, persona_id: int | None) -> bytes:
                 pdf.add_page()
             pdf.set_font(pdf.familia, "B", 8)
             pdf.set_text_color(*_RGB_TEXTO)
-            quien = ent.get("persona_nombre") or "Sistema"
-            linea = (
-                f"#{ent['id']} [{ent['fecha_hora']}] {quien} — "
-                f"{ent['accion'].upper()} {ent['entidad']} #{ent.get('entidad_id') or '-'}"
-            )
+            fecha_col = calculos.formato_fecha(ent.get("fecha_hora"))
+            descripcion = bitacora.describir(ent)
+            linea = f"#{ent['id']} [{fecha_col}] {descripcion}"
             pdf.multi_cell(0, 4.5, pdf.texto_seguro(linea), new_x="LMARGIN", new_y="NEXT")
-
-            resumen = _resumen_detalle(ent.get("detalle"))
-            if resumen:
-                pdf.set_font(pdf.familia, "", 7.5)
-                pdf.set_text_color(*_RGB_GRIS)
-                pdf.multi_cell(0, 4, pdf.texto_seguro(f"   {resumen}"), new_x="LMARGIN", new_y="NEXT")
 
             if ent.get("entidad") == "evidencia" and ent.get("entidad_id") in evidencias_por_id:
                 ev = evidencias_por_id[ent["entidad_id"]]

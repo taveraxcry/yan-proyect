@@ -450,6 +450,8 @@ def test_escenario_demo_y_demo_en_vivo(conn):
     assert b["icc_verificado"] == pytest.approx(390 / 47)           # 8,3 %
     assert b["capital_riesgo_total"] == pytest.approx(117_425_000)
     assert b["dependencias_verificadas"] == 8
+    assert b["ahorro_comprobado"] == pytest.approx(350_000)        # (20 − 6) h × $25.000
+    assert repositorio.evidencias_sueltas_por_validar(conn) == []
 
     # Demo en vivo: Andrés le enseña a Felipe; Laura valida a Felipe en nivel 2.
     andres, felipe, laura = (_id_persona(conn, n) for n in ("Andrés", "Felipe", "Laura"))
@@ -460,3 +462,4 @@ def test_escenario_demo_y_demo_en_vivo(conn):
     assert d["icc_verificado"] == pytest.approx(515 / 47)            # 11,0 %
     assert d["capital_riesgo_total"] == pytest.approx(112_675_000)
     assert d["dependencias_verificadas"] == 7
+    assert d["ahorro_comprobado"] == pytest.approx(350_000)

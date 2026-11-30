@@ -1,6 +1,7 @@
 """Escenario demo (datos ilustrativos): avances ya validados antes de la demo en vivo.
 
 Parte del piloto Café Altura S.A.S. y registra y valida, con evidencias de texto, 5 aportes
+y una acción de mejora cerrada (ahorro comprobado de $350.000),
 usando core/repositorio.py, así que todo queda en la bitácora. Así el Balance no arranca en 0 %
 y la demo en vivo (Andrés le enseña a Felipe el trámite de SAB-001) muestra un cambio visible.
 
@@ -47,6 +48,44 @@ AVANCES = [
 ]
 
 
+# Acción de mejora cerrada y comprobada (da el ahorro comprobado inicial).
+ACCION = {
+    "saber": "SAB-005",
+    "responsable": "Jorge",
+    "validador": "Laura",
+    "descripcion": "Estandarizar el registro de lotes por finca con una planilla única",
+    "fecha_inicio": "2026-10-01",
+    "fecha_fin": "2026-11-15",
+    "indicador": "Horas al mes buscando datos de lotes",
+    "unidad": "horas/mes",
+    "valor_antes": 20,
+    "valor_despues": 6,
+    "valor_unitario_cop": 25000,  # valor hora de la empresa
+    "evidencia": "Planilla única de registro de lotes en uso desde el 15/11/2026: finca, fecha de recibo, "
+                 "número de lote y peso. En noviembre se buscaron datos de lotes durante 6 horas "
+                 "(antes, unas 20 horas al mes).",
+}
+
+
+def _cargar_accion(conn: sqlite3.Connection, ids: dict[str, int], saberes: dict[str, int]) -> None:
+    """Crea, cierra y comprueba la acción de mejora del escenario (todo queda en la bitácora)."""
+    from core import acciones  # módulo de Gemini para acciones de mejora
+
+    a = ACCION
+    saber_id, jorge = saberes[a["saber"]], ids[a["responsable"]]
+    accion_id = acciones.crear_accion(conn, jorge, {
+        "saber_id": saber_id, "descripcion": a["descripcion"], "responsable_id": jorge,
+        "fecha_inicio": a["fecha_inicio"], "fecha_fin": a["fecha_fin"], "indicador": a["indicador"],
+        "unidad": a["unidad"], "valor_antes": a["valor_antes"], "valor_unitario_cop": a["valor_unitario_cop"],
+        "estado": "en_curso",
+    })
+    meta = repositorio.guardar_texto(a["saber"], a["evidencia"])
+    evidencia_id = repositorio.registrar_evidencia(conn, jorge, meta, saber_id=saber_id)
+    acciones.actualizar_estado_accion(conn, jorge, accion_id, "cerrada",
+                                      valor_despues=a["valor_despues"], evidencia_id=evidencia_id)
+    repositorio.validar_evidencia(conn, ids[a["validador"]], evidencia_id)
+
+
 def cargar_escenario(conn: sqlite3.Connection) -> bool:
     """Carga el escenario si la base aún no tiene aportes. Devuelve True si cargó."""
     cargar_piloto(conn)
@@ -63,6 +102,7 @@ def cargar_escenario(conn: sqlite3.Connection) -> bool:
         if cambio["tipo"] == "dominio":
             datos["persona_id"] = ids[cambio["persona"]]
         repositorio.validar_aporte(conn, ids[validador], aporte, datos)
+    _cargar_accion(conn, ids, saberes)
     return True
 
 

@@ -6,7 +6,7 @@ Aplicación web local (sin dependencia de internet, Firebase ni IA) construida e
 
 ## Requisitos
 
-- Python 3.11 o superior.
+- Python 3.11 o superior (código compatible con Python 3.11; probado en este equipo con Python 3.14.8 y Streamlit 1.67).
 - Dependencias listadas en `requirements.txt`:
   - `streamlit`, `plotly`, `fpdf2`, `Pillow`, `pillow-heif`, `pandas`, `pytest`.
 
@@ -30,7 +30,7 @@ Desde la raíz del proyecto:
 streamlit run app.py
 ```
 
-Al iniciar por primera vez con la carpeta `data/` vacía, la aplicación crea automáticamente `data/sigci.db`, `data/evidencias/` y carga el piloto ilustrativo **Café Altura S.A.S.** (*Datos ilustrativos*).
+Al iniciar por primera vez con la carpeta `data/` vacía, la aplicación crea automáticamente `data/sigci.db`, `data/evidencias/` y carga el piloto ilustrativo **Café Altura S.A.S.** (*Datos ilustrativos*). También puedes cargar únicamente el piloto desde terminal con `python -m seed.piloto_cafe`. La carpeta `data/` está en `.gitignore` y se regenera automáticamente cuando se elimina.
 
 ### Acceso al piloto (Datos ilustrativos)
 

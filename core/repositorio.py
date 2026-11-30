@@ -322,7 +322,7 @@ def listar_evidencias(conn: sqlite3.Connection, saber_id: int | None = None,
     return [dict(r) for r in conn.execute(sql, params).fetchall()]
 
 
-def _guardar_texto(codigo_saber: str | None, texto: str) -> dict[str, Any]:
+def guardar_texto(codigo_saber: str | None, texto: str) -> dict[str, Any]:
     """Guarda el texto de un aporte como archivo .txt, para que tenga huella SHA-256 verificable."""
     import hashlib
     import uuid
@@ -383,7 +383,7 @@ def registrar_aporte(
     archivos = list(archivos or [])
     saber = obtener_saber(conn, saber_id) if saber_id else None
     if not archivos:
-        archivos = [_guardar_texto(saber["codigo"] if saber else None, descripcion.strip())]
+        archivos = [guardar_texto(saber["codigo"] if saber else None, descripcion.strip())]
     datos = {"persona_id": persona_id, "tipo": tipo, "descripcion": descripcion.strip(), "saber_id": saber_id}
     with conn:
         aporte_id = _insertar(conn, "aporte", datos)
