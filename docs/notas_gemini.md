@@ -120,3 +120,14 @@ Este documento registra cada módulo entregado, sus firmas exactas, notas de int
   - Revisada coherencia de nombres de pantallas contra `app.py`, fórmulas, ortografía y etiqueta *Datos ilustrativos*.
 - `docs/guion_sustentacion.md` y `README.md`: actualizados con el comando `python -m seed.escenario_demo --desde-cero`, usuarios/PIN del piloto y guion corto de la demo en vivo con las cifras finales.
 - Tarea de capturas automáticas cancelada por el usuario (las tomará manualmente).
+
+---
+
+## 8. Trabajo nocturno (Tareas 1 a 8) — LISTO ✅
+
+- `core/analisis.py` + `tests/test_analisis.py`: análisis puro por componente (`humano`, `estructural`, `relacional`), integrado en `ui/balance.py` y `core/reporte_pdf.py`.
+- `core/reporte_pdf.py`: índice en portada, tabla por componente, gráfica de barras nativa en `fpdf2`, bitácora con `calculos.formato_fecha` (hora Colombia) y `bitacora.describir`.
+- `pages/6_Ayuda.py`: guía completa del modelo visible para todos los roles. **Nota para Claude Code:** puedes agregar `pagina_si_existe("6_Ayuda.py", "Ayuda", "❓")` al menú de `app.py` para responsable y colaborador.
+- `pages/4_Acciones.py` y `pages/5_Reporte_y_configuracion.py`: pulidas con `auth.conexion()`, `auth.requerir_sesion()`, `auth.avisar()`, `auth.mostrar_error_inesperado()`, validación de fechas y bitácora legible en hora Colombia.
+- `tests/test_interfaz_gemini.py`: 5 pruebas `AppTest` pasando sobre carpeta temporal.
+- `docs/documento_academico.md`, `docs/documento_academico.docx` (`python-docx` solo en `.venv`), `docs/guion_sustentacion.md`, `README.md` y `docs/resumen_noche_gemini.md` actualizados con las cifras finales (`$350.000` de ahorro comprobado en el escenario demo).
