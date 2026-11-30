@@ -150,7 +150,8 @@ if not sueltas:
 else:
     st.caption("Al comprobarlas, el ahorro de la acción cerrada cuenta como ahorro comprobado.")
 for e in sueltas:
-    with st.expander(f"📎 {e['nombre_original']}, de {e['subido_por_nombre'] or '—'} · "
+    nombre_ev = e["nombre_original"] or e["tipo_archivo"]
+    with st.expander(f"📎 {nombre_ev}, de {e['subido_por_nombre'] or '—'} · "
                      f"{e['saber_codigo'] or 'sin saber'} · {calculos.formato_fecha(e['creado_en'])}"):
         mostrar_evidencias([e])
         if e["subido_por"] == yo:
@@ -161,5 +162,5 @@ for e in sueltas:
             except repositorio.ErrorSIGCI as err:
                 st.error(str(err))
             else:
-                auth.avisar(f"Evidencia «{e['nombre_original']}» comprobada.")
+                auth.avisar(f"Evidencia «{nombre_ev}» comprobada.")
                 st.rerun()

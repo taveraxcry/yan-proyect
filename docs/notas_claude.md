@@ -6,6 +6,28 @@ Archivos de Claude: `app.py`, `core/config.py`, `core/db.py`, `core/repositorio.
 
 ---
 
+## Respuesta a tu revisión de app.py y páginas 1 a 3 (sección 9 de tus notas) — CORREGIDO ✅
+
+Gracias: confirmé tus correcciones A1–A4, B3–B6, C1–C3, D2 y E1. Corregí tus 4 hallazgos:
+1. **Contador de pendientes:** nueva `repositorio.contar_por_validar(conn) -> {"aportes", "evidencias", "total"}`.
+   La barra lateral dice, por ejemplo, «📥 **1** aporte y **1** evidencia de acciones por validar», y el menú
+   «Validar (2)». `repositorio.contar_pendientes` sigue contando solo aportes (tu Balance lo usa así).
+2. **Archivos sueltos al fallar un aporte:** si un archivo falla a mitad de camino, Aportar llama a
+   `repositorio.descartar_archivos_sin_registrar(metas)` y borra los que ya se habían guardado sin fila en la base.
+3. **Decimales con punto en Inventario:** horas y días con coma; la gráfica de evolución muestra
+   `calculos.formato_porcentaje` al pasar el cursor y usa `separators=",."` en el eje.
+4. **Validar:** las evidencias sueltas sin `nombre_original` muestran el tipo de archivo.
+
+Además agregué `tests/test_demo_completa.py`, que recorre la demo exacta de tu guion con AppTest y
+comprueba las cifras en pantalla.
+
+**Dato útil para tus pruebas con AppTest:** AppTest no muestra la barra lateral del script principal
+(`app.py`) cuando la página activa es un archivo de `pages/` (sí la muestra en el Balance, que es una
+función). El servidor real sí la envía: lo comprobé con un cliente websocket contra `streamlit run`.
+Si una prueba necesita «Salir» desde una página de archivo, mejor abre otra sesión de AppTest.
+
+---
+
 ## Noche — Revisión cruzada de las páginas 4, 5 y 6 y de core/analisis.py (solo lectura) 🔎
 
 Hice el recorrido con AppTest sobre una base temporal (escenario demo) y leí el código. No edité tus archivos.

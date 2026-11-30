@@ -239,7 +239,9 @@ d1.markdown(f"**Documentación declarada:** {texto_doc(saber['nivel_doc_declarad
             help=config.AYUDA_DOCUMENTACION)
 d2.markdown(f"**Documentación comprobada:** {texto_doc(saber['nivel_doc_verificado'])}",
             help=config.AYUDA_DOCUMENTACION)
-d3.markdown(f"**Aprenderlo toma** {saber['horas_aprendizaje']:g} h · **sin él se frena** {saber['dias_parada']:g} días")
+horas_txt = f"{saber['horas_aprendizaje']:g}".replace(".", ",")
+dias_txt = f"{saber['dias_parada']:g}".replace(".", ",")
+d3.markdown(f"**Aprenderlo toma** {horas_txt} h · **sin él se frena** {dias_txt} días")
 
 tab_personas, tab_evid, tab_evol, tab_hist = st.tabs(
     ["👥 Quién lo sabe", "📎 Evidencias", "📈 Evolución", "🕒 Línea de tiempo"])
@@ -309,12 +311,15 @@ with tab_evol:
         fechas = [calculos.formato_fecha(p["fecha_hora"]) for p in puntos]
         fig = go.Figure()
         fig.add_trace(go.Scatter(x=fechas, y=[p["s_verificada"] for p in puntos], name="Comprobada",
+                                 customdata=[calculos.formato_porcentaje(p["s_verificada"]) for p in puntos],
                                  mode="lines+markers", line=dict(color=config.COLOR_PRIMARIO, width=3, shape="hv"),
-                                 hovertemplate="%{x}<br>Comprobada: %{y:.1f} %<extra></extra>"))
+                                 hovertemplate="%{x}<br>Comprobada: %{customdata}<extra></extra>"))
         fig.add_trace(go.Scatter(x=fechas, y=[p["s_declarada"] for p in puntos], name="Declarada",
+                                 customdata=[calculos.formato_porcentaje(p["s_declarada"]) for p in puntos],
                                  mode="lines+markers", line=dict(color=config.COLOR_ACENTO, dash="dash", shape="hv"),
-                                 hovertemplate="%{x}<br>Declarada: %{y:.1f} %<extra></extra>"))
-        fig.update_layout(height=320, margin=dict(l=10, r=10, t=30, b=10), yaxis=dict(range=[0, 105], ticksuffix=" %"),
+                                 hovertemplate="%{x}<br>Declarada: %{customdata}<extra></extra>"))
+        fig.update_layout(height=320, margin=dict(l=10, r=10, t=30, b=10), separators=",.",
+                          yaxis=dict(range=[0, 105], ticksuffix=" %"),
                           xaxis=dict(type="category"), legend=dict(orientation="h", y=1.12),
                           font=dict(color=config.COLOR_TEXTO), plot_bgcolor="rgba(0,0,0,0)")
         st.plotly_chart(fig, width="stretch", key=f"evol_{saber['id']}")

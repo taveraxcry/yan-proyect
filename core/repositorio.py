@@ -359,6 +359,27 @@ def contar_pendientes(conn: sqlite3.Connection) -> int:
     return conn.execute("SELECT COUNT(*) FROM aporte WHERE estado = 'en_revision'").fetchone()[0]
 
 
+def contar_por_validar(conn: sqlite3.Connection) -> dict[str, int]:
+    """Lo que espera revisión de un responsable: aportes en revisión y evidencias sueltas sin comprobar."""
+    aportes = contar_pendientes(conn)
+    evidencias = conn.execute(
+        "SELECT COUNT(*) FROM evidencia WHERE aporte_id IS NULL AND soporte = 'soportado'"
+    ).fetchone()[0]
+    return {"aportes": aportes, "evidencias": evidencias, "total": aportes + evidencias}
+
+
+def descartar_archivos_sin_registrar(metas: list[dict[str, Any]]) -> None:
+    """Borra del disco archivos ya guardados que NO llegaron a registrarse en la base.
+
+    Se usa cuando un aporte falla a mitad de camino (por ejemplo, el segundo archivo está dañado):
+    así no quedan archivos sueltos. Nunca toca archivos que tengan fila en `evidencia`.
+    """
+    for meta in metas:
+        ruta = meta.get("ruta")
+        if ruta:
+            (config.DATA_DIR / ruta).unlink(missing_ok=True)
+
+
 def listar_evidencias(conn: sqlite3.Connection, saber_id: int | None = None,
                       aporte_id: int | None = None) -> list[dict[str, Any]]:
     """Evidencias con quién las subió y el estado del aporte, filtrables por saber o aporte."""

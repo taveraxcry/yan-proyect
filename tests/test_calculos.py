@@ -552,3 +552,27 @@ def test_etiqueta_de_piloto_sobrevive_al_cambio_de_nombre(conn_piloto):
 def test_empresa_propia_no_es_piloto(conn):
     repositorio.crear_empresa(conn, None, {"nombre": "Tostadores del Sur"})
     assert not repositorio.es_piloto(conn)
+
+
+# --- Hallazgos de la revisión cruzada de Gemini --------------------------------------------
+
+def test_contar_por_validar_incluye_evidencias_sueltas(conn_piloto):
+    from core import acciones
+
+    jorge, luis = _id_persona(conn_piloto, "Jorge"), _id_persona(conn_piloto, "Luis")
+    sab = _saber(conn_piloto, "SAB-012")
+    assert repositorio.contar_por_validar(conn_piloto) == {"aportes": 0, "evidencias": 0, "total": 0}
+    repositorio.registrar_aporte(conn_piloto, luis, "solucion", "Cambié la correa de la trilladora", sab["id"])
+    meta = repositorio.guardar_texto("SAB-012", "Registro de la acción")
+    acciones.registrar_evidencia_accion(conn_piloto, jorge, sab["id"], meta)
+    assert repositorio.contar_por_validar(conn_piloto) == {"aportes": 1, "evidencias": 1, "total": 2}
+
+
+def test_descartar_archivos_sin_registrar(conn_piloto):
+    from core import evidencias
+
+    meta = evidencias.procesar_archivo(_Subido("foto.png", _png_bytes()), "SAB-001")
+    ruta = config.DATA_DIR / meta["ruta"]
+    assert ruta.is_file()
+    repositorio.descartar_archivos_sin_registrar([meta, {"ruta": None}])
+    assert not ruta.exists()

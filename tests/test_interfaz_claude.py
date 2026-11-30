@@ -204,3 +204,16 @@ def test_buscar_en_inventario_por_persona_y_sin_tildes(base):
     assert set(at.dataframe[0].value["Código"]) == {"SAB-001", "SAB-004"}
     at.text_input(key="buscar_saber").input("zzz").run()
     assert "Ningún saber coincide" in _textos(at)
+
+
+def test_barra_lateral_cuenta_aportes_y_evidencias_por_validar(base):
+    from core import acciones
+
+    ids = _ids(base)
+    sab = _saber(base, "SAB-012")
+    repositorio.registrar_aporte(base, ids["Luis"], "solucion", "Cambié la correa de la trilladora", sab["id"])
+    meta = repositorio.guardar_texto("SAB-012", "Ficha de mantenimiento preventivo")
+    acciones.registrar_evidencia_accion(base, ids["Jorge"], sab["id"], meta)
+    at = entrar(ids["Laura"])   # Balance: página de función, AppTest sí muestra la barra lateral
+    aviso = " ".join(str(w.value) for w in at.sidebar.warning)
+    assert "**1** aporte y **1** evidencia de acciones por validar" in aviso

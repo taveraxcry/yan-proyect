@@ -102,12 +102,16 @@ else:
         else:
             saber = repositorio.obtener_saber(conn, saber_id) if saber_id else None
             codigo = saber["codigo"] if saber else None
+            metas: list[dict] = []
             try:
-                metas = [evidencias.procesar_archivo(a, codigo) for a in archivos]
+                for a in archivos:
+                    metas.append(evidencias.procesar_archivo(a, codigo))
                 if grabacion is not None:
                     metas.append(evidencias.procesar_audio_grabado(grabacion, codigo))
                 repositorio.registrar_aporte(conn, yo, tipo, texto, saber_id, metas)
             except (ValueError, repositorio.ErrorSIGCI) as e:
+                # Si algo falla a mitad de camino, no deja archivos sueltos en disco.
+                repositorio.descartar_archivos_sin_registrar(metas)
                 st.error(f"No se pudo guardar tu aporte: {e}")
             else:
                 n = len(metas)

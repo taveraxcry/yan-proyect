@@ -93,14 +93,22 @@ def menu() -> list:
     """Páginas visibles según el rol de quien entró."""
     conn = auth.conexion()
     responsable = auth.es_responsable()
-    pendientes = repositorio.contar_pendientes(conn)
+    por_validar = repositorio.contar_por_validar(conn)
+    pendientes = por_validar["total"]
 
     with st.sidebar:
         st.markdown(f"**{st.session_state['nombre']}**")
         st.caption("Responsable" if responsable else "Colaborador")
         if responsable:
             if pendientes:
-                st.warning(f"📥 **{pendientes}** aporte{'s' if pendientes != 1 else ''} por validar")
+                partes = []
+                if por_validar["aportes"]:
+                    n = por_validar["aportes"]
+                    partes.append(f"**{n}** aporte{'s' if n != 1 else ''}")
+                if por_validar["evidencias"]:
+                    n = por_validar["evidencias"]
+                    partes.append(f"**{n}** evidencia{'s' if n != 1 else ''} de acciones")
+                st.warning(f"📥 {' y '.join(partes)} por validar")
             else:
                 st.success("📥 Nada pendiente por validar")
         if repositorio.es_piloto(conn):
