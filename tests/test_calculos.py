@@ -528,3 +528,27 @@ def test_bloqueo_de_pin_con_reloj_simulado():
     assert auth.segundos_bloqueo(42, ahora) == 0
     assert auth.segundos_bloqueo(7, ahora) == 0          # otra persona no queda bloqueada
     auth.limpiar_fallos()
+
+
+# --- Noche: hallazgos de la revisión cruzada -------------------------------------------------
+
+def test_siempre_queda_al_menos_un_responsable_activo(conn_piloto):
+    laura, jorge = _id_persona(conn_piloto, "Laura"), _id_persona(conn_piloto, "Jorge")
+    repositorio.actualizar_persona(conn_piloto, laura, jorge, {"rol": "colaborador"})   # queda Laura
+    with pytest.raises(repositorio.ErrorSIGCI, match="al menos un responsable"):
+        repositorio.actualizar_persona(conn_piloto, laura, laura, {"rol": "colaborador"})
+    with pytest.raises(repositorio.ErrorSIGCI, match="al menos un responsable"):
+        repositorio.actualizar_persona(conn_piloto, laura, laura, {"activo": False})
+    repositorio.actualizar_persona(conn_piloto, laura, laura, {"cargo": "Gerente general"})  # otros cambios sí
+    assert repositorio.obtener_persona(conn_piloto, laura)["rol"] == "responsable"
+
+
+def test_etiqueta_de_piloto_sobrevive_al_cambio_de_nombre(conn_piloto):
+    laura = _id_persona(conn_piloto, "Laura")
+    repositorio.actualizar_empresa(conn_piloto, laura, {"nombre": "Mi Café S.A.S."})
+    assert repositorio.es_piloto(conn_piloto)
+
+
+def test_empresa_propia_no_es_piloto(conn):
+    repositorio.crear_empresa(conn, None, {"nombre": "Tostadores del Sur"})
+    assert not repositorio.es_piloto(conn)

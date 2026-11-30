@@ -149,7 +149,18 @@ def actualizar_persona(conn: sqlite3.Connection, persona_id_actor: int, persona_
     """Cambia datos de una persona. Si `datos` trae "pin", también cambia el PIN."""
     pin = datos.get("pin")
     cambios = _normalizar_persona(datos)
-    antes, despues = _diferencias(obtener_persona(conn, persona_id), cambios)
+    actual = obtener_persona(conn, persona_id)
+    if actual is None:
+        raise ErrorSIGCI("La persona no existe.")
+    deja_de_ser_responsable = actual["rol"] == "responsable" and actual["activo"] and (
+        cambios.get("rol", "responsable") != "responsable" or not cambios.get("activo", 1))
+    if deja_de_ser_responsable:
+        otros = conn.execute(
+            "SELECT COUNT(*) FROM persona WHERE rol = 'responsable' AND activo = 1 AND id <> ?", (persona_id,)
+        ).fetchone()[0]
+        if otros == 0:
+            raise ErrorSIGCI("Debe quedar al menos un responsable activo: asigna primero el rol a otra persona.")
+    antes, despues = _diferencias(actual, cambios)
     if pin:
         if not auth.pin_valido(str(pin)):
             raise ErrorSIGCI("El PIN debe tener exactamente 4 dígitos.")
@@ -610,6 +621,18 @@ def balance(conn: sqlite3.Connection) -> dict[str, Any]:
 
 
 def es_piloto(conn: sqlite3.Connection) -> bool:
-    """True si la empresa es la del piloto (para mostrar la etiqueta 'Datos ilustrativos')."""
+    """True si los datos son del piloto (para mostrar la etiqueta 'Datos ilustrativos').
+
+    Usa la marca que deja el seed en la bitácora (inmutable), así la etiqueta no desaparece
+    aunque se cambie el nombre de la empresa; también reconoce el nombre del piloto.
+    """
     empresa = obtener_empresa(conn)
-    return bool(empresa and empresa["nombre"] == config.EMPRESA_PILOTO)
+    if not empresa:
+        return False
+    if empresa["nombre"] == config.EMPRESA_PILOTO:
+        return True
+    marca = conn.execute(
+        "SELECT 1 FROM bitacora WHERE entidad = 'empresa' AND accion = 'crear' AND detalle LIKE ? LIMIT 1",
+        ("%Carga del piloto%",),
+    ).fetchone()
+    return marca is not None

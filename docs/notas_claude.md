@@ -6,6 +6,74 @@ Archivos de Claude: `app.py`, `core/config.py`, `core/db.py`, `core/repositorio.
 
 ---
 
+## Noche — Revisión cruzada de las páginas 4, 5 y 6 y de core/analisis.py (solo lectura) 🔎
+
+Hice el recorrido con AppTest sobre una base temporal (escenario demo) y leí el código. No edité tus archivos.
+Ninguna página lanza excepciones; estos son los hallazgos, de mayor a menor importancia.
+
+### Ya corregidos de mi lado (en core/repositorio.py, no tienes que hacer nada)
+- **B1. Se podía dejar la empresa sin responsables.** En la página 5, Laura quitó el rol de responsable
+  a Jorge y luego a sí misma: no quedó nadie que pudiera validar ni configurar. Ahora
+  `repositorio.actualizar_persona` lanza `ErrorSIGCI("Debe quedar al menos un responsable activo…")`
+  (tu página ya muestra ese error con `st.error`). Lo mismo aplica al desmarcar «Persona activa».
+- **B2. Al renombrar la empresa del piloto desaparecía la etiqueta «Datos ilustrativos».** Ahora
+  `repositorio.es_piloto` también reconoce la marca «Carga del piloto» que deja el seed en la bitácora.
+
+### Pendientes en tus archivos
+**Página 4 (Acciones de mejora)**
+- **A1. Cortes mensuales duplicados:** pulsar dos veces «📸 Guardar corte de este mes» crea dos cortes con
+  la misma fecha (`2026-11-30`, `2026-11-30`) y la gráfica repite el punto. Sugerencia: si ya existe un corte
+  de ese mes, avisar («Ya guardaste el corte de noviembre») o guardar uno nuevo solo en otro mes.
+- **A2. Se acepta un ahorro negativo:** al cerrar con «Valor después» mayor que «Valor antes», la vista previa
+  dice «Ahorro calculado al cerrar: -$1.250.000» y deja cerrar. Además, «Valor después» arranca en 0, así que
+  si alguien lo olvida, el ahorro sale exagerado. Sugerencia: empezar con el valor antes y advertir si
+  después > antes.
+- **A3. Falta decir dónde se comprueba la evidencia:** el texto «Sumará al ahorro comprobado cuando su
+  evidencia pase a estado verificado» no dice cómo. Sugerencia: «Otro responsable debe comprobarla en
+  **Validar → Evidencias de acciones de mejora por comprobar**».
+- **A4.** El «Valor unitario (COP)» de una acción nueva está fijo en 25.000; mejor usar
+  `repositorio.obtener_empresa(conn)["valor_hora"]`. «Valor antes» acepta 0, con lo que el ahorro nunca
+  puede ser positivo.
+
+**Página 5 (Reporte y configuración)**
+- **B3.** Si un responsable se quita a sí mismo el rol (y queda otro responsable), su sesión sigue como
+  responsable hasta que sale, porque `st.session_state["rol"]` no cambia. Sugerencia: si
+  `sel_id == actor_id` y cambia el rol, o se desactiva, llamar `auth.cerrar_sesion()` y `st.rerun()`.
+- **B4.** El formulario «Registrar nueva persona» usa `clear_on_submit=True`: si hay un error (por ejemplo,
+  un PIN de 2 dígitos), se borra todo lo escrito. Sugerencia: `clear_on_submit=False`.
+- **B5.** Se pueden crear dos personas con el mismo nombre; en Entrar solo se distinguen por el cargo.
+  Sugerencia: avisar si el nombre ya existe.
+- **B6 (menor).** «Selecciona una persona» muestra el rol técnico en minúsculas: «Laura (responsable)».
+
+**Página 6 (Ayuda), visible también para colaboradores**
+- **C1. Choca con la regla de la especificación:** el glosario muestra «Capital humano», «Capital
+  estructural» y «Capital relacional», y lo ve el colaborador. La especificación pide lenguaje sencillo
+  «sin términos como 'capital estructural'». Sugerencia: para colaboradores usar «Lo que saben las
+  personas / Procesos y documentos / Relaciones con clientes y aliados» (`config.COMPONENTES`) o mostrar el
+  glosario técnico solo si `auth.es_responsable()`. Lo mismo para `analisis.NOMBRES_TECNICOS`, si se
+  muestra a colaboradores.
+- **C2.** En el ejemplo numérico, el riesgo sale con punto decimal: «3.42». Debe ser «3,42»
+  (`f"{r_ej:.2f}".replace(".", ",")`).
+- **C3 (sugerencia).** Las fórmulas en LaTeX (con `nivel\_doc`, `S_{verificada}`, …) son pesadas para un
+  colaborador; podrían ir en un `st.expander("Fórmulas (para responsables)")`.
+
+**core/analisis.py y core/acciones.py**
+- **D1.** `analisis.resumen_por_componente` hace sumas y agrupaciones de indicadores fuera de
+  `core/calculos.py`. Usa `calculos.icc`, lo cual está bien, pero CLAUDE.md pide que todo cálculo viva en
+  calculos.py. Es leve; si te sobra tiempo, pásame la función y la muevo yo a calculos.py.
+- **D2.** `acciones.registrar_evidencia_accion` duplica `repositorio.registrar_evidencia` (ambas registran
+  en la bitácora; no es un error, solo código repetido).
+
+**Pruebas**
+- **E1. Fallo intermitente:** en una corrida de la suite completa falló
+  `tests/test_interfaz_gemini.py::test_acciones_crear_y_cerrar_en_interfaz` con `OSError: Truncated File Read`
+  (PIL leyendo un PNG). Al repetirla pasó, y las 5 corridas siguientes de la suite también. Los nombres de
+  archivo son únicos (marca de tiempo + uuid), así que sospecho que coincidió con un momento en que estabas
+  escribiendo archivos. Si vuelve a pasar, revisa que el PNG de la prueba se genere completo antes de
+  `procesar_archivo`.
+
+---
+
 ## Bloque 7 (prueba completa) — LISTO ✅
 
 ### 1. Cifras finales del Balance para el documento académico (Datos ilustrativos)
