@@ -2,7 +2,7 @@
   "id": "negocios_internacionales",
   "nombre_plantilla": "Exportadora de Negocios Internacionales",
   "sector": "Negocios Internacionales y Comercio Exterior",
-  "descripcion": "Empresa colombiana especializada en exportación, trámites aduaneros DIAN, origen y TLC, logística internacional, finanzas y divisas, vistos buenos VUCE/INVIMA/ICA y negociación comercial.",
+  "descripcion": "Empresa colombiana especializada en exportación, trámites aduaneros DIAN (Decreto 1165 de 2019), origen y TLC, logística internacional (Incoterms 2020), finanzas y divisas (Banco de la República), vistos buenos VUCE/INVIMA/ICA y negociación comercial (CISG).",
   "empresa": {
     "nombre": "Exportadora Andina S.A.S.",
     "sector": "Negocios Internacionales y Comercio Exterior",
@@ -20,181 +20,733 @@
     {"nombre": "Valentina Cruz", "cargo": "Negociadora Comercial", "area": "Comercial", "rol": "colaborador"}
   ],
   "saberes": [
-    {
-      "codigo": "SAB-001",
-      "nombre": "Tramitar el DEX y declaraciones ante la DIAN",
-      "area": "Aduanas",
-      "componente": "estructural",
-      "criticidad": 5,
-      "horas_aprendizaje": 160,
-      "dias_parada": 8,
-      "nivel_doc": 2,
-      "dominio": [{"persona": "Andrés Gómez", "nivel": 4}, {"persona": "Camila Restrepo", "nivel": 2}]
-    },
-    {
-      "codigo": "SAB-002",
-      "nombre": "Emitir certificados de origen y aprovechar TLC",
-      "area": "Comercio Exterior",
-      "componente": "estructural",
-      "criticidad": 5,
-      "horas_aprendizaje": 140,
-      "dias_parada": 7,
-      "nivel_doc": 0,
-      "dominio": [{"persona": "Camila Restrepo", "nivel": 4}]
-    },
-    {
-      "codigo": "SAB-003",
-      "nombre": "Coordinar Incoterms 2020, fletes, navieras y Bill of Lading",
-      "area": "Logística",
-      "componente": "relacional",
-      "criticidad": 4,
-      "horas_aprendizaje": 120,
-      "dias_parada": 6,
-      "nivel_doc": 2,
-      "dominio": [{"persona": "Mateo Vargas", "nivel": 4}, {"persona": "Andrés Gómez", "nivel": 2}]
-    },
-    {
-      "codigo": "SAB-004",
-      "nombre": "Gestionar cartas de crédito, divisas y Formulario 2",
-      "area": "Finanzas Internacionales",
-      "componente": "estructural",
-      "criticidad": 5,
-      "horas_aprendizaje": 150,
-      "dias_parada": 8,
-      "nivel_doc": 2,
-      "dominio": [{"persona": "Sofía Mendoza", "nivel": 4}, {"persona": "Laura", "nivel": 2}]
-    },
-    {
-      "codigo": "SAB-005",
-      "nombre": "Tramitar vistos buenos VUCE, INVIMA e ICA",
-      "area": "Cumplimiento",
-      "componente": "estructural",
-      "criticidad": 5,
-      "horas_aprendizaje": 130,
-      "dias_parada": 9,
-      "nivel_doc": 0,
-      "dominio": [{"persona": "Julián Ortiz", "nivel": 4}]
-    },
-    {
-      "codigo": "SAB-006",
-      "nombre": "Negociar contratos y cotizaciones internacionales",
-      "area": "Comercial",
-      "componente": "relacional",
-      "criticidad": 4,
-      "horas_aprendizaje": 180,
-      "dias_parada": 6,
-      "nivel_doc": 2,
-      "dominio": [{"persona": "Valentina Cruz", "nivel": 4}, {"persona": "Laura", "nivel": 3}]
-    }
+    {"codigo": "SAB-001", "nombre": "Radicación de SAE y obtención de DEX en MUISCA", "area": "Aduanas", "componente": "estructural", "criticidad": 5, "horas_aprendizaje": 120, "dias_parada": 6, "nivel_doc": 2, "dominio": [{"persona": "Andrés Gómez", "nivel": 4}, {"persona": "Camila Restrepo", "nivel": 2}]},
+    {"codigo": "SAB-002", "nombre": "Clasificación arancelaria (10 dígitos) y validación en Arancel DIAN", "area": "Aduanas", "componente": "estructural", "criticidad": 5, "horas_aprendizaje": 100, "dias_parada": 5, "nivel_doc": 2, "dominio": [{"persona": "Andrés Gómez", "nivel": 4}, {"persona": "Julián Ortiz", "nivel": 2}]},
+    {"codigo": "SAB-003", "nombre": "Manejo de selectividad aduanera y coordinación con Agencia de Aduanas", "area": "Aduanas", "componente": "humano", "criticidad": 4, "horas_aprendizaje": 90, "dias_parada": 5, "nivel_doc": 0, "dominio": [{"persona": "Andrés Gómez", "nivel": 4}]},
+    {"codigo": "SAB-004", "nombre": "Presentación de Declaración Juramentada de Origen (DJO) en la DIAN", "area": "Comercio Exterior", "componente": "estructural", "criticidad": 4, "horas_aprendizaje": 80, "dias_parada": 4, "nivel_doc": 2, "dominio": [{"persona": "Camila Restrepo", "nivel": 4}, {"persona": "Andrés Gómez", "nivel": 2}]},
+    {"codigo": "SAB-005", "nombre": "Emisión y validación de Certificado de Origen (TLC EE. UU. / UE / Alianza del Pacífico)", "area": "Comercio Exterior", "componente": "estructural", "criticidad": 5, "horas_aprendizaje": 110, "dias_parada": 6, "nivel_doc": 0, "dominio": [{"persona": "Camila Restrepo", "nivel": 4}]},
+    {"codigo": "SAB-006", "nombre": "Verificación de criterios de origen (salto arancelario y VCR)", "area": "Comercio Exterior", "componente": "humano", "criticidad": 4, "horas_aprendizaje": 90, "dias_parada": 4, "nivel_doc": 2, "dominio": [{"persona": "Camila Restrepo", "nivel": 4}, {"persona": "Sofía Mendoza", "nivel": 2}]},
+    {"codigo": "SAB-007", "nombre": "Selección y aplicación operativa de Incoterms 2020 (FOB, CIF, EXW, DDP)", "area": "Logística", "componente": "estructural", "criticidad": 4, "horas_aprendizaje": 80, "dias_parada": 4, "nivel_doc": 2, "dominio": [{"persona": "Mateo Vargas", "nivel": 4}, {"persona": "Valentina Cruz", "nivel": 2}]},
+    {"codigo": "SAB-008", "nombre": "Reserva (booking) con naviera, cubicaje y emisión de Bill of Lading (B/L)", "area": "Logística", "componente": "relacional", "criticidad": 5, "horas_aprendizaje": 100, "dias_parada": 6, "nivel_doc": 2, "dominio": [{"persona": "Mateo Vargas", "nivel": 4}, {"persona": "Andrés Gómez", "nivel": 2}]},
+    {"codigo": "SAB-009", "nombre": "Elaboración de Packing List, embalaje de exportación y póliza de seguro de carga", "area": "Logística", "componente": "estructural", "criticidad": 4, "horas_aprendizaje": 70, "dias_parada": 4, "nivel_doc": 0, "dominio": [{"persona": "Mateo Vargas", "nivel": 4}]},
+    {"codigo": "SAB-010", "nombre": "Apertura, revisión y cobro de Carta de Crédito irrevocable bajo UCP 600", "area": "Finanzas Internacionales", "componente": "estructural", "criticidad": 5, "horas_aprendizaje": 140, "dias_parada": 7, "nivel_doc": 2, "dominio": [{"persona": "Sofía Mendoza", "nivel": 4}, {"persona": "Laura", "nivel": 2}]},
+    {"codigo": "SAB-011", "nombre": "Reintegro obligatorio de divisas y Declaración de Cambio (Formulario No. 2)", "area": "Finanzas Internacionales", "componente": "estructural", "criticidad": 5, "horas_aprendizaje": 110, "dias_parada": 6, "nivel_doc": 2, "dominio": [{"persona": "Sofía Mendoza", "nivel": 4}, {"persona": "Laura", "nivel": 2}]},
+    {"codigo": "SAB-012", "nombre": "Matriz de Costos de Distribución Física Internacional (DFI) y cobertura cambiaria (TRM)", "area": "Finanzas Internacionales", "componente": "humano", "criticidad": 4, "horas_aprendizaje": 95, "dias_parada": 4, "nivel_doc": 2, "dominio": [{"persona": "Sofía Mendoza", "nivel": 4}, {"persona": "Valentina Cruz", "nivel": 2}]},
+    {"codigo": "SAB-013", "nombre": "Registro y radicación de vistos buenos en la VUCE", "area": "Cumplimiento", "componente": "estructural", "criticidad": 5, "horas_aprendizaje": 90, "dias_parada": 6, "nivel_doc": 2, "dominio": [{"persona": "Julián Ortiz", "nivel": 4}, {"persona": "Andrés Gómez", "nivel": 2}]},
+    {"codigo": "SAB-014", "nombre": "Trámite de Certificado de Inspección Sanitaria (CIS) ante el INVIMA", "area": "Cumplimiento", "componente": "estructural", "criticidad": 5, "horas_aprendizaje": 100, "dias_parada": 6, "nivel_doc": 2, "dominio": [{"persona": "Julián Ortiz", "nivel": 4}, {"persona": "Camila Restrepo", "nivel": 2}]},
+    {"codigo": "SAB-015", "nombre": "Certificado Fitosanitario de Exportación ante el ICA y etiquetado destino (FDA/UE)", "area": "Cumplimiento", "componente": "estructural", "criticidad": 5, "horas_aprendizaje": 110, "dias_parada": 7, "nivel_doc": 0, "dominio": [{"persona": "Julián Ortiz", "nivel": 4}]},
+    {"codigo": "SAB-016", "nombre": "Elaboración de cotización internacional y Factura Proforma", "area": "Comercial", "componente": "estructural", "criticidad": 4, "horas_aprendizaje": 70, "dias_parada": 3, "nivel_doc": 2, "dominio": [{"persona": "Valentina Cruz", "nivel": 4}, {"persona": "Laura", "nivel": 3}]},
+    {"codigo": "SAB-017", "nombre": "Estructuración de Contrato de Compraventa Internacional (Convención de Viena - CISG)", "area": "Comercial", "componente": "relacional", "criticidad": 5, "horas_aprendizaje": 130, "dias_parada": 5, "nivel_doc": 2, "dominio": [{"persona": "Valentina Cruz", "nivel": 4}, {"persona": "Laura", "nivel": 3}]},
+    {"codigo": "SAB-018", "nombre": "Protocolo de gestión de reclamos posventa por calidad o faltantes en destino", "area": "Comercial", "componente": "relacional", "criticidad": 4, "horas_aprendizaje": 80, "dias_parada": 4, "nivel_doc": 2, "dominio": [{"persona": "Valentina Cruz", "nivel": 4}, {"persona": "Mateo Vargas", "nivel": 2}]}
   ],
   "procesos": [
     {
       "nombre": "Negociación comercial y cierre financiero",
-      "descripcion": "Cotización internacional, contrato de compraventa, medio de pago y reintegro de divisas.",
+      "descripcion": "Cotización internacional, contrato CISG, carta de crédito UCP 600, matriz DFI y reintegro de divisas Formulario 2.",
       "area": "Comercial",
       "responsable": "Laura",
       "actividades": [
-        {"orden": 1, "nombre": "Preparar cotización y condiciones comerciales", "descripcion": "Definir precio, Incoterm, moneda y términos de entrega.", "saberes": ["SAB-006"]},
-        {"orden": 2, "nombre": "Cerrar contrato internacional con el comprador", "descripcion": "Acordar cláusulas de entrega, calidad y resolución de disputas.", "saberes": ["SAB-006"]},
-        {"orden": 3, "nombre": "Validar medio de pago y carta de crédito", "descripcion": "Revisar condiciones bancarias, fechas límite y documentos exigidos.", "saberes": ["SAB-004"]},
-        {"orden": 4, "nombre": "Legalizar reintegro de divisas (Formulario 2)", "descripcion": "Canalizar divisas por intermediario cambiario ante el Banco de la República.", "saberes": ["SAB-004"]}
+        {"orden": 1, "nombre": "Elaborar cotización internacional y Factura Proforma", "descripcion": "Definir precio FOB/CIF, moneda, vigencia y matriz DFI.", "saberes": ["SAB-016", "SAB-012"]},
+        {"orden": 2, "nombre": "Estructurar contrato de compraventa internacional (CISG)", "descripcion": "Acordar obligaciones, calidad, pago y gestión posventa.", "saberes": ["SAB-017", "SAB-018"]},
+        {"orden": 3, "nombre": "Validar Carta de Crédito bajo UCP 600", "descripcion": "Revisar clausulado bancario y documentos sin discrepancias.", "saberes": ["SAB-010"]},
+        {"orden": 4, "nombre": "Legalizar reintegro de divisas (Formulario No. 2)", "descripcion": "Canalizar divisas ante IMC y Banco de la República.", "saberes": ["SAB-011"]}
       ]
     },
     {
       "nombre": "Cumplimiento normativo, origen y vistos buenos",
-      "descripcion": "Gestión de permisos sanitarios y fitosanitarios en VUCE y acreditación de origen bajo TLC.",
+      "descripcion": "Vistos buenos VUCE, permisos INVIMA e ICA, declaración juramentada y certificados de origen bajo TLC.",
       "area": "Cumplimiento",
       "responsable": "Laura",
       "actividades": [
-        {"orden": 1, "nombre": "Verificar vistos buenos aplicables en VUCE", "descripcion": "Identificar requisitos INVIMA, ICA y etiquetado por país de destino.", "saberes": ["SAB-005"]},
-        {"orden": 2, "nombre": "Tramitar permisos INVIMA e ICA", "descripcion": "Radicar soportes técnicos e inspecciones antes del despacho.", "saberes": ["SAB-005"]},
-        {"orden": 3, "nombre": "Validar criterio de origen y declaración juramentada", "descripcion": "Confirmar cumplimiento de reglas de origen del TLC vigente.", "saberes": ["SAB-002"]},
-        {"orden": 4, "nombre": "Emitir certificado de origen ante DIAN o FNC", "descripcion": "Generar y verificar el certificado preferencial antes del embarque.", "saberes": ["SAB-002"]}
+        {"orden": 1, "nombre": "Radicar vistos buenos en la VUCE", "descripcion": "Consultar y tramitar requisitos previos ante MinCIT.", "saberes": ["SAB-013"]},
+        {"orden": 2, "nombre": "Tramitar permisos INVIMA (CIS) e ICA fitosanitario", "descripcion": "Obtener certificados sanitarios, fitosanitarios y validar etiquetado FDA/UE.", "saberes": ["SAB-014", "SAB-015"]},
+        {"orden": 3, "nombre": "Presentar DJO y validar criterios de origen (VCR)", "descripcion": "Verificar salto arancelario y radicar DJO en DIAN.", "saberes": ["SAB-004", "SAB-006"]},
+        {"orden": 4, "nombre": "Emitir Certificado de Origen TLC", "descripcion": "Expedir certificado preferencial para EE. UU., UE o Alianza del Pacífico.", "saberes": ["SAB-005"]}
       ]
     },
     {
       "nombre": "Despacho aduanero y logística internacional",
-      "descripcion": "Trámite del DEX en MUISCA, coordinación con agencia de aduanas, naviera, transporte y Bill of Lading.",
+      "descripcion": "Clasificación arancelaria DIAN, SAE/DEX en MUISCA, selectividad, Incoterms 2020, booking, B/L y embalaje.",
       "area": "Aduanas",
       "responsable": "Laura",
       "actividades": [
-        {"orden": 1, "nombre": "Validar subpartida arancelaria y factura comercial", "descripcion": "Confirmar clasificación de 10 dígitos, peso neto y lista de empaque.", "saberes": ["SAB-001"]},
-        {"orden": 2, "nombre": "Presentar SAE y obtener DEX ante la DIAN", "descripcion": "Transmitir Solicitud de Autorización de Embarque con la agencia de aduanas.", "saberes": ["SAB-001"]},
-        {"orden": 3, "nombre": "Reservar booking, flete y seguro de carga", "descripcion": "Coordinar naviera, contenedor y póliza según el Incoterm 2020 pactado.", "saberes": ["SAB-003"]},
-        {"orden": 4, "nombre": "Verificar y liberar el Bill of Lading (BL)", "descripcion": "Confirmar datos del consignatario, puertos y emisión del BL final.", "saberes": ["SAB-003"]}
+        {"orden": 1, "nombre": "Validar subpartida arancelaria a 10 dígitos en DIAN", "descripcion": "Confirmar clasificación arancelaria y notas explicativas.", "saberes": ["SAB-002"]},
+        {"orden": 2, "nombre": "Radicar SAE y obtener DEX en MUISCA", "descripcion": "Transmitir Formulario 600 y gestionar selectividad con Agencia de Aduanas.", "saberes": ["SAB-001", "SAB-003"]},
+        {"orden": 3, "nombre": "Aplicar Incoterms 2020 y coordinar Packing List y seguro", "descripcion": "Alistar embalaje NIMF-15, lista de empaque y póliza de carga.", "saberes": ["SAB-007", "SAB-009"]},
+        {"orden": 4, "nombre": "Reservar booking, cubicaje y liberar Bill of Lading (B/L)", "descripcion": "Confirmar contenedor, VGM y aprobación del B/L final.", "saberes": ["SAB-008"]}
       ]
+    }
+  ],
+  "procedimientos": [
+    {
+      "id": "PROC-001",
+      "saber": "SAB-001",
+      "especialista": "Andrés Gómez",
+      "area": "Aduanas",
+      "titulo": "Radicación de SAE y obtención de DEX en MUISCA",
+      "normativa_aplicable": "Decreto 1165 de 2019 (Arts. 346-365) y Resolución 046 de 2019 DIAN",
+      "objetivo": "Transmitir sin errores la Solicitud de Autorización de Embarque (SAE - Formulario 600) en MUISCA y obtener la Declaración de Exportación (DEX) definitiva dentro de los plazos legales.",
+      "paso_a_paso": [
+        "Verificar RUT actualizado con calidad de exportador (responsabilidad 22 en casilla 53 y códigos en casilla 54).",
+        "Cruzar factura comercial definitiva, lista de empaque y mandato aduanero vigente con la Agencia de Aduanas al menos 48 horas antes del cut-off documental.",
+        "Confirmar vistos buenos aprobados en VUCE y validar el borrador de la SAE (Formulario 600) en MUISCA verificando subpartida, peso neto, peso bruto, valor FOB y puerto de embarque.",
+        "Autorizar la presentación y aceptación de la SAE en MUISCA; gestionar la Planilla de Traslado para ingreso a zona primaria aduanera.",
+        "Tras la certificación de embarque por el transportador internacional, verificar el cambio automático de SAE a DEX definitivo en MUISCA y archivar el PDF firmado por 5 años."
+      ],
+      "documentos_requeridos": [
+        "Factura comercial de exportación (exenta de IVA Art. 481 E.T.)",
+        "Lista de empaque (Packing List) con pesos neto y bruto",
+        "Mandato aduanero vigente con Agencia de Aduanas (si FOB >= USD 30.000)",
+        "Vistos buenos aprobados (VUCE / INVIMA / ICA)",
+        "Formulario 600 (SAE / DEX) en MUISCA"
+      ],
+      "errores_comunes": [
+        "Invertir peso bruto y peso neto entre factura y SAE, bloqueando el ingreso a puerto.",
+        "Radicar la SAE sin tener el RUT con código de exportador activo o con mandato vencido.",
+        "No verificar la certificación de embarque dentro de los 15 días siguientes, dejando la SAE sin convertir a DEX."
+      ],
+      "preguntas_frecuentes": [
+        "¿Cuándo necesito obligatoriamente una Agencia de Aduanas para tramitar el DEX?",
+        "¿En qué momento la SAE se convierte oficialmente en DEX definitivo en MUISCA?",
+        "¿Cuánto tiempo debo conservar el DEX y sus documentos soporte ante la DIAN?"
+      ],
+      "palabras_clave": ["SAE", "DEX", "MUISCA", "Formulario 600", "DIAN", "Decreto 1165", "zona primaria"],
+      "criticidad": 5,
+      "estado": "aprobado"
+    },
+    {
+      "id": "PROC-002",
+      "saber": "SAB-002",
+      "especialista": "Andrés Gómez",
+      "area": "Aduanas",
+      "titulo": "Clasificación arancelaria (subpartidas a 10 dígitos) y validación en Arancel DIAN",
+      "normativa_aplicable": "Decreto 1881 de 2021 (Arancel de Aduanas de Colombia) y Sistema Armonizado (OMA)",
+      "objetivo": "Determinar con certeza jurídica la subpartida arancelaria de 10 dígitos de cada producto exportado para identificar vistos buenos, gravámenes y reglas de origen.",
+      "paso_a_paso": [
+        "Recopilar ficha técnica completa del producto: composición porcentual, proceso productivo, uso funcional y presentación comercial.",
+        "Aplicar las 6 Reglas Generales Interpretativas (RGI) del Sistema Armonizado en el portal Arancel Electrónico de la DIAN (sección, capítulo, partida 4 dígitos, subpartida 6 dígitos y apertura nacional a 10 dígitos).",
+        "Revisar Notas Legales de Sección y Capítulo y verificar en la pestaña 'Documentos Soporte' de la DIAN qué vistos buenos (INVIMA, ICA, ANLA, MinCIT) exige la subpartida.",
+        "Si existe duda técnica razonable entre dos partidas, radicar solicitud de Resolución de Clasificación Arancelaria vinculante ante la Subdirección de Gestión Técnica Aduanera de la DIAN.",
+        "Registrar la subpartida validada en la maestra de productos y compartirla con Comercial, Origen y la Agencia de Aduanas."
+      ],
+      "documentos_requeridos": [
+        "Ficha técnica y ficha de seguridad del producto",
+        "Consulta impresa del Arancel Electrónico DIAN (10 dígitos)",
+        "Resolución de Clasificación Arancelaria DIAN (cuando aplique)"
+      ],
+      "errores_comunes": [
+        "Copiar la subpartida de un competidor o de la factura del proveedor sin validar las Notas Legales vigentes.",
+        "Usar solo 6 dígitos en la SAE cuando Colombia exige la subpartida nacional completa a 10 dígitos.",
+        "Omitir la verificación de vistos buenos asociados a la subpartida antes de comprometer fecha de entrega."
+      ],
+      "preguntas_frecuentes": [
+        "¿Cómo consulto los vistos buenos obligatorios de mi subpartida en el Arancel DIAN?",
+        "¿Qué hago si mi producto puede clasificarse en dos subpartidas distintas?",
+        "¿Por qué en Colombia la subpartida tiene 10 dígitos y en el exterior a veces piden 6?"
+      ],
+      "palabras_clave": ["subpartida", "arancel", "10 digitos", "Decreto 1881", "DIAN", "clasificacion arancelaria", "RGI"],
+      "criticidad": 5,
+      "estado": "aprobado"
+    },
+    {
+      "id": "PROC-003",
+      "saber": "SAB-003",
+      "especialista": "Andrés Gómez",
+      "area": "Aduanas",
+      "titulo": "Manejo de selectividad aduanera (inspección física/documental) y coordinación con Agencia de Aduanas",
+      "normativa_aplicable": "Decreto 1165 de 2019 (Arts. 356-359) y protocolos de inspección simultánea DIAN / Policía Antinarcóticos",
+      "objetivo": "Atender ágilmente las diligencias de inspección documental o física en puerto/aeropuerto sin perder el cut-off de la motonave ni incurrir en bodegajes.",
+      "paso_a_paso": [
+        "Monitorear en MUISCA el resultado de selectividad inmediatamente después de ingresar la carga a zona primaria (embarque automático, inspección documental o inspección física).",
+        "Si sale inspección documental, enviar de inmediato a la Agencia de Aduanas el dossier digital completo (factura, packing list, vistos buenos y DJO) para carga en plataforma.",
+        "Si sale inspección física o inspección simultánea (DIAN + Policía Antinarcóticos + ICA/INVIMA), coordinar con la Agencia de Aduanas y el operador portuario el agendamiento del turno y posicionamiento del contenedor.",
+        "Mantener disponibilidad telefónica del área técnica para aclarar dudas sobre rotulado, lotes o descripción durante la diligencia.",
+        "Verificar el acta de inspección y la autorización de embarque en MUISCA, confirmando la instalación del nuevo precinto de seguridad numerado."
+      ],
+      "documentos_requeridos": [
+        "SAE aceptada y Planilla de Traslado",
+        "Carta de responsabilidad ante Policía Antinarcóticos (VUCE)",
+        "Acta de inspección y registro fotográfico del nuevo precinto"
+      ],
+      "errores_comunes": [
+        "Ingresar la carga sobre el límite del cut-off físico sin margen para una posible inspección física.",
+        "No registrar el número del nuevo precinto colocado tras la apertura del contenedor en el Bill of Lading.",
+        "Enviar la carga sin carta de responsabilidad firmada por el representante legal."
+      ],
+      "preguntas_frecuentes": [
+        "¿Qué hago si la DIAN asigna inspección física y el cut-off del buque cierra hoy?",
+        "¿Cómo funciona la inspección simultánea con Policía Antinarcóticos en puertos colombianos?",
+        "¿Quién asume los costos de posicionamiento del contenedor en una inspección física?"
+      ],
+      "palabras_clave": ["selectividad", "inspeccion fisica", "inspeccion documental", "agencia de aduanas", "antinarcoticos", "precinto", "cut-off"],
+      "criticidad": 4,
+      "estado": "pendiente_validacion"
+    },
+    {
+      "id": "PROC-004",
+      "saber": "SAB-004",
+      "especialista": "Camila Restrepo",
+      "area": "Comercio Exterior",
+      "titulo": "Presentación de Declaración Juramentada de Origen (DJO) en la DIAN",
+      "normativa_aplicable": "Resolución DIAN 000017 de 2012, Decreto 730 de 2012 y Módulo de Origen MUISCA (Formato 020)",
+      "objetivo": "Radicar y mantener vigente la Declaración Juramentada de Origen (DJO) en la DIAN como requisito previo obligatorio para expedir certificados de origen preferenciales.",
+      "paso_a_paso": [
+        "Recopilar la estructura de costos de producción por unidad (materias primas nacionales, insumos importados con su subpartida y país de origen, mano de obra directa y valor EXW/FOB).",
+        "Ingresar al portal MUISCA de la DIAN con firma electrónica del representante legal, ruta 'Certificado de Origen → Declaración Juramentada de Origen (Formato 020)'.",
+        "Seleccionar el acuerdo comercial aplicable (UE, Alianza del Pacífico, CAN, Mercosur, Corea, etc.), digitar la subpartida de 10 dígitos y describir el proceso productivo paso a paso.",
+        "Cargar el cuadro de insumos detallando valores CIF de materiales no originarios y validar el criterio de origen que cumple el producto.",
+        "Firmar electrónicamente la DJO y descargar el número de aprobación (vigencia de 2 años, o renovación inmediata si cambian costos o proveedores)."
+      ],
+      "documentos_requeridos": [
+        "Estructura de costos unitaria certificada por Contabilidad/Producción",
+        "Facturas de compra de insumos nacionales y declaraciones de importación de insumos extranjeros",
+        "Formato 020 aprobado en MUISCA con firma electrónica"
+      ],
+      "errores_comunes": [
+        "Declarar como 'totalmente obtenido' un producto que incorpora empaques o aditivos importados.",
+        "Dejar vencer los 2 años de vigencia de la DJO y descubrirlo el día del embarque.",
+        "No actualizar la DJO cuando sube el precio de un insumo importado que altera el Valor de Contenido Regional."
+      ],
+      "preguntas_frecuentes": [
+        "¿Cuánto tiempo dura vigente una Declaración Juramentada de Origen en la DIAN?",
+        "¿Necesito presentar DJO para exportar a Estados Unidos bajo el TLC?",
+        "¿Qué pasa si cambio de proveedor de materia prima después de aprobada la DJO?"
+      ],
+      "palabras_clave": ["DJO", "Declaracion Juramentada de Origen", "Formato 020", "MUISCA", "DIAN", "origen"],
+      "criticidad": 4,
+      "estado": "aprobado"
+    },
+    {
+      "id": "PROC-005",
+      "saber": "SAB-005",
+      "especialista": "Camila Restrepo",
+      "area": "Comercio Exterior",
+      "titulo": "Emisión y validación de Certificado de Origen (TLC EE. UU. / UE / Alianza del Pacífico)",
+      "normativa_aplicable": "Ley 1143 de 2007 (TLC EE. UU.), Acuerdo Comercial Colombia-UE (EUR.1) y Protocolo Adicional Alianza del Pacífico",
+      "objetivo": "Emitir correctamente el Certificado de Origen correspondiente al acuerdo comercial del país destino para que el comprador acceda a 0 % de arancel sin rechazos aduaneros.",
+      "paso_a_paso": [
+        "Identificar el esquema de certificación del acuerdo: autocertificación firmada por exportador/productor para TLC EE. UU. (sin trámite DIAN), o certificación oficial DIAN (EUR.1 para Unión Europea o Certificado Digital Alianza del Pacífico).",
+        "Para acuerdos con certificación oficial (UE / Alianza del Pacífico / CAN), ingresar a MUISCA con la DJO vigente, vincular el número y fecha de la factura comercial definitiva y radicar la solicitud del certificado.",
+        "Para TLC EE. UU., diligenciar el formato de autocertificación con los datos mínimos obligatorios (exportador, productor, importador, descripción, subpartida 6 dígitos, criterio de origen y período cubierto).",
+        "Cruzar letra por letra que razón social, cantidades, subpartida y número de factura coincidan exactamente con la factura comercial y el DEX.",
+        "Entregar el certificado original sellado (EUR.1) o XML/PDF firmado (Alianza del Pacífico / EE. UU.) al comprador y archivar copia por 5 años ante eventuales verificaciones de origen."
+      ],
+      "documentos_requeridos": [
+        "Factura comercial definitiva",
+        "Declaración Juramentada de Origen (DJO) vigente (cuando requiere entidad certificadora)",
+        "Certificado EUR.1, Certificado Digital Alianza del Pacífico o Autocertificación TLC EE. UU."
+      ],
+      "errores_comunes": [
+        "Solicitar certificado ante la DIAN para TLC EE. UU. cuando ese acuerdo opera por autocertificación.",
+        "Emitir el certificado con datos de la factura proforma en lugar de la factura comercial definitiva.",
+        "No conservar soportes de origen por 5 años (la aduana destino puede auditar retroactivamente y cobrar el arancel)."
+      ],
+      "preguntas_frecuentes": [
+        "¿Cuál es la diferencia entre el certificado de origen para EE. UU. y el EUR.1 para Europa?",
+        "¿Puedo emitir un certificado de origen después de que el barco ya zarpó?",
+        "¿Qué pasa si la aduana de destino detecta un error en la factura citada en el certificado?"
+      ],
+      "palabras_clave": ["certificado de origen", "TLC", "EUR.1", "Alianza del Pacifico", "autocertificacion", "arancel preferencial"],
+      "criticidad": 5,
+      "estado": "pendiente_validacion"
+    },
+    {
+      "id": "PROC-006",
+      "saber": "SAB-006",
+      "especialista": "Camila Restrepo",
+      "area": "Comercio Exterior",
+      "titulo": "Verificación de criterios de origen (salto arancelario y Valor de Contenido Regional - VCR)",
+      "normativa_aplicable": "Reglas de Origen Específicas (REO) de los TLC vigentes de Colombia (MinCIT)",
+      "objetivo": "Comprobar matemáticamente si un bien con insumos importados califica como originario de Colombia antes de emitir cualquier declaración o certificado de origen.",
+      "paso_a_paso": [
+        "Consultar el anexo de Reglas de Origen Específicas (REO) del acuerdo comercial aplicable según la subpartida a 6 dígitos del producto final.",
+        "Verificar primero si el producto es 'Totalmente Obtenido' (agropecuario/mineral 100 % colombiano) o 'Producido Exclusivamente con Materiales Originarios'.",
+        "Si utiliza insumos importados de terceros países, comprobar el criterio de Salto Arancelario (cambio de capítulo CC, partida CTH o subpartida CTSH entre cada insumo no originario y el bien final).",
+        "Si la regla exige Valor de Contenido Regional (VCR), calcular la fórmula del acuerdo (método de reducción: VCR = [(Valor Ajustado - Valor Materiales No Originarios) / Valor Ajustado] × 100) y validar que supere el umbral mínimo (generalmente 35 % a 50 %).",
+        "Documentar la hoja de cálculo de verificación firmada por Producción y Comercio Exterior como respaldo legal de auditoría."
+      ],
+      "documentos_requeridos": [
+        "Lista de materiales (BOM) con subpartidas de cada insumo",
+        "Extracto de Regla de Origen Específica (REO) del acuerdo",
+        "Hoja de cálculo firmada de Salto Arancelario / VCR"
+      ],
+      "errores_comunes": [
+        "Asumir que porque el producto se ensambló en Colombia automáticamente califica como originario.",
+        "Olvidar verificar la regla de 'De Minimis' (usualmente 7 % a 10 % de tolerancia) cuando un insumo menor no salta de partida.",
+        "Calcular el VCR con precios de lista en lugar de valores FOB/EXW y CIF reales de compra."
+      ],
+      "preguntas_frecuentes": [
+        "¿Qué significa 'salto arancelario' y cómo sé si mi producto lo cumple?",
+        "¿Cómo se calcula el Valor de Contenido Regional (VCR) en un TLC?",
+        "¿Qué es la regla De Minimis en origen?"
+      ],
+      "palabras_clave": ["criterio de origen", "salto arancelario", "VCR", "Valor de Contenido Regional", "REO", "De Minimis"],
+      "criticidad": 4,
+      "estado": "aprobado"
+    },
+    {
+      "id": "PROC-007",
+      "saber": "SAB-007",
+      "especialista": "Mateo Vargas",
+      "area": "Logística",
+      "titulo": "Selección y aplicación operativa de Incoterms 2020 (FOB, CIF, EXW, DDP)",
+      "normativa_aplicable": "Reglas Incoterms® 2020 — Cámara de Comercio Internacional (Publicación ICC No. 723)",
+      "objetivo": "Elegir y aplicar correctamente el Incoterm 2020 adecuado al modo de transporte, delimitando con precisión costos, trámites aduaneros y punto exacto de transferencia del riesgo.",
+      "paso_a_paso": [
+        "Verificar el modo de transporte: FOB y CIF son exclusivos para transporte marítimo/fluvial; para carga aérea, multimodal o contenedorizada en terminal usar FCA, CPT o CIP.",
+        "Siempre redactar el término completo: regla + lugar o puerto nombrado + 'Incoterms 2020' (ej.: 'FOB Puerto de Cartagena, Incoterms 2020').",
+        "En EXW, confirmar si el comprador extranjero puede hacer trámites de exportación en Colombia (usualmente conviene FCA Planta para que Exportadora Andina tramite el DEX).",
+        "En CIF, incluir obligatoriamente flete marítimo hasta puerto destino y póliza de seguro mínimo cláusula C (o cláusula A si es CIP o si lo pacta el comprador).",
+        "Evitar DDP salvo que se cuente con representante fiscal/aduanero autorizado en el país de destino para pagar aranceles e impuestos locales."
+      ],
+      "documentos_requeridos": [
+        "Cotización y contrato con Incoterm 2020 y lugar exacto",
+        "Factura comercial reflejando la desagregación FOB / Flete / Seguro",
+        "Póliza de seguro endosable al comprador (en ventas CIF/CIP)"
+      ],
+      "errores_comunes": [
+        "Usar FOB para envíos aéreos (debe usarse FCA Aeropuerto El Dorado).",
+        "Cotizar DDP sin calcular impuestos de importación, IVA local ni agente de aduanas en destino.",
+        "Confundir en CIF el punto de entrega del riesgo (a bordo en origen) con el punto de destino del flete."
+      ],
+      "preguntas_frecuentes": [
+        "¿Cuál es la diferencia práctica entre FOB y CIF para el exportador?",
+        "¿Por qué se recomienda FCA en lugar de EXW al exportar desde Colombia?",
+        "¿Qué riesgo asumo si acepto vender en DDP?"
+      ],
+      "palabras_clave": ["Incoterms 2020", "FOB", "CIF", "EXW", "DDP", "FCA", "transferencia de riesgo"],
+      "criticidad": 4,
+      "estado": "aprobado"
+    },
+    {
+      "id": "PROC-008",
+      "saber": "SAB-008",
+      "especialista": "Mateo Vargas",
+      "area": "Logística",
+      "titulo": "Reserva (booking) con naviera, cubicaje de contenedor y emisión de Bill of Lading (B/L)",
+      "normativa_aplicable": "Convenio SOLAS (Regla VI/2 - Masa Bruta Verificada VGM) y Reglas de La Haya-Visby",
+      "objetivo": "Asegurar espacio marítimo oportuno, optimizar el llenado de contenedores y emitir un Bill of Lading (B/L) libre de errores que evite bloqueos de carga o discrepancias bancarias.",
+      "paso_a_paso": [
+        "Calcular el cubicaje exacto (dimensiones, peso bruto, estibas) para definir contenedor 20' ST, 40' HC, Reefer o carga consolidada LCL.",
+        "Solicitar cotización y confirmación de booking a la naviera o agente de carga (freight forwarder) mínimo 10 días antes del zarpe, registrando fechas límite de cut-off documental, VGM y físico.",
+        "Coordinar el retiro del contenedor vacío, cargue con registro fotográfico, instalación de precinto de alta seguridad (ISO 17712) y envío de la declaración VGM antes del cierre.",
+        "Revisar rigurosamente el borrador (Draft) del Bill of Lading: Shipper, Consignee, Notify, puertos, número de contenedor/precinto, descripción, subpartida, pesos y flete (Prepaid/Collect).",
+        "Autorizar la emisión del B/L final (Originales 3/3 o Telex Release / Sea Waybill) únicamente cuando Finanzas confirme el pago o cumplimiento de la Carta de Crédito."
+      ],
+      "documentos_requeridos": [
+        "Confirmación de Booking con cut-offs",
+        "Declaración de Masa Bruta Verificada (VGM)",
+        "Draft y Bill of Lading (B/L) final aprobado"
+      ],
+      "errores_comunes": [
+        "Autorizar un Telex Release sin haber recibido el pago del comprador.",
+        "No reportar el VGM antes del cut-off, provocando que la naviera deje el contenedor en puerto (roll-over).",
+        "Aprobar el Draft del B/L con errores en el nombre del consignatario o el peso neto, generando multas de corrección."
+      ],
+      "preguntas_frecuentes": [
+        "¿Qué es el VGM y qué pasa si no lo envío a tiempo?",
+        "¿Cuándo conviene emitir B/L original y cuándo Telex Release?",
+        "¿Qué datos debo revisar sí o sí en el borrador del Bill of Lading?"
+      ],
+      "palabras_clave": ["booking", "naviera", "Bill of Lading", "B/L", "VGM", "cubicaje", "Telex Release", "contenedor"],
+      "criticidad": 5,
+      "estado": "aprobado"
+    },
+    {
+      "id": "PROC-009",
+      "saber": "SAB-009",
+      "especialista": "Mateo Vargas",
+      "area": "Logística",
+      "titulo": "Elaboración de Packing List, embalaje de exportación y póliza de seguro de carga",
+      "normativa_aplicable": "Norma Internacional NIMF-15 (ICA / IPPC para embalajes de madera) e Institute Cargo Clauses (ICC A/C)",
+      "objetivo": "Garantizar la integridad física de la mercancía, el cumplimiento fitosanitario de estibas y el respaldo asegurador desde la planta hasta el punto pactado.",
+      "paso_a_paso": [
+        "Verificar que toda estiba o guacal de madera cuente con tratamiento térmico (HT) y sello legible NIMF-15 avalado por el ICA, evitando rechazos en puertos extranjeros.",
+        "Diseñar el embalaje secundario y marcado exterior (pictogramas ISO 780, lote, peso bruto/neto, país de origen 'Made in Colombia' y destino).",
+        "Elaborar el Packing List detallando ítem por ítem: número de bultos, dimensiones, volumen (m³), peso neto y peso bruto total, asegurando coincidencia exacta con la factura comercial.",
+        "Solicitar certificado de seguro de transporte internacional (cobertura Todo Riesgo ICC Cláusula A recomendada, usualmente sobre el 110 % del valor CIF) antes de que salga la carga de planta.",
+        "Adjuntar Packing List, certificado NIMF-15 y póliza de seguro al paquete documental enviado a Aduanas y al comprador."
+      ],
+      "documentos_requeridos": [
+        "Packing List detallado y firmado",
+        "Certificado de tratamiento térmico NIMF-15 de estibas",
+        "Certificado o póliza de seguro de transporte internacional"
+      ],
+      "errores_comunes": [
+        "Despachar en estibas de madera sin sello NIMF-15 (la carga puede ser devuelta o incinerada en destino).",
+        "Emitir el seguro después de la fecha de embarque del B/L (invalida la cobertura en cartas de crédito).",
+        "Omitir el desglose de peso neto vs. peso bruto por caja en el Packing List."
+      ],
+      "preguntas_frecuentes": [
+        "¿Qué exige la norma NIMF-15 para las estibas de exportación?",
+        "¿Por qué el seguro de carga internacional se suele emitir por el 110 % del valor CIF?",
+        "¿Qué diferencia hay entre la cláusula A y la cláusula C en seguros de carga?"
+      ],
+      "palabras_clave": ["Packing List", "NIMF-15", "estibas", "embalaje", "seguro de carga", "clausula A", "lista de empaque"],
+      "criticidad": 4,
+      "estado": "pendiente_validacion"
+    },
+    {
+      "id": "PROC-010",
+      "saber": "SAB-010",
+      "especialista": "Sofía Mendoza",
+      "area": "Finanzas Internacionales",
+      "titulo": "Apertura, revisión y cobro de Carta de Crédito irrevocable bajo UCP 600",
+      "normativa_aplicable": "Reglas y Usos Uniformes relativos a los Créditos Documentarios (UCP 600) e ISBP 745 de la ICC",
+      "objetivo": "Garantizar el cobro seguro de exportaciones mediante revisión estricta del clausulado SWIFT MT700 y presentación de documentos 100 % libres de discrepancias.",
+      "paso_a_paso": [
+        "Al recibir el aviso SWIFT MT700 de nuestro banco avisador/confirmador en Colombia, verificar que la Carta de Crédito sea irrevocable (y confirmada si el riesgo país/banco emisor es alto).",
+        "Auditar en las primeras 48 horas todas las condiciones críticas: monto, moneda, Incoterm, descripción exacta del producto, fecha límite de embarque, plazo de presentación (máx. 21 días) y documentos exigidos.",
+        "Si alguna cláusula es imposible de cumplir (p. ej. un certificado que no existe o fecha muy corta), solicitar enmienda formal (SWIFT MT707) al comprador ANTES de embarcar.",
+        "Tras el embarque, armar el juego documental cumpliendo principio de estricto cumplimiento (ortografía, fechas, firmas y totales idénticos a la L/C) y presentarlo al banco dentro del plazo.",
+        "Hacer seguimiento a los 5 días hábiles bancarios de revisión (Art. 14 UCP 600) hasta recibir la confirmación de pago o aceptación."
+      ],
+      "documentos_requeridos": [
+        "Mensaje SWIFT MT700 (Carta de Crédito) y enmiendas MT707",
+        "Factura comercial firmada, B/L limpio a bordo, Packing List, seguro y certificados exigidos",
+        "Carta remisoria de presentación documental al banco"
+      ],
+      "errores_comunes": [
+        "Embarcar sin haber revisado los términos de la L/C y descubrir después una discrepancia que elimina la garantía bancaria.",
+        "Presentar documentos vencido el plazo de presentación o después de la fecha de expiración.",
+        "Errores tipográficos en la descripción de la mercancía o emitir el seguro con fecha posterior al B/L."
+      ],
+      "preguntas_frecuentes": [
+        "¿Qué diferencia hay entre una Carta de Crédito avisada y una confirmada?",
+        "¿Qué pasa si mis documentos tienen una discrepancia frente a la Carta de Crédito?",
+        "¿Cuántos días tiene el banco para revisar mis documentos bajo UCP 600?"
+      ],
+      "palabras_clave": ["Carta de Credito", "UCP 600", "SWIFT MT700", "discrepancias", "confirmada", "ISBP 745", "L/C"],
+      "criticidad": 5,
+      "estado": "aprobado"
+    },
+    {
+      "id": "PROC-011",
+      "saber": "SAB-011",
+      "especialista": "Sofía Mendoza",
+      "area": "Finanzas Internacionales",
+      "titulo": "Reintegro obligatorio de divisas y Declaración de Cambio (Formulario No. 2) ante IMC / Banco de la República",
+      "normativa_aplicable": "Resolución Externa 1 de 2018 (JDBR) y Circular Reglamentaria Externa DCIP-83 del Banco de la República",
+      "objetivo": "Canalizar oportunamente las divisas de exportación a través del mercado cambiario colombiano cumpliendo con la información de datos mínimos (Formulario No. 2) y evitando sanciones cambiarias de la DIAN.",
+      "paso_a_paso": [
+        "Recibir la notificación de ingreso de divisas (giro directo o pago de Carta de Crédito) en nuestro Intermediario del Mercado Cambiario (banco local) o cuenta de compensación.",
+        "Negociar la tasa de cambio con la mesa de dinero del banco y confirmar el numeral cambiario correcto (1040 para exportaciones de bienes generales; 1050 para anticipos de exportaciones).",
+        "Diligenciar el suministro de información de datos mínimos de operaciones de cambio por exportaciones de bienes (Formulario No. 2), relacionando exactamente el número del DEX, fecha, valor FOB reintegrado y gastos bancarios.",
+        "Si el pago corresponde a un anticipo (numeral 1050), controlar el calendario para realizar la exportación y el cruce posterior con el DEX dentro de los plazos de la DCIP-83.",
+        "Archivar el comprobante de Declaración de Cambio junto con el DEX, la factura comercial y el soporte bancario por 5 años para control cambiario DIAN."
+      ],
+      "documentos_requeridos": [
+        "Aviso de giro internacional / SWIFT MT103",
+        "Declaración de Exportación (DEX) definitiva",
+        "Declaración de Cambio por Exportaciones de Bienes (Formulario No. 2)"
+      ],
+      "errores_comunes": [
+        "Recibir pagos de exportación en cuentas personales o billeteras digitales no canalizables por el mercado cambiario (infracción cambiaria sancionable hasta con el 100 % del monto).",
+        "Equivocarse en el numeral cambiario o dejar sin cruzar un anticipo (1050) con su DEX.",
+        "No reportar deducciones por comisiones bancarias o notas crédito que explican la diferencia entre valor DEX y valor reintegrado."
+      ],
+      "preguntas_frecuentes": [
+        "¿Qué numeral cambiario uso en el Formulario 2 para reintegrar divisas de una exportación?",
+        "¿Puedo recibir el pago de una exportación por PayPal o cuenta personal sin sanción?",
+        "¿Cómo justifico ante el banco una diferencia entre el valor del DEX y el dinero que llegó?"
+      ],
+      "palabras_clave": ["reintegro de divisas", "Formulario 2", "Declaracion de Cambio", "Banco de la Republica", "DCIP-83", "IMC", "numeral 1040"],
+      "criticidad": 5,
+      "estado": "aprobado"
+    },
+    {
+      "id": "PROC-012",
+      "saber": "SAB-012",
+      "especialista": "Sofía Mendoza",
+      "area": "Finanzas Internacionales",
+      "titulo": "Elaboración de Matriz de Costos de Distribución Física Internacional (DFI) y cobertura cambiaria (TRM)",
+      "normativa_aplicable": "Metodología DFI ProColombia y regulación de derivados cambiarios (Circular DCIP-83 / Superfinanciera)",
+      "objetivo": "Calcular el precio rentable de exportación por cada Incoterm y proteger el margen financiero frente a la volatilidad de la Tasa Representativa del Mercado (TRM).",
+      "paso_a_paso": [
+        "Partir del costo unitario de producción + margen objetivo para calcular el precio EXW en planta (COP).",
+        "Sumar costos en país de origen: empaque/embalaje exportación, certificado NIMF-15, transporte interno a puerto, gastos portuarios (uso de instalaciones, inspecciones), honorarios de Agencia de Aduanas y vistos buenos → Precio FOB.",
+        "Para cotizaciones CIF/CIP, añadir flete internacional, recargos (BAF/CAF) y prima de seguro de carga internacional (calculada sobre 110 % del valor CIF).",
+        "Convertir a USD/EUR usando una TRM presupuestada conservadora (descontando margen de volatilidad) y sumar comisiones bancarias de reintegro o Carta de Crédito.",
+        "En negocios de alto monto con pago a plazo (>30 días), evaluar con el banco un Forward NDF de venta de dólares para fijar la tasa de cambio y asegurar el margen en pesos."
+      ],
+      "documentos_requeridos": [
+        "Hoja de costos de producción vigente",
+        "Cotizaciones actualizadas de agente de carga, transporte interno y Agencia de Aduanas",
+        "Matriz de Costos DFI aprobada y confirmación de cobertura Forward (si aplica)"
+      ],
+      "errores_comunes": [
+        "Olvidar incluir gastos portuarios en origen, inspecciones o comisiones de confirmación de Carta de Crédito.",
+        "Cotizar con la TRM spot del día sin colchón cambiario en ventas a 60 o 90 días.",
+        "No prorratear adecuadamente los costos fijos de exportación cuando cambia el volumen del contenedor."
+      ],
+      "preguntas_frecuentes": [
+        "¿Qué gastos se incluyen para pasar de precio EXW a precio FOB en Colombia?",
+        "¿Cómo protejo mi ganancia si el dólar baja entre el embarque y el pago?",
+        "¿Qué es un Forward NDF y cuándo conviene contratarlo?"
+      ],
+      "palabras_clave": ["matriz DFI", "costos de exportacion", "TRM", "cobertura cambiaria", "Forward", "FOB", "margen"],
+      "criticidad": 4,
+      "estado": "aprobado"
+    },
+    {
+      "id": "PROC-013",
+      "saber": "SAB-013",
+      "especialista": "Julián Ortiz",
+      "area": "Cumplimiento",
+      "titulo": "Registro y radicación de vistos buenos en la Ventanilla Única de Comercio Exterior (VUCE)",
+      "normativa_aplicable": "Decreto 4149 de 2004, Decreto 1165 de 2019 y Manual Operativo VUCE 2.0 (MinCIT)",
+      "objetivo": "Gestionar de forma centralizada y anticipada las autorizaciones previas de exportación ante las entidades de control colombianas a través de la VUCE.",
+      "paso_a_paso": [
+        "Verificar inscripción activa de la empresa y firma digital vigente (Certicámara / Andes SCD / GSE) en el portal VUCE 2.0 del MinCIT.",
+        "Consultar con la subpartida de 10 dígitos si el producto exige visto bueno previo en el Módulo de Exportaciones (INVIMA, ICA, ANLA, MinDefensa, Agencia Nacional de Minería, etc.).",
+        "Radicar la solicitud electrónica adjuntando ficha técnica, factura proforma y soportes específicos de la entidad competente, y efectuar el pago electrónico (PSE) de la tarifa si aplica.",
+        "Hacer seguimiento diario en la bandeja VUCE a posibles requerimientos o subsanaciones técnicas hasta obtener el estado 'Aprobado'.",
+        "Descargar el número de aprobación VUCE y entregarlo a la Agencia de Aduanas para vincularlo en la casilla de documentos soporte de la SAE."
+      ],
+      "documentos_requeridos": [
+        "Certificado de firma digital vigente del representante legal o apoderado",
+        "Registro de usuario en VUCE 2.0 (MinCIT)",
+        "Formulario electrónico de visto bueno aprobado y comprobante PSE"
+      ],
+      "errores_comunes": [
+        "Dejar vencer el token o certificado de firma digital justo antes de radicar una exportación urgente.",
+        "Radicar el visto bueno el mismo día del despacho sin considerar tiempos de respuesta de la entidad (2 a 5 días hábiles).",
+        "Digitar mal la subpartida o las cantidades en VUCE frente a la SAE, provocando rechazo en MUISCA."
+      ],
+      "preguntas_frecuentes": [
+        "¿Cómo sé si mi producto necesita visto bueno en la VUCE antes de exportar?",
+        "¿Qué necesito para registrarme por primera vez en la VUCE 2.0 del MinCIT?",
+        "¿Cuánto tarda en aprobarse un visto bueno en la VUCE?"
+      ],
+      "palabras_clave": ["VUCE", "MinCIT", "vistos buenos", "firma digital", "autorizacion previa", "Decreto 4149"],
+      "criticidad": 5,
+      "estado": "aprobado"
+    },
+    {
+      "id": "PROC-014",
+      "saber": "SAB-014",
+      "especialista": "Julián Ortiz",
+      "area": "Cumplimiento",
+      "titulo": "Trámite de Certificado de Inspección Sanitaria (CIS) ante el INVIMA",
+      "normativa_aplicable": "Decreto 2478 de 2018, Resolución 2674 de 2013 y plataforma SIVICOS / Papf del INVIMA",
+      "objetivo": "Obtener el Certificado de Inspección Sanitaria (CIS) para exportación de alimentos, bebidas o insumos regulados garantizando inocuidad y libre salida en puerto/aeropuerto.",
+      "paso_a_paso": [
+        "Verificar que el producto cuente con Registro, Permiso o Notificación Sanitaria INVIMA vigente y que la planta cumpla Buenas Prácticas de Manufactura (BPM).",
+        "Ingresar a la plataforma de trámites en línea del INVIMA (SIVICOS / Puertos, Aeropuertos y Pasos de Frontera) y radicar la solicitud de CIS al menos 72 horas antes del despacho.",
+        "Cargar factura comercial, lista de empaque, certificado de análisis microbiológico/fisicoquímico del lote y soporte de pago de la tarifa oficial INVIMA.",
+        "Coordinar la inspección documental o física con el inspector del INVIMA en puerto o aeropuerto (en articulación con inspección simultánea si aplica).",
+        "Descargar el Certificado de Inspección Sanitaria (CIS) aprobado y entregarlo a Aduanas y al comprador para el desaduanamiento sanitario en destino."
+      ],
+      "documentos_requeridos": [
+        "Registro/Permiso/Notificación Sanitaria INVIMA vigente",
+        "Certificado de análisis de laboratorio del lote a exportar",
+        "Factura comercial, Packing List y pago de tarifa INVIMA"
+      ],
+      "errores_comunes": [
+        "Presentar lotes cuya fecha de vencimiento o número de lote en las cajas no coincide con el certificado de análisis.",
+        "No verificar si el país de destino exige además un Certificado de Venta Libre (CVL) o modelo sanitario específico.",
+        "Solicitar el CIS sin haber pagado y validado la tarifa correcta en la plataforma INVIMA."
+      ],
+      "preguntas_frecuentes": [
+        "¿Qué alimentos necesitan Certificado de Inspección Sanitaria (CIS) del INVIMA para exportar?",
+        "¿Con cuánta anticipación debo tramitar el CIS ante el INVIMA?",
+        "¿Cuál es la diferencia entre el Registro Sanitario, el CVL y el CIS?"
+      ],
+      "palabras_clave": ["INVIMA", "CIS", "Certificado de Inspeccion Sanitaria", "SIVICOS", "BPM", "alimentos", "Decreto 2478"],
+      "criticidad": 5,
+      "estado": "aprobado"
+    },
+    {
+      "id": "PROC-015",
+      "saber": "SAB-015",
+      "especialista": "Julián Ortiz",
+      "area": "Cumplimiento",
+      "titulo": "Trámite de Certificado Fitosanitario de Exportación ante el ICA y verificación de etiquetado destino (FDA/UE)",
+      "normativa_aplicable": "Resolución ICA 1806 de 2004, plataforma SISPAP (ICA), FDA 21 CFR 101 (EE. UU.) y Reglamento (UE) 1169/2011",
+      "objetivo": "Acreditar la sanidad vegetal de productos agrícolas ante el ICA y garantizar que el etiquetado cumpla las exigencias regulatorias de Estados Unidos (FDA) o la Unión Europea.",
+      "paso_a_paso": [
+        "Consultar los requisitos fitosanitarios del país importador en la plataforma SISPAP del ICA y verificar que el predio productor y la planta empacadora tengan registro ICA vigente.",
+        "Radicar en SISPAP la solicitud de Certificado Fitosanitario de Exportación (CFE) adjuntando reporte de trazabilidad por predio, tratamiento cuarentenario (si aplica) y factura.",
+        "Atender la inspección fitosanitaria del funcionario del ICA en puerto/aeropuerto para verificación de plagas cuarentenarias y emisión del CFE firmado (o ePhyto electrónico).",
+        "Auditar el arte final de la etiqueta del producto según destino: para EE. UU. validar tabla Nutrition Facts (FDA 21 CFR 101), declaración de alérgenos (FALCPA/FASTER), peso neto en sistema inglés/métrico y registro FDA + Prior Notice; para UE validar Reglamento 1169/2011 (idioma local, alérgenos resaltados, lote e importador UE).",
+        "Archivar el CFE aprobado, comprobante de Prior Notice (FDA) y ficha de aprobación de arte de etiqueta en la carpeta del embarque."
+      ],
+      "documentos_requeridos": [
+        "Registro ICA de predio productor y planta empacadora",
+        "Certificado Fitosanitario de Exportación (CFE / ePhyto) emitido por el ICA",
+        "Comprobante de registro de instalación FDA y Prior Notice (para EE. UU.)",
+        "Arte final de etiqueta aprobado según norma destino (FDA / UE)"
+      ],
+      "errores_comunes": [
+        "Despachar alimentos hacia EE. UU. sin enviar el Prior Notice ante la FDA antes de la llegada de la carga (causa detención inmediata).",
+        "Omitir el resaltado obligatorio de alérgenos o el idioma oficial exigido en etiquetas para la Unión Europea.",
+        "Intentar tramitar el CFE en SISPAP con el registro del predio productor vencido."
+      ],
+      "preguntas_frecuentes": [
+        "¿Cómo solicito un Certificado Fitosanitario de Exportación en SISPAP del ICA?",
+        "¿Qué es el Prior Notice de la FDA y cuándo debo presentarlo?",
+        "¿Qué requisitos obligatorios tiene el etiquetado de alimentos para exportar a la Unión Europea?"
+      ],
+      "palabras_clave": ["ICA", "SISPAP", "fitosanitario", "CFE", "ePhyto", "FDA", "Prior Notice", "etiquetado", "UE"],
+      "criticidad": 5,
+      "estado": "pendiente_validacion"
+    },
+    {
+      "id": "PROC-016",
+      "saber": "SAB-016",
+      "especialista": "Valentina Cruz",
+      "area": "Comercial",
+      "titulo": "Elaboración de cotización internacional y Factura Proforma",
+      "normativa_aplicable": "Incoterms® 2020 y Estatuto Tributario de Colombia Art. 481 (bienes exentos de IVA con derecho a devolución)",
+      "objetivo": "Emitir cotizaciones claras y Facturas Proforma jurídicamente sólidas que formalicen el pedido y permitan al comprador abrir Carta de Crédito o girar el anticipo.",
+      "paso_a_paso": [
+        "Validar internamente disponibilidad de producción, matriz DFI con Finanzas y tiempos logísticos con Logística antes de ofertar.",
+        "Redactar la cotización internacional especificando: razón social, subpartida a 6 dígitos, descripción técnica, unidad de medida, precio unitario y total en USD/EUR, Incoterm 2020 con puerto nombrado y vigencia (máximo 15 días).",
+        "Definir explícitamente la forma de pago (ej.: 30 % anticipo contra firma de proforma y 70 % contra copia de B/L, o Carta de Crédito irrevocable confirmada) y los datos bancarios SWIFT.",
+        "Una vez aceptada la oferta por el cliente, emitir la Factura Proforma numerada (sin valor fiscal, indicando claramente 'PROFORMA INVOICE') con tiempos estimados de despacho.",
+        "Obtener la proforma firmada o la Orden de Compra (PO) del comprador para activar la orden de producción y reserva de booking."
+      ],
+      "documentos_requeridos": [
+        "Matriz DFI aprobada por Finanzas",
+        "Cotización internacional formal",
+        "Factura Proforma numerada y firmada / Purchase Order (PO)"
+      ],
+      "errores_comunes": [
+        "Enviar precios sin fecha de vigencia y quedar atrapado cuando suben los fletes marítimos o el dólar.",
+        "Confundir la Factura Proforma con la Factura Electrónica de Venta DIAN (la proforma no tiene validez tributaria).",
+        "Omitir el lugar geográfico exacto junto al Incoterm 2020."
+      ],
+      "preguntas_frecuentes": [
+        "¿Qué diferencia hay entre la Factura Proforma y la Factura Comercial definitiva?",
+        "¿Debo cobrar IVA en una cotización o factura de exportación desde Colombia?",
+        "¿Qué vigencia se recomienda poner en una cotización internacional?"
+      ],
+      "palabras_clave": ["cotizacion internacional", "Factura Proforma", "Art. 481", "IVA exportaciones", "SWIFT", "PO"],
+      "criticidad": 4,
+      "estado": "aprobado"
+    },
+    {
+      "id": "PROC-017",
+      "saber": "SAB-017",
+      "especialista": "Valentina Cruz",
+      "area": "Comercial",
+      "titulo": "Estructuración de Contrato de Compraventa Internacional (Convención de Viena - CISG)",
+      "normativa_aplicable": "Convención de las Naciones Unidas sobre los Contratos de Compraventa Internacional de Mercaderías (CISG — Ley 518 de 1999 de Colombia)",
+      "objetivo": "Formalizar acuerdos comerciales internacionales claros que protejan a Exportadora Andina frente a impagos, cancelaciones, fuerza mayor y disputas legales.",
+      "paso_a_paso": [
+        "Identificar plenamente a las partes (razón social, registro tributario/Tax ID, domicilio y representante legal con facultades verificadas).",
+        "Definir objeto del contrato con anexo de especificaciones técnicas, tolerancias de calidad/humedad/peso y empaque.",
+        "Incorporar precio, moneda, Incoterm 2020 exacto, calendario de entregas, documentos de embarque y medio de pago protegido.",
+        "Incluir cláusulas de protección: reserva de dominio hasta pago total, fuerza mayor (cierres portuarios, paros, eventos climáticos), plazo máximo para inspección y reclamos en destino (Art. 38-39 CISG) y confidencialidad.",
+        "Establecer ley aplicable (CISG / legislación colombiana) y cláusula de resolución de controversias (arbitraje internacional CCI o Cámara de Comercio de Bogotá) antes de recabar firmas."
+      ],
+      "documentos_requeridos": [
+        "Contrato de Compraventa Internacional en español/inglés",
+        "Anexo de especificaciones técnicas de calidad",
+        "Certificados de existencia y representación legal de ambas partes"
+      ],
+      "errores_comunes": [
+        "Despachar pedidos recurrentes de alto monto solo con correos informales sin contrato firmado.",
+        "No fijar un plazo límite para que el comprador notifique reclamos de calidad al recibir la carga.",
+        "Aceptar jurisdicción de tribunales extranjeros costosos en lugar de arbitraje o mediación pactada."
+      ],
+      "preguntas_frecuentes": [
+        "¿Por qué aplica la Convención de Viena (CISG) en contratos de exportación desde Colombia?",
+        "¿Qué cláusulas son indispensables para proteger al exportador frente a un impago?",
+        "¿Qué debe decir la cláusula de fuerza mayor en un contrato internacional?"
+      ],
+      "palabras_clave": ["contrato internacional", "CISG", "Convencion de Viena", "Ley 518", "arbitraje", "fuerza mayor"],
+      "criticidad": 5,
+      "estado": "aprobado"
+    },
+    {
+      "id": "PROC-018",
+      "saber": "SAB-018",
+      "especialista": "Valentina Cruz",
+      "area": "Comercial",
+      "titulo": "Protocolo de gestión de reclamos posventa por calidad o faltantes en destino",
+      "normativa_aplicable": "CISG (Arts. 38-39 sobre examen y notificación), Póliza ICC y Decreto 1165 de 2019 (reimportación / nota crédito cambiaria)",
+      "objetivo": "Atender reclamos de clientes internacionales de forma objetiva, documentada y trazable, activando seguros o acuerdos comerciales sin afectar el cumplimiento cambiario.",
+      "paso_a_paso": [
+        "Recibir la notificación formal del reclamo dentro del plazo contractual (usualmente 5 a 10 días calendario tras la descarga) y abrir expediente con número de caso.",
+        "Solicitar evidencias obligatorias al comprador: fotografías del precinto antes de abrir el contenedor, fotos del daño o faltante, reporte de inspección independiente (surveyor como SGS/Bureau Veritas si aplica) y copia del B/L con salvedades.",
+        "Determinar la causa raíz junto a Logística y Calidad: si el daño ocurrió en tránsito bajo CIF/CIP, notificar de inmediato a la aseguradora dentro de los plazos de la póliza.",
+        "Si el reclamo procede comercialmente, negociar la solución menos onerosa (descuento comercial mediante Nota Crédito, reposición en siguiente embarque o, en caso extremo, reimportación en el mismo estado ante la DIAN).",
+        "Si se emite Nota Crédito que reduce el valor a reintegrar, entregar el soporte firmado a Finanzas para justificar la diferencia en la Declaración de Cambio (Formulario No. 2) ante el IMC."
+      ],
+      "documentos_requeridos": [
+        "Carta formal de reclamo del comprador y registro fotográfico del precinto/carga",
+        "Informe de surveyor independiente (cuando aplica)",
+        "Acta de acuerdo comercial / Nota Crédito firmada (soporte cambiario)"
+      ],
+      "errores_comunes": [
+        "Otorgar descuentos de palabra sin emitir Nota Crédito formal, dejando un descuadre cambiario frente al DEX.",
+        "No exigir foto del precinto intacto para descartar saqueo en destino.",
+        "Reportar tarde un siniestro a la aseguradora de carga y perder el derecho a indemnización."
+      ],
+      "preguntas_frecuentes": [
+        "¿Qué evidencias debo pedir al cliente extranjero antes de aceptar un reclamo por faltantes?",
+        "¿Cómo afecta una Nota Crédito por reclamo al reintegro de divisas del Formulario 2?",
+        "¿Cuándo debo pedir un reporte de surveyor independiente en destino?"
+      ],
+      "palabras_clave": ["reclamos posventa", "faltantes", "calidad", "surveyor", "nota credito", "siniestro", "reimportacion"],
+      "criticidad": 4,
+      "estado": "aprobado"
     }
   ],
   "demo": {
     "relevo_pasado": {"saber": "SAB-001", "mentor": "Andrés Gómez", "aprendiz": "Camila Restrepo"},
-    "relevo_en_vivo": {"saber": "SAB-002", "mentor": "Camila Restrepo", "aprendiz": "Andrés Gómez"},
+    "relevo_en_vivo": {"saber": "SAB-005", "mentor": "Camila Restrepo", "aprendiz": "Andrés Gómez"},
     "laguna": "¿Cómo acreditar el criterio de origen de un producto con insumos importados bajo el TLC con Estados Unidos?",
     "consultas_iniciales": [
       {
         "especialista": "Andrés Gómez",
         "saber": "SAB-001",
         "pregunta": "¿Con cuántas horas de anticipación se envía la factura y lista de empaque a la agencia de aduanas?",
-        "respuesta": "Se envía el paquete documental completo al menos 48 horas antes del cierre documental en puerto para validar el borrador de la SAE en MUISCA.",
+        "respuesta": "Se envía el paquete documental completo al menos 48 horas antes del cut-off documental en puerto para validar el borrador de la SAE (Formulario 600) en MUISCA.",
         "es_laguna": false
       },
       {
         "especialista": "Andrés Gómez",
-        "saber": "SAB-001",
-        "pregunta": "¿Qué errores bloquean la aceptación de la SAE en la DIAN?",
-        "respuesta": "Confundir peso bruto con peso neto o dejar diferencias de decimales entre la factura comercial y la SAE.",
+        "saber": "SAB-002",
+        "pregunta": "¿Por qué en Colombia la subpartida arancelaria tiene 10 dígitos en la DIAN?",
+        "respuesta": "El Arancel de Aduanas (Decreto 1881 de 2021) usa 6 dígitos internacionales del Sistema Armonizado más 4 dígitos de apertura andina y nacional para definir vistos buenos y gravámenes.",
         "es_laguna": false
       },
       {
         "especialista": "Mateo Vargas",
-        "saber": "SAB-003",
+        "saber": "SAB-007",
         "pregunta": "¿Cuál es la diferencia clave entre vender FOB y vender CIF en Incoterms 2020?",
-        "respuesta": "En FOB la responsabilidad termina al subir la carga al buque en puerto colombiano; en CIF debemos contratar además flete internacional y seguro mínimo.",
+        "respuesta": "En FOB la responsabilidad y el costo terminan al subir la carga al buque en puerto colombiano; en CIF debemos contratar además flete marítimo y seguro mínimo cláusula C.",
         "es_laguna": false
       },
       {
         "especialista": "Mateo Vargas",
-        "saber": "SAB-003",
-        "pregunta": "¿Cuándo se autoriza la liberación del Bill of Lading (BL) al comprador?",
-        "respuesta": "Solo después de revisar el borrador del BL y confirmar con Finanzas el estado del pago acordado.",
+        "saber": "SAB-008",
+        "pregunta": "¿Cuándo se autoriza la liberación del Bill of Lading (B/L) al comprador?",
+        "respuesta": "Solo después de revisar el Draft del B/L, enviar el VGM antes del cut-off y confirmar con Finanzas el estado del pago o cumplimiento de la Carta de Crédito.",
         "es_laguna": false
       },
       {
         "especialista": "Sofía Mendoza",
-        "saber": "SAB-004",
+        "saber": "SAB-011",
         "pregunta": "¿Qué numeral cambiario se usa en el Formulario 2 para el reintegro de divisas de exportación?",
-        "respuesta": "Se diligencia la Declaración de Cambio (Formulario 2) por el banco intermediario usando el numeral cambiario 1040 y relacionando el número del DEX.",
+        "respuesta": "Se diligencia la Declaración de Cambio (Formulario No. 2) ante el IMC usando el numeral cambiario 1040 para exportaciones generales (o 1050 para anticipos) relacionando el DEX.",
         "es_laguna": false
       },
       {
         "especialista": "Julián Ortiz",
-        "saber": "SAB-005",
+        "saber": "SAB-013",
         "pregunta": "¿Dónde verifico si mi subpartida requiere visto bueno del INVIMA o del ICA antes de exportar?",
-        "respuesta": "Se consulta la subpartida arancelaria en la Ventanilla Única de Comercio Exterior (VUCE) antes de radicar la SAE.",
+        "respuesta": "Se consulta la subpartida de 10 dígitos en el Arancel DIAN y se radica la solicitud previa en la Ventanilla Única de Comercio Exterior (VUCE 2.0) del MinCIT.",
         "es_laguna": false
       },
       {
         "especialista": "Valentina Cruz",
-        "saber": "SAB-006",
-        "pregunta": "¿Qué datos obligatorios lleva una cotización formal de exportación?",
-        "respuesta": "Moneda (USD/EUR), Incoterm 2020 con puerto exacto, vigencia de la oferta, tiempo de producción y forma de pago acordada.",
+        "saber": "SAB-016",
+        "pregunta": "¿Qué datos obligatorios lleva una cotización formal de exportación y Factura Proforma?",
+        "respuesta": "Subpartida, moneda (USD/EUR), Incoterm 2020 con puerto exacto, vigencia máxima de 15 días, forma de pago y datos SWIFT (exenta de IVA Art. 481 E.T.).",
         "es_laguna": false
-      }
-    ],
-    "procedimientos_iniciales": [
-      {
-        "saber": "SAB-003",
-        "autor": "Mateo Vargas",
-        "contenido_md": "# SAB-003 — Coordinar Incoterms 2020, fletes, navieras y Bill of Lading\n\n**Autor:** Mateo Vargas (Coordinador de Logística Internacional)  \n**Área:** Logística\n\n## 1. Selección y control de Incoterms 2020\n- Validar desde la cotización si la venta es EXW, FOB, CIF o DDP para definir exactamente quién paga flete, seguro y aduana.\n- En ventas FOB, nuestra responsabilidad termina cuando la carga queda a bordo del buque en puerto colombiano; en CIF debemos contratar además el seguro mínimo cláusula C (o A si lo pide el cliente).\n\n## 2. Reserva con naviera y emisión del Bill of Lading (BL)\n1. Solicitar booking a la naviera o agente de carga con mínimo 10 días de anticipación, confirmando cut-off documental y físico.\n2. Coordinar transporte interno con carta de porte y precinto de seguridad hacia el puerto de embarque.\n3. Revisar minuciosamente el borrador del Bill of Lading (BL): shipper, consignee, notify, descripción, subpartida y peso.\n4. Autorizar la emisión del BL (original o telex release) solo cuando Finanzas confirme el estado del pago."
-      },
-      {
-        "saber": "SAB-004",
-        "autor": "Sofía Mendoza",
-        "contenido_md": "# SAB-004 — Gestionar cartas de crédito, divisas y Formulario 2\n\n**Autor:** Sofía Mendoza (Analista de Finanzas y Divisas)  \n**Área:** Finanzas Internacionales\n\n## 1. Costeo y revisión de medios de pago\n- Validar la matriz de costeo de exportación (costo producto, empaque, transporte interno, gastos portuarios, agencia de aduanas y comisión bancaria) antes de aprobar precios.\n- Si el pago es con carta de crédito (L/C), revisar cada cláusula contra el contrato y confirmar que podemos cumplir todas las fechas de embarque y presentación documental sin discrepancias.\n\n## 2. Reintegro de divisas y Formulario 2\n1. Recibir el aviso de giro internacional en el banco intermediario del mercado cambiario (IMC).\n2. Negociar la tasa de cambio y diligenciar la Declaración de Cambio por Exportación de Bienes (Formulario 2) ante el Banco de la República.\n3. Relacionar exactamente el número del DEX, valor FOB, numeral cambiario (1040 para exportaciones generales) y fecha de declaración.\n4. Archivar el soporte cambiario junto con el DEX y la factura para auditoría cambiaria."
-      },
-      {
-        "saber": "SAB-006",
-        "autor": "Valentina Cruz",
-        "contenido_md": "# SAB-006 — Negociar contratos y cotizaciones internacionales\n\n**Autor:** Valentina Cruz (Negociadora Comercial)  \n**Área:** Comercial\n\n## 1. Cotización de exportación estructurada\n- Enviar siempre cotizaciones formales indicando moneda (USD/EUR), Incoterm 2020 con lugar exacto (ej. FOB Cartagena), vigencia de la oferta, tiempo de producción y forma de pago.\n- Validar costos logísticos con Logística y márgenes cambiarios con Finanzas antes de enviar el precio final.\n\n## 2. Cierre de contrato internacional\n1. Incluir especificaciones técnicas del producto, tolerancias de calidad, empaque y etiquetado exigido por el país destino.\n2. Definir condiciones de pago claras (anticipo + saldo contra copia de BL, o carta de crédito irrevocable confirmada).\n3. Acordar cláusula de fuerza mayor, ley aplicable y mecanismo de solución de controversias.\n4. Emitir factura proforma firmada por el comprador para activar compras, producción y reserva logística."
       }
     ]
   }

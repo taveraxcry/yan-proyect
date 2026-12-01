@@ -739,14 +739,33 @@ def marcar_utilidad_consulta(conn: sqlite3.Connection, persona_id: int, consulta
 
 def lagunas_abiertas(conn: sqlite3.Connection, saber_id: int | None = None) -> list[dict[str, Any]]:
     """Preguntas que el Asistente no pudo responder y que ningún procedimiento validado ha cubierto."""
-    sql = ("SELECT c.*, p.nombre AS persona_nombre, s.codigo AS saber_codigo, s.nombre AS saber_nombre "
+    sql = ("SELECT c.*, p.nombre AS persona_nombre, s.codigo AS saber_codigo, s.nombre AS saber_nombre, "
+           "s.area AS saber_area, pe.nombre AS especialista_nombre "
            "FROM consulta c LEFT JOIN persona p ON p.id = c.persona_id LEFT JOIN saber s ON s.id = c.saber_id "
+           "LEFT JOIN persona pe ON pe.id = c.especialista_id "
            "WHERE c.es_laguna = 1 AND c.atendida = 0")
     params: tuple = ()
     if saber_id is not None:
         sql += " AND c.saber_id = ?"
         params = (saber_id,)
     return [dict(r) for r in conn.execute(sql + " ORDER BY c.id", params).fetchall()]
+
+
+def marcar_laguna_atendida(
+    conn: sqlite3.Connection,
+    actor_id: int | None,
+    consulta_id: int,
+    nota: str = "Atendida o descartada desde Bandeja de Pendientes",
+) -> None:
+    """Marca una consulta sin respaldo (laguna) como atendida y registra el cambio en bitácora."""
+    actual = _fila(conn, "consulta", consulta_id)
+    if actual is None:
+        raise ErrorSIGCI("La consulta no existe.")
+    if actual.get("atendida"):
+        return
+    with conn:
+        _actualizar(conn, "consulta", consulta_id, {"atendida": 1})
+        _log(conn, actor_id, "modificar", "consulta", consulta_id, {"atendida": 0}, {"atendida": 1}, nota)
 
 
 def listar_consultas(conn: sqlite3.Connection, persona_id: int | None = None) -> list[dict[str, Any]]:
@@ -865,7 +884,7 @@ def procedimientos_validados(conn: sqlite3.Connection) -> list[dict[str, Any]]:
             "id": p["id"], "saber_id": p["saber_id"], "saber": p["saber_nombre"], "codigo": p["saber_codigo"],
             "autor": p["autor_nombre"], "autor_id": p["autor_id"],
             "autor_cargo": p.get("autor_cargo") or "", "autor_area": p.get("autor_area") or "",
-            "version": p["version"], "contenido_md": p["contenido_md"],
+            "version": p["version"], "contenido_md": p["contenido_md"], "estado": p["estado"],
         })
     return resultado
 

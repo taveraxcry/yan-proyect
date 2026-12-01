@@ -365,3 +365,21 @@ Cambios:
   system prompt, alcance exclusivo, tabla de redirección y palabras clave de cada uno. `detectar_fuera_de_area`
   redirige solo si otra área tiene más coincidencias que la propia (con empate responde el consultado), con o
   sin internet; con Groq, el modelo también puede marcar `fuera_de_area`. Una redirección no se guarda como laguna.
+
+## Cuarentena del conocimiento y 🔔 Pendientes — LISTO ✅
+
+- **Estados (sin reconstruir la tabla del esquema):** `aprobado_autor` = en cuarentena / «Pendiente de validación»
+  (`config.ESTADO_CUARENTENA`), `validado` = «Aprobado», respaldo oficial (`config.ESTADO_OFICIAL`). Rechazar =
+  `devolver_procedimiento` (vuelve a borrador con motivo en la bitácora).
+- **Hueco cerrado:** `documentar_proceso_en_vivo` validaba solo con la cuenta de Laura; ahora deja el proceso en cuarentena.
+- `core/ia.py` filtra además por `estado` (un procedimiento no validado nunca se cita aunque llegue en la lista).
+- Core: `relevo.contar_bandeja`, `responsable_para_validar`, `aprobar_desde_pendientes`, `rechazar_desde_pendientes`.
+  `repositorio.lagunas_abiertas` trae el nombre del especialista.
+- UI: botón `🔔 Pendientes (N)` fijo arriba en la barra (acento ámbar si N > 0) y `pages/13_Pendientes.py` →
+  `ui/pendientes.py`. Guardar en «Documentar» hace `st.rerun()` para que el contador suba al instante.
+- **Trabajo simultáneo con Gemini:** Gemini armó en paralelo `ui/pendientes.py`, `repositorio.marcar_laguna_atendida`
+  y el seed de 18 procedimientos (14 aprobados + 4 en cuarentena; `base_demo_obsoleta` también recrea la demo si tiene
+  menos de 18). Por decisión del usuario, Claude unificó: se conservan su seed, su bandeja (con «Descartar») y sus
+  claves de botones, y se le agregó nadie-valida-lo-propio, motivo de rechazo, «✍️ Documentar» y la nota Beta.
+  Mi `repositorio.contar_pendientes` nuevo pisaba al existente (aportes en revisión, usado por `ui/balance.py`): se quitó.
+- Pruebas ajustadas a los datos nuevos (14 aprobados, Camila con respaldo, Mapa) derivando las cifras de la base.

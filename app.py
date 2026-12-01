@@ -16,7 +16,7 @@ sys.path.insert(0, str(RAIZ))
 
 import streamlit as st  # noqa: E402
 
-from core import auth, config, especialistas, repositorio  # noqa: E402
+from core import auth, config, especialistas, relevo, repositorio  # noqa: E402
 
 st.set_page_config(
     page_title=f"{config.NOMBRE_APP} · Negocios Internacionales",
@@ -165,6 +165,23 @@ _CSS_EJECUTIVO = """
 CHAT = RAIZ / "pages" / "0_Chat.py"
 PANEL = RAIZ / "pages" / "0_Panel.py"
 MAPA = RAIZ / "pages" / "12_Mapa_conocimiento.py"
+PENDIENTES = RAIZ / "pages" / "13_Pendientes.py"
+
+# Acento sobrio (ámbar #D97706) del botón 🔔 Pendientes cuando hay algo por revisar.
+_CSS_PENDIENTES_ACTIVO = """
+<style>
+[data-testid="stSidebar"] .st-key-btn_pendientes button {
+    background-color: #FFFBEB !important;
+    color: #92400E !important;
+    border: 1px solid #D97706 !important;
+    border-left: 4px solid #D97706 !important;
+    font-weight: 700 !important;
+}
+[data-testid="stSidebar"] .st-key-btn_pendientes button:hover {
+    background-color: #FEF3C7 !important;
+}
+</style>
+"""
 
 
 def _inicializar_sesion_directa(conn) -> list[dict]:
@@ -213,6 +230,8 @@ def menu(conn) -> list:
     chat = st.Page(str(CHAT), title="Chat", icon="💬", default=True)
     mapa = st.Page(str(MAPA), title="Mapa de Conocimiento", icon="🕸️")
     panel = st.Page(str(PANEL), title="Panel de Gerencia", icon="📊")
+    pendientes = st.Page(str(PENDIENTES), title="Pendientes", icon="🔔")
+    total_pendientes = relevo.contar_bandeja(conn)["total"]
 
     contacto_activo_id = st.session_state.get("contacto_activo_id")
     en_documentar = bool(st.session_state.get("modo_documentar"))
@@ -223,6 +242,14 @@ def menu(conn) -> list:
             '<div class="relevo-brand-sub">Especialistas en Negocios Internacionales</div>',
             unsafe_allow_html=True,
         )
+
+        # 🔔 Pendientes: siempre visible, con el contador real (cuarentena + preguntas sin respaldo)
+        if total_pendientes > 0:
+            st.markdown(_CSS_PENDIENTES_ACTIVO, unsafe_allow_html=True)
+        if st.button(f"🔔 Pendientes ({total_pendientes})", width="stretch", key="btn_pendientes",
+                     help="Procesos en cuarentena por validar y preguntas del chat sin respaldo",
+                     on_click=_modo_documentar, args=(False,)):
+            st.switch_page(pendientes)
 
         # Lista de especialistas (contactos)
         for esp in lista_esp:
@@ -259,7 +286,7 @@ def menu(conn) -> list:
                      on_click=_abrir_panel, args=(conn,)):
             st.switch_page(panel)
 
-    return [chat, mapa, panel]
+    return [chat, mapa, panel, pendientes]
 
 
 try:

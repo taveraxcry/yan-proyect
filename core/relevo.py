@@ -535,6 +535,33 @@ def devolver_procedimiento(conn: sqlite3.Connection, validador: int, procedimien
              {"estado": "borrador", "comentario": comentario})
 
 
+def responsable_para_validar(conn: sqlite3.Connection, autor_id: int | None) -> dict[str, Any] | None:
+    """Un responsable activo distinto del autor (nadie valida lo propio), o None si no hay."""
+    for p in repositorio.listar_personas(conn, solo_activas=True):
+        if p["rol"] == "responsable" and p["id"] != autor_id:
+            return p
+    return None
+
+
+def aprobar_desde_pendientes(conn: sqlite3.Connection, validador: int, procedimiento_id: int) -> dict[str, Any]:
+    """✅ Aprobar en la bandeja 🔔 Pendientes: el procedimiento sale de cuarentena y pasa a respaldo oficial
+    (el chat del especialista lo usa de inmediato, el Mapa lo pinta verde y baja el Capital en Riesgo).
+    Devuelve {"antes": balance, "despues": balance}."""
+    antes = repositorio.balance(conn)
+    resultado = validar_procedimiento(conn, validador, procedimiento_id)
+    for cid in resultado["coberturas_propuestas"]:
+        repositorio.confirmar_cobertura(conn, validador, cid)
+    return {"antes": antes, "despues": repositorio.balance(conn)}
+
+
+def rechazar_desde_pendientes(conn: sqlite3.Connection, validador: int, procedimiento_id: int,
+                              motivo: str | None = None) -> None:
+    """❌ Rechazar en la bandeja 🔔 Pendientes: el procedimiento vuelve a borrador (nunca llega al chat) y el
+    motivo queda en la bitácora para que el autor lo corrija con una versión nueva."""
+    motivo = (motivo or "").strip() or "Rechazado en la bandeja de pendientes: revisa y vuelve a documentarlo."
+    devolver_procedimiento(conn, validador, procedimiento_id, motivo)
+
+
 def ultimo_comentario_devolucion(conn: sqlite3.Connection, procedimiento_id: int) -> dict[str, Any] | None:
     """El último comentario con que un responsable devolvió este procedimiento: {comentario, quien}, o None."""
     from core import bitacora
@@ -588,9 +615,17 @@ def crear_relevo_por_pregunta(conn: sqlite3.Connection, persona_id: int, saber_i
 
 
 def procedimientos_por_validar(conn: sqlite3.Connection) -> list[dict[str, Any]]:
-    """Procedimientos aprobados por su autor que esperan la validación de un responsable."""
-    return [p for p in repositorio.listar_procedimientos(conn, estado="aprobado_autor")
+    """Procedimientos aprobados por su autor que esperan la validación de un responsable (= en cuarentena:
+    el chat no los ve hasta que alguien los apruebe)."""
+    return [p for p in repositorio.listar_procedimientos(conn, estado=config.ESTADO_CUARENTENA)
             if not p["relevo_id"] or repositorio.ultimo_procedimiento(conn, p["relevo_id"])["id"] == p["id"]]
+
+
+def contar_bandeja(conn: sqlite3.Connection) -> dict[str, int]:
+    """Contador de 🔔 Pendientes: procesos en cuarentena + preguntas del chat sin respaldo (vacíos abiertos)."""
+    cuarentena = len(procedimientos_por_validar(conn))
+    vacios = len(repositorio.lagunas_abiertas(conn))
+    return {"cuarentena": cuarentena, "vacios": vacios, "total": cuarentena + vacios}
 
 
 # ---------------------------------------------------------------------------

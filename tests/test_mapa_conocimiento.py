@@ -40,8 +40,10 @@ def test_consultas_iniciales_y_nueva_pregunta_aparecen_en_grafo(conn_mapa):
     assert fig_antes.layout.xaxis.visible is False
     assert fig_antes.layout.yaxis.visible is False
     assert res_antes["especialistas"] == 6
-    assert res_antes["saberes_documentados"] == 4
-    assert res_antes["saberes_riesgo"] == 2
+    documentados = len({p["saber_id"] for p in repositorio.procedimientos_validados(conn_mapa)})
+    assert documentados == 14                                   # los 4 en cuarentena no cuentan
+    assert res_antes["saberes_documentados"] == documentados
+    assert res_antes["saberes_riesgo"] == len(repositorio.listar_saberes(conn_mapa)) - documentados
     assert res_antes["consultas_total"] == 8
 
     # Hacer una pregunta nueva en el chat -> aparece automáticamente en la tabla y el grafo

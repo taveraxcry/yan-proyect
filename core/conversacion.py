@@ -949,9 +949,8 @@ def documentar_proceso_en_vivo(
     saber_id: int | None = None,
     audio: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Genera un procedimiento con autoría del especialista, lo guarda y actualiza el Panel en tiempo real."""
-    from core import especialistas
-
+    """Genera un procedimiento con autoría del especialista y lo deja EN CUARENTENA (pendiente de validación):
+    el chat no lo usa hasta que alguien lo apruebe en 🔔 Pendientes."""
     autor = repositorio.obtener_persona(conn, autor_id)
     if autor is None:
         raise ErrorSIGCI("El especialista autor no existe.")
@@ -992,17 +991,10 @@ def documentar_proceso_en_vivo(
     proc_id = relevo.crear_procedimiento_libre(
         conn, autor_id, saber_id, contenido_md, modo_ia=str(gen.get("modo") or "sin_internet")
     )
+    # Cuarentena obligatoria ("cero basura en la IA"): el autor lo firma y queda pendiente de validación.
+    # Nadie lo valida aquí: solo «✅ Aprobar» en 🔔 Pendientes lo vuelve respaldo oficial del chat.
     relevo.aprobar_procedimiento(conn, autor_id, proc_id)
-
-    antes = repositorio.balance(conn)
-    validador = especialistas.obtener_responsable_panel(conn)
-    validado = False
-    if validador and validador["id"] != autor_id:
-        res_val = relevo.validar_procedimiento(conn, validador["id"], proc_id)
-        for cid in res_val["coberturas_propuestas"]:
-            repositorio.confirmar_cobertura(conn, validador["id"], cid)
-        validado = True
-    despues = repositorio.balance(conn)
+    antes = despues = repositorio.balance(conn)
 
     saber = repositorio.obtener_saber(conn, saber_id)
     return {
@@ -1012,7 +1004,8 @@ def documentar_proceso_en_vivo(
         "saber_codigo": saber["codigo"],
         "autor_nombre": autor["nombre"],
         "contenido_md": contenido_md,
-        "validado": validado,
+        "validado": False,
+        "estado": "pendiente_validacion",
         "antes": antes,
         "despues": despues,
     }

@@ -56,23 +56,30 @@ def test_demo_en_vivo_chat_especialistas_y_panel(entorno):
     textos_bot = " ".join(str(m.children[0].value) for m in at.chat_message if m.avatar == andres["avatar"])
     assert "📌 Procedimiento interno documentado por Andrés Gómez." in textos_bot
 
-    # 4. Cambiar a Camila Restrepo (aún sin procedimiento interno -> guía general de referencia)
+    # 4. Cambiar a Camila Restrepo (también tiene su procedimiento aprobado -> lo cita)
     at.session_state["contacto_activo_id"] = camila["id"]
     at.run()
     assert not at.exception
     at.chat_input(key="chat").set_value("¿Cómo saco un certificado de origen ante la DIAN?").run()
     assert not at.exception
     textos_camila = " ".join(str(m.children[0].value) for m in at.chat_message if m.avatar == camila["avatar"])
-    assert "ℹ️ Guía general de referencia" in textos_camila
+    assert "📌 Procedimiento interno documentado por Camila Restrepo." in textos_camila
 
-    # 5. Documentar proceso para Camila reduce Capital en Riesgo en el Panel de Gerencia
+    # 5. Documentar proceso para Camila: queda en cuarentena; al aprobarlo baja el Capital en Riesgo del Panel
     riesgo_antes = calculos.indicadores_empresa(conn)["capital_riesgo_total"]
     res_doc = conversacion.documentar_proceso_en_vivo(
         conn,
         autor_id=camila["id"],
         texto="Radico la declaración juramentada en la DIAN y emito el certificado de origen preferencial del TLC.",
     )
-    assert res_doc["despues"]["capital_riesgo_total"] < riesgo_antes
+    assert res_doc["estado"] == "pendiente_validacion"
+    assert calculos.indicadores_empresa(conn)["capital_riesgo_total"] == riesgo_antes
+    from core import relevo as relevo_mod
+
+    con_respaldo = {p["saber_id"] for p in repositorio.procedimientos_validados(conn)}
+    sin_respaldo = next(p for p in relevo_mod.procedimientos_por_validar(conn) if p["saber_id"] not in con_respaldo)
+    relevo_mod.aprobar_desde_pendientes(conn, especialistas.obtener_responsable_panel(conn)["id"], sin_respaldo["id"])
+    assert calculos.indicadores_empresa(conn)["capital_riesgo_total"] < riesgo_antes
 
     # 6. Panel de Gerencia abre con Laura como responsable sin errores
     laura = especialistas.obtener_responsable_panel(conn)

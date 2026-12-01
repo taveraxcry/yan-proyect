@@ -1099,7 +1099,11 @@ def responder_como_especialista(
 
     # Filtrar únicamente procedimientos internos del especialista consultado
     tokens_preg = _tokens_clave(pregunta_limpia)
-    procs_propios = [p for p in (procedimientos_internos or []) if p.get("autor_id") == especialista.get("id")]
+    # Cuarentena: solo procedimientos aprobados (estado 'validado') son respaldo oficial; los pendientes de
+    # validación o devueltos son invisibles para el chat aunque lleguen en la lista.
+    procs_propios = [p for p in (procedimientos_internos or [])
+                     if p.get("autor_id") == especialista.get("id")
+                     and p.get("estado", config.ESTADO_OFICIAL) == config.ESTADO_OFICIAL]
     procs_evaluar = procs_propios
 
     puntuados: list[tuple[int, dict[str, Any]]] = []

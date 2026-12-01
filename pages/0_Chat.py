@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-from core import auth, calculos, config, conversacion, especialistas, evidencias, repositorio
+from core import auth, config, conversacion, especialistas, evidencias, repositorio
 
 conn = auth.conexion()
 lista_esp = especialistas.listar_especialistas(conn)
@@ -40,20 +40,34 @@ st.session_state["contacto_activo_id"] = contacto["id"]
 if st.session_state.get("modo_documentar"):
     st.markdown("### ✨ Documentar un proceso interno")
     st.caption(
-        "Guarda el paso a paso con el nombre del especialista responsable. "
-        "Al guardarlo se actualiza automáticamente el Capital en Riesgo y la cobertura en el Panel de Gerencia."
+        "Guarda el paso a paso con el nombre del especialista responsable. Entra en cuarentena "
+        "(🔔 Pendientes) y solo llega al chat cuando alguien lo aprueba."
     )
+
+    guardado = st.session_state.pop("_doc_resultado", None)
+    if guardado:
+        st.success(
+            f"Procedimiento guardado con autoría de **{guardado['autor_nombre']}** en "
+            f"**{guardado['saber_codigo']} · {guardado['saber_nombre']}**. Quedó **en cuarentena "
+            "(pendiente de validación)**: revísalo en 🔔 Pendientes para aprobarlo."
+        )
+        with st.expander("Ver procedimiento generado", expanded=True):
+            st.markdown(guardado["contenido_md"])
 
     saberes = repositorio.listar_saberes(conn)
     opciones_esp = {e["id"]: f"{e['avatar']} {e['nombre']} — {e['etiqueta_corta']}" for e in lista_esp}
     indice_default = list(opciones_esp).index(contacto["id"]) if contacto["id"] in opciones_esp else 0
+    # Valores que llegan preelegidos desde 🔔 Pendientes («✍️ Documentar»): se validan antes de dibujar.
+    if st.session_state.get("doc_autor_id") not in opciones_esp:
+        st.session_state.pop("doc_autor_id", None)
+    preelegido_autor = "doc_autor_id" in st.session_state
 
     col_a, col_b = st.columns(2)
     with col_a:
         autor_id = st.selectbox(
             "Especialista autor del proceso",
             list(opciones_esp),
-            index=indice_default,
+            index=None if preelegido_autor else indice_default,
             format_func=opciones_esp.get,
             key="doc_autor_id",
         )
@@ -61,6 +75,8 @@ if st.session_state.get("modo_documentar"):
         opciones_sab = {0: "Detectar automáticamente según lo que escriba"}
         for s in saberes:
             opciones_sab[s["id"]] = f"{s['codigo']} · {s['nombre']}"
+        if st.session_state.get("doc_saber_id") not in opciones_sab:
+            st.session_state.pop("doc_saber_id", None)
         saber_sel = st.selectbox(
             "Proceso o saber asociado",
             list(opciones_sab),
@@ -109,15 +125,10 @@ if st.session_state.get("modo_documentar"):
             except (repositorio.ErrorSIGCI, ValueError) as exc:
                 st.error(str(exc))
             else:
-                antes_cr = calculos.formato_pesos(resultado["antes"]["capital_riesgo_total"])
-                despues_cr = calculos.formato_pesos(resultado["despues"]["capital_riesgo_total"])
-                st.success(
-                    f"Procedimiento guardado con autoría de **{resultado['autor_nombre']}** "
-                    f"en **{resultado['saber_codigo']} · {resultado['saber_nombre']}**. "
-                    f"Capital en riesgo actualizado: {antes_cr} → **{despues_cr}**."
-                )
-                with st.expander("Ver procedimiento generado", expanded=True):
-                    st.markdown(resultado["contenido_md"])
+                # Se recarga para que el contador 🔔 Pendientes de la barra lateral suba al instante.
+                st.session_state["_doc_resultado"] = resultado
+                st.session_state.pop("doc_texto", None)
+                st.rerun()
     st.stop()
 
 

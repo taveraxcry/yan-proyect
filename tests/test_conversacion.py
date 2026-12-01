@@ -328,26 +328,34 @@ def test_especialistas_negocios_internacionales_y_documentacion_en_vivo(tmp_path
         andres = por_nombre["Andrés Gómez"]
         camila = por_nombre["Camila Restrepo"]
 
-        # 4 procedimientos internos validados al arrancar
-        assert len(repositorio.procedimientos_validados(c)) == 4
+        # Base de conocimiento al arrancar: 14 procedimientos aprobados + 4 en cuarentena (invisibles al chat)
+        assert len(repositorio.procedimientos_validados(c)) == 14
+        assert len(relevo.procedimientos_por_validar(c)) == 4
 
         # Andrés tiene procedimiento interno validado -> cita autoría interna
         r_int = conversacion.conversar_con_especialista(c, andres["id"], andres["id"], "¿Cómo tramito el DEX ante la DIAN?")
         assert "📌 Procedimiento interno documentado por Andrés Gómez." in r_int["texto"]
 
-        # Camila aún no tiene procedimiento interno -> guía general de referencia (nunca 'no sé')
-        r_gen = conversacion.conversar_con_especialista(c, andres["id"], camila["id"], "¿Cómo saco un certificado de origen?")
-        assert "ℹ️ Guía general de referencia" in r_gen["texto"]
-        assert "Todavía no lo tengo" not in r_gen["texto"]
+        # Camila también tiene su procedimiento aprobado -> lo cita (nunca 'no sé')
+        r_cam = conversacion.conversar_con_especialista(c, andres["id"], camila["id"], "¿Cómo saco un certificado de origen?")
+        assert "📌 Procedimiento interno documentado por Camila Restrepo." in r_cam["texto"]
+        assert "Todavía no lo tengo" not in r_cam["texto"]
 
-        # Documentar en vivo para Camila reduce el Capital en Riesgo en el Panel
+        # Documentar en vivo para Camila: entra en cuarentena; al aprobarlo baja el Capital en Riesgo
         riesgo_antes = calculos.indicadores_empresa(c)["capital_riesgo_total"]
         res_doc = conversacion.documentar_proceso_en_vivo(
             c,
             autor_id=camila["id"],
             texto="Primero radico la declaración juramentada de origen en la DIAN y luego emito el certificado preferencial del TLC.",
         )
-        assert res_doc["validado"] is True
-        assert res_doc["despues"]["capital_riesgo_total"] < riesgo_antes
+        assert res_doc["validado"] is False and res_doc["estado"] == "pendiente_validacion"
+        assert calculos.indicadores_empresa(c)["capital_riesgo_total"] == riesgo_antes
+        assert res_doc["proc_id"] in {p["id"] for p in relevo.procedimientos_por_validar(c)}
+        # Aprobar un proceso en cuarentena de un saber aún sin respaldo baja el Capital en Riesgo
+        laura = especialistas.obtener_responsable_panel(c)
+        con_respaldo = {p["saber_id"] for p in repositorio.procedimientos_validados(c)}
+        sin_respaldo = next(p for p in relevo.procedimientos_por_validar(c) if p["saber_id"] not in con_respaldo)
+        res_ap = relevo.aprobar_desde_pendientes(c, laura["id"], sin_respaldo["id"])
+        assert res_ap["despues"]["capital_riesgo_total"] < riesgo_antes
     finally:
         c.close()

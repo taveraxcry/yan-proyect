@@ -92,6 +92,20 @@ PLANTILLAS_DIR = BASE_DIR / "plantillas"
 # de la demo vigente, auth.conexion() la borra y la recrea. Las pruebas lo apagan (tests/conftest.py).
 REGENERAR_DEMO_OBSOLETA = True
 
+# --- Gobernanza: cuarentena del conocimiento ------------------------------------
+# Se reutilizan los estados del esquema (CHECK de la tabla procedimiento) sin reconstruir la tabla:
+#   'aprobado_autor' = en cuarentena (pendiente de validación): invisible para el chat;
+#   'validado'       = aprobado: respaldo oficial de los especialistas.
+ESTADO_CUARENTENA = "aprobado_autor"
+ESTADO_OFICIAL = "validado"
+ETIQUETA_ESTADO_PROCEDIMIENTO = {
+    "borrador": "Borrador (devuelto)",
+    ESTADO_CUARENTENA: "Pendiente de validación",
+    ESTADO_OFICIAL: "Aprobado",
+}
+NOTA_FASE_BETA = ("Fase Beta: bandeja centralizada para validación rápida. En producción, cada alerta se notifica "
+                  "directamente al especialista senior del área correspondiente.")
+
 SEMAFORO_ETIQUETA = {"rojo": "🔴 Alto", "amarillo": "🟠 Medio", "verde": "🟢 Bajo"}
 COMPONENTES_CORTO = {"humano": "Personas", "estructural": "Procesos", "relacional": "Relaciones"}
 ZONA_HORARIA_HORAS = -5  # Colombia (sin horario de verano). SQLite guarda UTC.

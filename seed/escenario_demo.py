@@ -37,6 +37,39 @@ def _responsable_distinto(conn: sqlite3.Connection, *excluir: int) -> int:
     raise RuntimeError("La plantilla necesita al menos dos responsables para armar la demo.")
 
 
+def _formatear_procedimiento_md(item: dict[str, Any]) -> str:
+    """Convierte un procedimiento estructurado del JSON a Markdown operativo claro y completo."""
+    if item.get("contenido_md"):
+        return str(item["contenido_md"]).strip()
+    pasos = "\n".join(f"{i}. {p}" for i, p in enumerate(item.get("paso_a_paso") or [], start=1))
+    docs = "\n".join(f"- {d}" for d in (item.get("documentos_requeridos") or []))
+    errores = "\n".join(f"- {e}" for e in (item.get("errores_comunes") or []))
+    faqs = "\n".join(f"- {f}" for f in (item.get("preguntas_frecuentes") or []))
+    claves = ", ".join(item.get("palabras_clave") or [])
+    partes = [
+        f"# {item.get('saber', '')} — {item.get('titulo', '')}",
+        "",
+        f"**Código:** {item.get('id', '')}  ",
+        f"**Autor (especialista):** {item.get('especialista', '')} · **Área:** {item.get('area', '')}  ",
+        f"**Normativa aplicable:** {item.get('normativa_aplicable', '')}",
+        "",
+        "## Objetivo",
+        item.get("objetivo", ""),
+        "",
+        "## Paso a paso operativo",
+        pasos,
+    ]
+    if docs:
+        partes += ["", "## Documentos requeridos", docs]
+    if errores:
+        partes += ["", "## Errores comunes a evitar", errores]
+    if faqs:
+        partes += ["", "## Preguntas frecuentes", faqs]
+    if claves:
+        partes += ["", f"**Palabras clave:** {claves}"]
+    return "\n".join(partes).strip()
+
+
 def _respuestas_cafe(conn: sqlite3.Connection, saber_id: int) -> list[str]:
     """Respuestas del mentor en el café del relevo pasado, armadas con los pasos ligados al saber (datos de
     la plantilla, nada fijo en el código)."""
@@ -96,6 +129,44 @@ def cargar_escenario(conn: sqlite3.Connection, plantilla_id: str | None = None) 
             repositorio.aceptar_pacto(conn, persona_id)
 
         demo = plantilla.get("demo") or {}
+        pasado, en_vivo = demo.get("relevo_pasado"), demo.get("relevo_en_vivo")
+        procedimientos_json = plantilla.get("procedimientos") or []
+        proc_por_saber = {p.get("saber"): p for p in procedimientos_json if p.get("saber")}
+
+        if pasado:
+            mentor, aprendiz = personas[pasado["mentor"]], personas[pasado["aprendiz"]]
+            creador = _responsable_distinto(conn, mentor, aprendiz)
+            rid = relevo.crear_relevo(conn, creador, saberes[pasado["saber"]], mentor, aprendiz)
+            item_pasado = proc_por_saber.get(pasado["saber"])
+            respuestas_pasado = (
+                list(item_pasado.get("paso_a_paso") or [])
+                if item_pasado and item_pasado.get("paso_a_paso")
+                else _respuestas_cafe(conn, saberes[pasado["saber"]])
+            )
+            completar_relevo(conn, rid, respuestas_pasado, validador=creador, pagador=creador)
+
+        # Cargar procedimientos estructurados (14 aprobados + 4 pendiente_validacion en cuarentena)
+        saber_pasado_cod = pasado["saber"] if pasado else None
+        for item in procedimientos_json:
+            cod_saber = item.get("saber")
+            if not cod_saber or cod_saber == saber_pasado_cod:
+                continue
+            saber_id = saberes.get(cod_saber)
+            autor_id = personas.get(item.get("especialista") or item.get("autor"))
+            if not saber_id or not autor_id:
+                continue
+            md = _formatear_procedimiento_md(item)
+            proc_id = relevo.crear_procedimiento_libre(conn, autor_id, saber_id, md)
+            relevo.aprobar_procedimiento(conn, autor_id, proc_id)
+            if item.get("estado", "aprobado") == "aprobado":
+                validador = _responsable_distinto(conn, autor_id)
+                validacion = relevo.validar_procedimiento(conn, validador, proc_id)
+                for cid in validacion["coberturas_propuestas"]:
+                    repositorio.confirmar_cobertura(conn, validador, cid)
+                if not validacion["coberturas_propuestas"]:
+                    for act in repositorio.actividades_de_saber(conn, saber_id):
+                        relevo.cubrir_a_mano(conn, validador, proc_id, act["id"], act["descripcion"])
+
         for item in demo.get("procedimientos_iniciales") or []:
             saber_id = saberes.get(item["saber"])
             autor_id = personas.get(item["autor"])
@@ -110,14 +181,6 @@ def cargar_escenario(conn: sqlite3.Connection, plantilla_id: str | None = None) 
             if not validacion["coberturas_propuestas"]:
                 for act in repositorio.actividades_de_saber(conn, saber_id):
                     relevo.cubrir_a_mano(conn, validador, proc_id, act["id"], act["descripcion"])
-
-        pasado, en_vivo = demo.get("relevo_pasado"), demo.get("relevo_en_vivo")
-        if pasado:
-            mentor, aprendiz = personas[pasado["mentor"]], personas[pasado["aprendiz"]]
-            creador = _responsable_distinto(conn, mentor, aprendiz)
-            rid = relevo.crear_relevo(conn, creador, saberes[pasado["saber"]], mentor, aprendiz)
-            completar_relevo(conn, rid, _respuestas_cafe(conn, saberes[pasado["saber"]]),
-                             validador=creador, pagador=creador)
         if en_vivo and demo.get("laguna"):
             repositorio.registrar_consulta(
                 conn, personas[en_vivo["aprendiz"]], demo["laguna"],
@@ -154,13 +217,15 @@ def especialistas_faltantes(conn: sqlite3.Connection) -> list[str]:
 
 def base_demo_obsoleta(conn: sqlite3.Connection) -> bool:
     """True si la base tiene datos pero le falta alguno de los 6 especialistas de Negocios Internacionales
-    (p. ej. la vieja de Café Altura): auth.conexion() la borra y la recrea con el escenario vigente.
-
-    Regla estricta pedida para producción: no mira el nombre de la empresa.
+    o si aún no tiene cargados los 18 procedimientos operativos vigentes: auth.conexion() la recrea.
     """
     if repositorio.obtener_empresa(conn) is None:
         return False
-    return bool(especialistas_faltantes(conn))
+    if especialistas_faltantes(conn):
+        return True
+    if repositorio.es_piloto(conn) and len(repositorio.listar_procedimientos(conn)) < 18:
+        return True
+    return False
 
 
 def regenerar_base_demo(conn: sqlite3.Connection | None) -> sqlite3.Connection:
