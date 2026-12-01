@@ -19,7 +19,22 @@ from core import config
 
 _GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 _MODELO_GROQ = os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile")
+_MODELO_GROQ_FALLBACK = "llama-3.1-8b-instant"
 _TIMEOUT_SEG = 20
+
+_SALUDOS_Y_CORTOS = {
+    "hola", "buenas", "buenos", "dias", "tardes", "noches", "hey", "ey", "alo",
+    "ok", "okay", "si", "listo", "dale", "claro", "bien", "gracias", "perfecto",
+    "vale", "genial", "super", "entendido", "de", "acuerdo", "ya", "voy",
+    "empecemos", "comencemos", "saludos", "holi", "que", "tal", "como", "estas",
+    "estoy", "aqui", "aca", "emm", "eh", "mmm", "aja", "sip", "nope", "no",
+}
+
+_PREFIJOS_PREGUNTA = (
+    "como se ", "como hago ", "como puedo ", "que es ", "donde se ", "quien sabe ",
+    "cual es ", "cuales son ", "por que ", "puedes explicar", "me puedes decir",
+    "me explicas", "sabes como ", "donde encuentro ", "que hago si ",
+)
 
 _STOPWORDS = {
     "a", "al", "algo", "algun", "alguna", "ante", "asi", "aun", "bajo", "bien",
@@ -40,12 +55,29 @@ _STOPWORDS = {
 # Configuración y cliente Groq
 # ---------------------------------------------------------------------------
 
+def _clave_desde_db() -> str | None:
+    """Lee la clave opcional de Groq guardada en la tabla `empresa` (si existe la base)."""
+    try:
+        import sqlite3
+
+        if not config.DB_PATH.exists():
+            return None
+        conn = sqlite3.connect(config.DB_PATH)
+        try:
+            fila = conn.execute("SELECT groq_api_key FROM empresa ORDER BY id LIMIT 1").fetchone()
+            if fila and isinstance(fila[0], str) and fila[0].strip():
+                return fila[0].strip()
+        finally:
+            conn.close()
+    except Exception:
+        pass
+    return None
+
+
 def _obtener_api_key() -> str | None:
     if os.environ.get("RELEVO_SIN_INTERNET", "").strip() == "1":
         return None
-    clave = os.environ.get("GROQ_API_KEY", "").strip()
-    if clave:
-        return clave
+    # 1. st.secrets (.streamlit/secrets.toml)
     try:
         import streamlit as st
 
@@ -54,7 +86,12 @@ def _obtener_api_key() -> str | None:
             return valor.strip()
     except Exception:
         pass
-    return None
+    # 2. Variable de entorno
+    clave = os.environ.get("GROQ_API_KEY", "").strip()
+    if clave:
+        return clave
+    # 3. Campo opcional en la tabla empresa (Panel → Configuración)
+    return _clave_desde_db()
 
 
 def estado() -> dict[str, Any]:
@@ -69,7 +106,7 @@ def estado() -> dict[str, Any]:
     return {
         "disponible": False,
         "modo": "sin_internet",
-        "detalle": "Sin GROQ_API_KEY: operando con guion y búsqueda local sin internet.",
+        "detalle": "Sin GROQ_API_KEY: operando en modo local sin internet.",
     }
 
 
@@ -77,29 +114,36 @@ def _llamar_groq(mensajes_llm: list[dict[str, str]], esperar_json: bool = False)
     clave = _obtener_api_key()
     if not clave:
         return None
-    payload: dict[str, Any] = {
-        "model": _MODELO_GROQ,
-        "messages": mensajes_llm,
-        "temperature": 0.3,
-        "max_tokens": 1200,
-    }
-    if esperar_json:
-        payload["response_format"] = {"type": "json_object"}
-    try:
-        resp = requests.post(
-            _GROQ_URL,
-            headers={
-                "Authorization": f"Bearer {clave}",
-                "Content-Type": "application/json",
-            },
-            json=payload,
-            timeout=_TIMEOUT_SEG,
-        )
-        resp.raise_for_status()
-        data = resp.json()
-        return data["choices"][0]["message"]["content"].strip()
-    except Exception:
-        return None
+    modelos = [_MODELO_GROQ]
+    if _MODELO_GROQ_FALLBACK and _MODELO_GROQ_FALLBACK != _MODELO_GROQ:
+        modelos.append(_MODELO_GROQ_FALLBACK)
+    for modelo in modelos:
+        payload: dict[str, Any] = {
+            "model": modelo,
+            "messages": mensajes_llm,
+            "temperature": 0.35,
+            "max_tokens": 1200,
+        }
+        if esperar_json:
+            payload["response_format"] = {"type": "json_object"}
+        try:
+            resp = requests.post(
+                _GROQ_URL,
+                headers={
+                    "Authorization": f"Bearer {clave}",
+                    "Content-Type": "application/json",
+                },
+                json=payload,
+                timeout=_TIMEOUT_SEG,
+            )
+            resp.raise_for_status()
+            data = resp.json()
+            contenido = data["choices"][0]["message"]["content"].strip()
+            if contenido:
+                return contenido
+        except Exception:
+            continue
+    return None
 
 
 def _extraer_json(texto: str | None) -> dict[str, Any] | None:
@@ -135,6 +179,47 @@ def _tokens_clave(texto: str) -> set[str]:
     norm = _normalizar(texto)
     palabras = re.findall(r"[a-z0-9]{3,}", norm)
     return {p for p in palabras if p not in _STOPWORDS}
+
+
+def es_saludo_o_vacio(texto: str) -> bool:
+    """True si el mensaje es solo un saludo corto, confirmación o relleno sin contenido técnico."""
+    limpio = (texto or "").strip()
+    if not limpio:
+        return True
+    if "?" in limpio or "¿" in limpio:
+        # Si es solo "¿cómo estás?" o "¿qué tal?", es saludo; otras preguntas no son saludo
+        palabras_q = re.findall(r"[a-z0-9]+", _normalizar(limpio))
+        return bool(palabras_q) and all(p in _SALUDOS_Y_CORTOS for p in palabras_q)
+    norm = _normalizar(limpio)
+    palabras = re.findall(r"[a-z0-9]+", norm)
+    if not palabras:
+        return True
+    if all(p in _SALUDOS_Y_CORTOS for p in palabras):
+        return True
+    if len(palabras) < 4:
+        tokens_utiles = _tokens_clave(limpio) - _SALUDOS_Y_CORTOS
+        if not tokens_utiles:
+            return True
+    return False
+
+
+def es_pregunta_usuario(texto: str) -> bool:
+    """True si el usuario está haciendo una pregunta en lugar de explicar un paso técnico."""
+    limpio = (texto or "").strip()
+    if not limpio:
+        return False
+    if es_saludo_o_vacio(limpio):
+        return False
+    if "?" in limpio or "¿" in limpio:
+        return True
+    norm = _normalizar(limpio)
+    return any(norm.startswith(pref) for pref in _PREFIJOS_PREGUNTA)
+
+
+def es_respuesta_tecnica(texto: str) -> bool:
+    """True si el mensaje contiene explicación útil (no es saludo corto ni pregunta del usuario)."""
+    limpio = (texto or "").strip()
+    return bool(limpio) and not es_saludo_o_vacio(limpio) and not es_pregunta_usuario(limpio)
 
 
 def _acortar_respuesta(texto: str, max_lineas: int = 7) -> str:
@@ -209,8 +294,83 @@ def _texto_actividad(act: Any) -> str:
 
 
 # ---------------------------------------------------------------------------
-# 1. Entrevista del Café: siguiente_pregunta
+# 1. Entrevista del Café: siguiente_pregunta y conversar_cafe
 # ---------------------------------------------------------------------------
+
+def _pregunta_guion_paso(
+    etiqueta_saber: str,
+    n_resp: int,
+    pendientes: list[str],
+    lagunas: list[str],
+) -> tuple[str, bool]:
+    """Devuelve (pregunta_concreta, terminar) según el número de respuestas técnicas válidas."""
+    if pendientes:
+        if n_resp == 0:
+            return (
+                f"Cuéntame sobre el paso «{pendientes[0]}» de **{etiqueta_saber}**: "
+                "¿cómo lo haces en la práctica y qué revisas antes de empezar?",
+                False,
+            )
+        if n_resp < len(pendientes):
+            return (
+                f"Muy claro. Sigamos con el siguiente paso del proceso: «{pendientes[n_resp]}». "
+                "Cuéntame cómo lo ejecutas y qué detalles clave debe cuidar alguien nuevo.",
+                False,
+            )
+        if n_resp == len(pendientes):
+            if lagunas:
+                return (
+                    f"Además, en el equipo quedó esta duda pendiente: «{lagunas[0]}». "
+                    "Cuéntame cómo la resuelves y cuáles son los errores más comunes que debemos evitar.",
+                    False,
+                )
+            return (
+                "Para cerrar, cuéntame cuáles son los errores más frecuentes en esta tarea "
+                "y qué comprobación final haces antes de darla por terminada.",
+                False,
+            )
+        return (
+            f"¡Excelente! Ya cubrimos las actividades clave de **{etiqueta_saber}**. "
+            "Si quieres agregar un último consejo práctico hazlo ahora, o pulsa el botón para armar tu guía.",
+            True,
+        )
+
+    if n_resp == 0:
+        return (
+            f"Cuéntame desde el comienzo sobre **{etiqueta_saber}**: "
+            "¿cuándo te toca hacer esta tarea y qué revisas o alistas antes de empezar?",
+            False,
+        )
+    if n_resp == 1:
+        return (
+            "Muy claro. Ahora cuéntame el paso a paso: "
+            "¿cuáles son los pasos principales en orden para hacer bien esta tarea de principio a fin?",
+            False,
+        )
+    if n_resp == 2:
+        return (
+            "Buenísimo. Cuéntame ahora sobre los detalles que solo da la experiencia: "
+            "¿cuáles son los errores más comunes de alguien nuevo y cómo los evitas tú?",
+            False,
+        )
+    if n_resp == 3:
+        if lagunas:
+            return (
+                f"Además, en el equipo quedó esta duda pendiente: «{lagunas[0]}». "
+                "Cuéntame cómo la resuelves en la práctica y qué verificas al final para dar la tarea por bien hecha.",
+                False,
+            )
+        return (
+            "Para cerrar el recorrido, cuéntame: ¿qué formatos, herramientas o comprobaciones finales "
+            "revisas antes de dar la tarea por terminada?",
+            False,
+        )
+    return (
+        f"¡Excelente! Ya reunimos todo lo clave sobre **{etiqueta_saber}**. "
+        "Si quieres añadir un último consejo práctico puedes escribirlo, o pulsa el botón para armar tu guía.",
+        True,
+    )
+
 
 def siguiente_pregunta(
     saber: dict[str, Any],
@@ -219,164 +379,128 @@ def siguiente_pregunta(
 ) -> dict[str, Any]:
     """Genera la siguiente pregunta cálida para entrevistar al mentor en el Café.
 
-    Si `saber` incluye `"actividades_pendientes"`, pregunta de forma natural por cada una.
+    Lee el historial completo y reacciona al último mensaje del usuario: saludos cortos
+    o preguntas del mentor no queman turnos ni cierran la entrevista.
     """
     nombre = saber.get("nombre") or "este saber"
     codigo = saber.get("codigo") or ""
+    etiqueta_saber = f"{codigo} ({nombre})" if codigo else nombre
     lagunas = [str(l).strip() for l in (lagunas or []) if str(l).strip()]
     pendientes = [
         _texto_actividad(a)
         for a in (saber.get("actividades_pendientes") or [])
         if _texto_actividad(a)
     ]
-    respuestas_persona = [m for m in (mensajes or []) if m.get("autor") == "persona"]
-    n_resp = len(respuestas_persona)
+
+    mensajes_lista = list(mensajes or [])
+    respuestas_persona = [m for m in mensajes_lista if m.get("autor") == "persona"]
+    respuestas_validas = [m for m in respuestas_persona if es_respuesta_tecnica(str(m.get("texto") or ""))]
+    n_resp = len(respuestas_validas)
+    ultimo_msg = str(respuestas_persona[-1].get("texto") or "").strip() if respuestas_persona else ""
+    ultimo_es_valido = (not respuestas_persona) or es_respuesta_tecnica(ultimo_msg)
 
     # Intento con Groq si está configurado
     if _obtener_api_key():
-        historial_txt = "\n".join(
-            f"- {'Mentor' if m.get('autor') == 'persona' else 'Entrevistador'}: {m.get('texto', '')}"
-            for m in (mensajes or [])
-        ) or "(Inicio de la conversación)"
         lagunas_txt = "\n".join(f"- {l}" for l in lagunas) if lagunas else "Ninguna"
         pendientes_txt = "\n".join(f"- {p}" for p in pendientes) if pendientes else "Ninguna"
         sistema = (
-            "Eres un entrevistador cálido y cercano de una empresa que ayuda a un mentor "
-            "a documentar lo que sabe hacer, sin importar el sector. Habla de tú, en español sencillo, "
-            "sin tecnicismos. Haz una sola pregunta corta y concreta por turno (tono cercano como 'Cuéntame…'). "
-            "Si hay actividades pendientes del proceso, asegúrate de preguntar de forma natural por ellas. "
-            "Cuando ya tengas contexto, paso a paso, errores comunes, actividades pendientes cubiertas y cierre "
-            "(al menos 4 respuestas del mentor), marca terminar=true e invita a generar el procedimiento. "
-            'Responde SOLO JSON válido: {"texto": "...", "terminar": false}.'
+            "Eres un entrevistador cálido y cercano de una empresa colombiana que ayuda a un mentor "
+            "a documentar lo que sabe hacer, en español colombiano neutro, de tú y sin tecnicismos. "
+            "Responde en máximo 4 a 6 líneas cortas.\n"
+            "REGLAS CRÍTICAS DE CONVERSACIÓN:\n"
+            "1. Lee y reacciona SIEMPRE primero a lo último que escribió el usuario.\n"
+            "2. Si el usuario solo saluda ('Hola', 'Buenas', 'Listo', 'Ok'), salúdalo con calidez y hazle "
+            "la primera pregunta concreta sobre cómo realiza la tarea, con terminar=false.\n"
+            "3. Si el usuario hace una pregunta en medio del café (ej. '¿cómo se saca un certificado?'), "
+            "respóndele brevemente o aclárale con amabilidad que justo quieres documentar cómo lo hace él "
+            "en la empresa, y retoma la pregunta sin saltar bruscamente de tema (terminar=false).\n"
+            "4. Si el usuario da una explicación útil, reconoce un detalle específico de lo que dijo "
+            "('Buen punto lo de revisar el peso neto antes…') y haz una sola pregunta natural de seguimiento.\n"
+            "5. Solo marca terminar=true cuando ya tengas suficiente detalle práctico real "
+            "(pasos, qué revisar, errores comunes) en al menos 3-4 respuestas útiles del mentor, "
+            "proponiendo cerrar y armar el procedimiento.\n"
+            f"Contexto del saber: {etiqueta_saber} | Área: {saber.get('area') or 'General'} | "
+            f"Descripción: {saber.get('descripcion') or 'Sin descripción'}.\n"
+            f"Actividades del proceso por cubrir:\n{pendientes_txt}\n"
+            f"Dudas pendientes del equipo:\n{lagunas_txt}\n"
+            'Devuelve SOLO JSON válido: {"texto": "...", "terminar": false}.'
         )
-        usuario = (
-            f"Saber: {codigo} — {nombre}\n"
-            f"Área: {saber.get('area') or 'General'}\n"
-            f"Descripción: {saber.get('descripcion') or 'Sin descripción'}\n"
-            f"Actividades del proceso pendientes por cubrir:\n{pendientes_txt}\n"
-            f"Lagunas del equipo por resolver:\n{lagunas_txt}\n"
-            f"Conversación hasta ahora ({n_resp} respuestas del mentor):\n{historial_txt}"
-        )
-        parsed = _extraer_json(
-            _llamar_groq(
-                [{"role": "system", "content": sistema}, {"role": "user", "content": usuario}],
-                esperar_json=True,
-            )
-        )
-        if parsed and isinstance(parsed.get("texto"), str) and parsed["texto"].strip():
-            return {
-                "texto": parsed["texto"].strip(),
-                "modo": "ia",
-                "terminar": bool(parsed.get("terminar", n_resp >= max(4, 2 + len(pendientes)))),
-            }
-
-    # Respaldo determinista sin internet
-    etiqueta_saber = f"{codigo} ({nombre})" if codigo else nombre
-
-    # Si hay actividades pendientes del proceso, dedica una pregunta por cada actividad
-    if pendientes:
-        if n_resp == 0:
-            return {
-                "texto": (
-                    f"¡Hola! Qué bueno tomarnos este café para guardar lo que sabes de **{etiqueta_saber}**. "
-                    f"Cuéntame sobre el paso «{pendientes[0]}»: ¿cómo lo haces en la práctica y qué revisas antes de empezar?"
-                ),
-                "modo": "sin_internet",
-                "terminar": False,
-            }
-        if n_resp < len(pendientes):
-            act_actual = pendientes[n_resp]
-            return {
-                "texto": (
-                    f"Muy claro. Sigamos con el siguiente paso del proceso: «{act_actual}». "
-                    "Cuéntame cómo lo ejecutas y qué detalles clave debe cuidar alguien nuevo."
-                ),
-                "modo": "sin_internet",
-                "terminar": False,
-            }
-        if n_resp == len(pendientes):
-            if lagunas:
-                return {
-                    "texto": (
-                        f"Además, en el equipo quedó esta duda pendiente: «{lagunas[0]}». "
-                        "Cuéntame cómo la resuelves y cuáles son los errores más comunes que debemos evitar."
-                    ),
-                    "modo": "sin_internet",
-                    "terminar": False,
+        mensajes_llm: list[dict[str, str]] = [{"role": "system", "content": sistema}]
+        if not mensajes_lista:
+            mensajes_llm.append(
+                {
+                    "role": "user",
+                    "content": f"Inicia el café con el mentor para documentar {etiqueta_saber}.",
                 }
+            )
+        else:
+            for m in mensajes_lista[-12:]:
+                rol = "user" if m.get("autor") == "persona" else "assistant"
+                contenido = str(m.get("texto") or "").strip()
+                if contenido:
+                    mensajes_llm.append({"role": rol, "content": contenido})
+
+        parsed = _extraer_json(_llamar_groq(mensajes_llm, esperar_json=True))
+        if parsed and isinstance(parsed.get("texto"), str) and parsed["texto"].strip():
+            terminar = bool(parsed.get("terminar", False)) and ultimo_es_valido and n_resp >= 2
+            return {
+                "texto": _acortar_respuesta(parsed["texto"].strip(), max_lineas=6),
+                "modo": "ia",
+                "terminar": terminar,
+                "turno_valido": ultimo_es_valido,
+            }
+
+    # Respaldo determinista sin internet con validación de intención
+    if respuestas_persona:
+        if es_saludo_o_vacio(ultimo_msg):
+            pregunta_actual, _ = _pregunta_guion_paso(etiqueta_saber, n_resp, pendientes, lagunas)
+            return {
+                "texto": f"¡Hola! Qué gusto conversar contigo. ☕ {pregunta_actual}",
+                "modo": "sin_internet",
+                "terminar": False,
+                "turno_valido": False,
+            }
+        if es_pregunta_usuario(ultimo_msg):
+            pregunta_actual, _ = _pregunta_guion_paso(etiqueta_saber, n_resp, pendientes, lagunas)
             return {
                 "texto": (
-                    "Para cerrar, cuéntame cuáles son los errores más frecuentes en esta tarea "
-                    "y qué comprobación final haces antes de darla por terminada."
+                    f"Buena pregunta. Justamente en este café queremos dejar documentado cómo lo haces tú "
+                    f"aquí en la empresa para **{etiqueta_saber}**. {pregunta_actual}"
                 ),
                 "modo": "sin_internet",
                 "terminar": False,
+                "turno_valido": False,
             }
+
+    if n_resp == 0:
+        pregunta_inicial, _ = _pregunta_guion_paso(etiqueta_saber, 0, pendientes, lagunas)
         return {
-            "texto": (
-                f"¡Excelente! Ya cubrimos las actividades clave de **{etiqueta_saber}**. "
-                "Si quieres agregar un último consejo práctico hazlo ahora, o pulsa "
-                "«Terminar café y generar procedimiento» para armar tu guía."
-            ),
+            "texto": f"¡Hola! Qué bueno tomarnos este café para guardar lo que sabes de **{etiqueta_saber}**. {pregunta_inicial}",
             "modo": "sin_internet",
-            "terminar": True,
+            "terminar": False,
+            "turno_valido": True,
         }
 
-    # Guion estándar sin actividades pendientes específicas
-    if n_resp == 0:
-        return {
-            "texto": (
-                f"¡Hola! Qué bueno tomarnos este café para guardar lo que sabes de **{etiqueta_saber}**. "
-                "Cuéntame desde el comienzo: ¿cuándo te toca hacer esta tarea y qué revisas o alistas antes de empezar?"
-            ),
-            "modo": "sin_internet",
-            "terminar": False,
-        }
-    if n_resp == 1:
-        return {
-            "texto": (
-                "Muy claro. Ahora cuéntame el paso a paso: "
-                "¿cuáles son los pasos principales en orden para hacer bien esta tarea de principio a fin?"
-            ),
-            "modo": "sin_internet",
-            "terminar": False,
-        }
-    if n_resp == 2:
-        return {
-            "texto": (
-                "Buenísimo. Cuéntame ahora sobre los detalles que solo da la experiencia: "
-                "¿cuáles son los errores más comunes de alguien nuevo y cómo los evitas tú?"
-            ),
-            "modo": "sin_internet",
-            "terminar": False,
-        }
-    if n_resp == 3:
-        if lagunas:
-            return {
-                "texto": (
-                    f"Además, en el equipo quedó esta duda pendiente: «{lagunas[0]}». "
-                    "Cuéntame cómo la resuelves en la práctica y qué verificas al final para dar la tarea por bien hecha."
-                ),
-                "modo": "sin_internet",
-                "terminar": False,
-            }
-        return {
-            "texto": (
-                "Para cerrar el recorrido, cuéntame: ¿qué formatos, herramientas o comprobaciones finales "
-                "revisas antes de dar la tarea por terminada?"
-            ),
-            "modo": "sin_internet",
-            "terminar": False,
-        }
+    texto_paso, terminar = _pregunta_guion_paso(etiqueta_saber, n_resp, pendientes, lagunas)
     return {
-        "texto": (
-            f"¡Excelente! Ya reunimos todo lo clave sobre **{etiqueta_saber}**. "
-            "Si quieres añadir un último consejo práctico puedes escribirlo, o pulsa "
-            "«Terminar café y generar procedimiento» para armar tu guía."
-        ),
+        "texto": texto_paso,
         "modo": "sin_internet",
-        "terminar": True,
+        "terminar": terminar,
+        "turno_valido": True,
     }
+
+
+def conversar_cafe(
+    historial: list[dict[str, Any]],
+    saber: dict[str, Any],
+    pasos_proceso: list[Any] | None = None,
+    dudas_pendientes: list[str] | None = None,
+) -> dict[str, Any]:
+    """Alias expresivo de `siguiente_pregunta` que recibe historial completo, saber, pasos y dudas."""
+    saber_ctx = dict(saber or {})
+    if pasos_proceso and not saber_ctx.get("actividades_pendientes"):
+        saber_ctx["actividades_pendientes"] = list(pasos_proceso)
+    return siguiente_pregunta(saber_ctx, historial, lagunas=dudas_pendientes)
 
 
 # ---------------------------------------------------------------------------
@@ -392,11 +516,12 @@ def generar_procedimiento(
     nombre = saber.get("nombre") or "Procedimiento"
     codigo = saber.get("codigo") or ""
     encabezado = f"{codigo} — {nombre}" if codigo else nombre
-    respuestas = [
+    respuestas_todas = [
         str(m.get("texto", "")).strip()
         for m in (mensajes or [])
         if m.get("autor") == "persona" and str(m.get("texto", "")).strip()
     ]
+    respuestas = [r for r in respuestas_todas if es_respuesta_tecnica(r)] or respuestas_todas
 
     if _obtener_api_key() and respuestas:
         conversacion = "\n".join(
@@ -480,13 +605,75 @@ def generar_procedimiento(
 # 3. Asistente de consultas: responder_consulta
 # ---------------------------------------------------------------------------
 
+def _etiqueta_autor(proc: dict[str, Any]) -> str:
+    autor = str(proc.get("autor") or "el mentor").strip()
+    cargo = str(proc.get("autor_cargo") or "").strip()
+    return f"{autor}, {cargo}" if cargo else autor
+
+
 def responder_consulta(
     pregunta: str,
     procedimientos: list[dict[str, Any]],
+    historial_chat: list[dict[str, Any]] | None = None,
+    experto_enfocado: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Responde una pregunta citando únicamente procedimientos validados; detecta lagunas."""
+    """Responde una pregunta citando únicamente procedimientos validados; detecta saludos y lagunas."""
     pregunta_limpia = (pregunta or "").strip()
-    if not pregunta_limpia or not procedimientos:
+    if not pregunta_limpia:
+        return {
+            "respuesta": "Escríbeme tu pregunta sobre cualquier tarea de la empresa y con gusto te ayudo.",
+            "fuentes": [],
+            "es_laguna": False,
+            "es_saludo": True,
+            "modo": "sin_internet",
+        }
+
+    # Saludo amable en modo libre (sin registrar laguna)
+    if es_saludo_o_vacio(pregunta_limpia):
+        if _obtener_api_key():
+            ctx_exp = ""
+            if experto_enfocado:
+                ctx_exp = (
+                    f" El usuario tiene enfocado lo que sabe {experto_enfocado.get('nombre', '')} "
+                    f"({experto_enfocado.get('cargo') or 'compañero'})."
+                )
+            sistema = (
+                "Eres el asistente de conocimiento de Relevo para una pyme colombiana. "
+                "El usuario acaba de saludar. Responde el saludo con calidez en español colombiano neutro "
+                "(máximo 3 líneas) y recuérdale en qué le puedes ayudar." + ctx_exp
+            )
+            salida = _llamar_groq(
+                [{"role": "system", "content": sistema}, {"role": "user", "content": pregunta_limpia}],
+                esperar_json=False,
+            )
+            if salida:
+                return {
+                    "respuesta": _acortar_respuesta(salida, max_lineas=4),
+                    "fuentes": [],
+                    "es_laguna": False,
+                    "es_saludo": True,
+                    "modo": "ia",
+                }
+        if experto_enfocado:
+            cargo_txt = f" ({experto_enfocado['cargo']})" if experto_enfocado.get("cargo") else ""
+            texto_saludo = (
+                f"¡Hola! 👋 Estás consultando lo que sabe **{experto_enfocado['nombre']}**{cargo_txt}. "
+                "Pregúntame cualquier duda sobre sus temas o elige uno de los botones sugeridos."
+            )
+        else:
+            texto_saludo = (
+                "¡Hola! 👋 Qué bueno saludarte. Pregúntame cómo se hace cualquier tarea de la empresa "
+                "y te respondo con lo que ya han documentado tus compañeros."
+            )
+        return {
+            "respuesta": texto_saludo,
+            "fuentes": [],
+            "es_laguna": False,
+            "es_saludo": True,
+            "modo": "sin_internet",
+        }
+
+    if not procedimientos:
         return {
             "respuesta": (
                 "Todavía no hay procedimientos validados que respondan esta pregunta. "
@@ -497,16 +684,18 @@ def responder_consulta(
             "modo": "sin_internet",
         }
 
+    exp_id = experto_enfocado.get("id") if isinstance(experto_enfocado, dict) else None
     tokens_preg = _tokens_clave(pregunta_limpia)
-    puntuados: list[tuple[int, dict[str, Any]]] = []
+    puntuados: list[tuple[tuple[int, int], dict[str, Any]]] = []
     for proc in procedimientos:
         texto_proc = f"{proc.get('saber', '')} {proc.get('autor', '')} {proc.get('contenido_md', '')}"
         tokens_proc = _tokens_clave(texto_proc)
         coincidencias = len(tokens_preg & tokens_proc)
         # Bonifica coincidencia directa en el nombre del saber
         coincidencias += 2 * len(tokens_preg & _tokens_clave(proc.get("saber", "")))
+        es_del_experto = 1 if (exp_id is not None and proc.get("autor_id") == exp_id) else 0
         if coincidencias > 0:
-            puntuados.append((coincidencias, proc))
+            puntuados.append(((es_del_experto, coincidencias), proc))
 
     puntuados.sort(key=lambda par: par[0], reverse=True)
     relevantes = [p for _, p in puntuados[:3]]
@@ -525,22 +714,37 @@ def responder_consulta(
     # Intento con Groq si está configurado
     if _obtener_api_key():
         contexto = "\n\n".join(
-            f"[ID={p['id']} | Saber={p.get('saber', '')} | Autor={p.get('autor', '')}]\n{p.get('contenido_md', '')}"
+            f"[ID={p['id']} | Saber={p.get('saber', '')} | Autor={_etiqueta_autor(p)}]\n{p.get('contenido_md', '')}"
             for p in relevantes
         )
-        sistema = (
-            "Eres el asistente de conocimiento de una empresa. Responde en máximo 6 líneas cortas, "
-            "en tono cálido y español sencillo, sin términos técnicos, usando SOLO los procedimientos entregados. "
-            "Cita siempre el nombre del autor (mentor) y el saber. Si los procedimientos NO responden la pregunta, "
-            'marca es_laguna=true. Devuelve SOLO JSON válido: {"respuesta": "...", "es_laguna": false, "ids_usados": [1]}.'
-        )
-        usuario = f"Pregunta del aprendiz: {pregunta_limpia}\n\nProcedimientos validados:\n{contexto}"
-        parsed = _extraer_json(
-            _llamar_groq(
-                [{"role": "system", "content": sistema}, {"role": "user", "content": usuario}],
-                esperar_json=True,
+        enfoque_txt = ""
+        if experto_enfocado:
+            enfoque_txt = (
+                f" El usuario está consultando especialmente lo que sabe {experto_enfocado.get('nombre', '')} "
+                f"({experto_enfocado.get('cargo') or ''}). Prioriza sus procedimientos si responden la duda."
             )
+        sistema = (
+            "Eres el asistente de conocimiento de una pyme colombiana. Responde de forma natural, cálida, "
+            "conversacional y precisa en máximo 6 líneas cortas, en español colombiano neutro y sin tecnicismos, "
+            "usando EXCLUSIVAMENTE la información de los procedimientos entregados. "
+            "No inventes datos que no estén en los procedimientos. "
+            "Cita siempre la autoría al final (ej. 'Esto lo explicó Nombre, Cargo'). "
+            "Si los procedimientos NO responden la pregunta, marca es_laguna=true." + enfoque_txt + " "
+            'Devuelve SOLO JSON válido: {"respuesta": "...", "es_laguna": false, "ids_usados": [1]}.'
         )
+        mensajes_llm: list[dict[str, str]] = [{"role": "system", "content": sistema}]
+        for h in (historial_chat or [])[-6:]:
+            rol = "user" if h.get("autor") == "persona" else "assistant"
+            txt_h = str(h.get("texto") or "").strip()
+            if txt_h:
+                mensajes_llm.append({"role": rol, "content": txt_h[:400]})
+        mensajes_llm.append(
+            {
+                "role": "user",
+                "content": f"Pregunta actual: {pregunta_limpia}\n\nProcedimientos validados:\n{contexto}",
+            }
+        )
+        parsed = _extraer_json(_llamar_groq(mensajes_llm, esperar_json=True))
         if parsed and isinstance(parsed.get("respuesta"), str) and parsed["respuesta"].strip():
             es_laguna = bool(parsed.get("es_laguna", False))
             ids_usados = set(parsed.get("ids_usados") or [])
@@ -549,6 +753,7 @@ def responder_consulta(
                     "procedimiento_id": p["id"],
                     "saber": p.get("saber", ""),
                     "autor": p.get("autor", ""),
+                    "autor_cargo": p.get("autor_cargo", ""),
                 }
                 for p in relevantes
                 if not es_laguna and (not ids_usados or p["id"] in ids_usados)
@@ -576,12 +781,13 @@ def responder_consulta(
             "procedimiento_id": p["id"],
             "saber": p.get("saber", ""),
             "autor": p.get("autor", ""),
+            "autor_cargo": p.get("autor_cargo", ""),
         }
         for p in relevantes[:2]
     ]
     respuesta = (
         f"Según el procedimiento de **{principal.get('saber', 'este saber')}** "
-        f"documentado por **{principal.get('autor', 'el mentor')}**:\n\n"
+        f"documentado por **{_etiqueta_autor(principal)}**:\n\n"
         f"{cuerpo}"
     )
     return {

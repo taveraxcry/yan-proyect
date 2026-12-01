@@ -28,11 +28,11 @@ EMPRESA = {
 # nombre, cargo, área, rol
 PERSONAS = [
     ("Laura", "Gerente", "Gerencia", "responsable"),
-    ("Andrés", "Comercio exterior", "Comercio exterior", "colaborador"),
+    ("Andrés", "Jefe de exportaciones", "Comercio exterior", "colaborador"),
     ("Marcela", "Catadora", "Calidad", "colaborador"),
     ("Jorge", "Jefe de producción", "Producción", "responsable"),
     ("Camilo", "Operario de tostión", "Producción", "colaborador"),
-    ("Diana", "Bodega", "Bodega", "colaborador"),
+    ("Diana", "Coordinadora de bodega", "Bodega", "colaborador"),
     ("Paola", "Contadora", "Contabilidad", "colaborador"),
     ("Felipe", "Asistente administrativo", "Administración", "colaborador"),
     ("Luis", "Operario de trilla", "Producción", "colaborador"),

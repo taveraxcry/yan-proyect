@@ -141,10 +141,10 @@ def ia() -> Any:
     return modulo
 
 
-def _llamar_ia(nombre: str, *args: Any) -> dict[str, Any]:
+def _llamar_ia(nombre: str, *args: Any, **kwargs: Any) -> dict[str, Any]:
     """Llama a la IA y, si algo falla (sin internet, error de Groq), usa el respaldo local."""
     try:
-        resultado = getattr(ia(), nombre)(*args)
+        resultado = getattr(ia(), nombre)(*args, **kwargs)
         if isinstance(resultado, dict):
             return resultado
     except Exception:  # noqa: BLE001 — la app nunca se cae por la IA
@@ -287,7 +287,12 @@ def _preguntar(conn: sqlite3.Connection, actor: int, entrevista: dict) -> dict[s
     texto = (resp.get("texto") or "").strip() or "Cuéntame algo más de cómo lo haces."
     id_ = _insertar(conn, "mensaje", {"entrevista_id": entrevista["id"], "autor": "ia", "texto": texto})
     _log(conn, actor, "crear", "mensaje", id_, None, {"entrevista_id": entrevista["id"], "autor": "ia"})
-    return {"pregunta": texto, "terminar": bool(resp.get("terminar")), "modo": resp.get("modo")}
+    return {
+        "pregunta": texto,
+        "terminar": bool(resp.get("terminar")),
+        "modo": resp.get("modo"),
+        "turno_valido": bool(resp.get("turno_valido", True)),
+    }
 
 
 def iniciar_entrevista(conn: sqlite3.Connection, actor: int, relevo_id: int) -> dict[str, Any]:
@@ -368,6 +373,25 @@ def _procedimiento_vigente(conn: sqlite3.Connection, procedimiento_id: int) -> d
     ultimo = repositorio.ultimo_procedimiento(conn, proc["relevo_id"]) if proc["relevo_id"] else proc
     _exigir(ultimo["id"] == proc["id"], "Esta no es la última versión del procedimiento.")
     return proc
+
+
+def crear_procedimiento_libre(conn: sqlite3.Connection, actor: int, saber_id: int, contenido_md: str,
+                              modo_ia: str = "sin_internet") -> int:
+    """Crea un borrador de procedimiento a partir de un aporte voluntario (sin relevo asociado)."""
+    saber = repositorio.obtener_saber(conn, saber_id)
+    _exigir(saber is not None, "El saber no existe.")
+    contenido = (contenido_md or "").strip()
+    _exigir(len(contenido) >= 20, "El procedimiento quedó muy corto (mínimo 20 letras).")
+    existentes = repositorio.listar_procedimientos(conn, saber_id=saber_id)
+    version = (max((p["version"] for p in existentes), default=0)) + 1
+    datos = {"saber_id": saber_id, "relevo_id": None, "autor_id": actor, "version": version,
+             "contenido_md": contenido, "estado": "borrador"}
+    with conn:
+        proc_id = _insertar(conn, "procedimiento", datos)
+        _log(conn, actor, "crear", "procedimiento", proc_id, None,
+             {"saber_id": saber_id, "relevo_id": None, "version": version, "estado": "borrador",
+              "modo_ia": modo_ia}, "Aporte voluntario desde el chat")
+    return proc_id
 
 
 def editar_procedimiento(conn: sqlite3.Connection, actor: int, procedimiento_id: int, contenido_md: str) -> int:

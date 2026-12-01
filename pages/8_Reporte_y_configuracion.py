@@ -16,6 +16,7 @@ from core import (  # noqa: E402
     calculos,
     certificado,
     config,
+    ia,
     reporte_pdf,
     repositorio,
     respaldo,
@@ -183,6 +184,21 @@ with tab_empresa:
                 f"día de parada {calculos.formato_pesos(costo_dia_parada)}"
                 + (f" · bono {calculos.formato_porcentaje(porcentaje_bono_pct)}" if tiene_bono else "")
             )
+
+            st.divider()
+            estado_ia_actual = ia.estado()
+            if estado_ia_actual.get("disponible"):
+                st.caption("🟢 **IA en línea conectada** (Groq activo).")
+            else:
+                st.caption("⚪ **IA en línea pendiente de clave** (opcional: pega tu clave gratuita de Groq para activar respuestas con IA en línea).")
+            groq_key_input = st.text_input(
+                "Clave de IA en línea (Groq API Key, opcional)",
+                value=empresa.get("groq_api_key") or "",
+                type="password",
+                placeholder="gsk_...",
+                help="Obtén una clave gratuita en console.groq.com/keys. También puedes ponerla en .streamlit/secrets.toml o como variable GROQ_API_KEY.",
+            )
+
             if st.form_submit_button("Guardar cambios", type="primary"):
                 if not nombre.strip():
                     st.error("El nombre de la empresa es obligatorio.")
@@ -194,6 +210,7 @@ with tab_empresa:
                             "num_empleados": int(num_empleados),
                             "valor_hora": float(valor_hora),
                             "costo_dia_parada": float(costo_dia_parada),
+                            "groq_api_key": groq_key_input.strip(),
                         }
                         if tiene_bono:
                             datos_emp["porcentaje_bono"] = float(porcentaje_bono_pct) / 100.0

@@ -93,6 +93,7 @@ COLUMNAS_RELEVO = [
     ("persona", "fecha_pacto", "TEXT"),
     ("empresa", "porcentaje_bono", "REAL NOT NULL DEFAULT 0.05"),
     ("empresa", "descripcion", "TEXT"),
+    ("empresa", "groq_api_key", "TEXT"),
 ]
 
 TABLAS_RELEVO = """

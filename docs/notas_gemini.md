@@ -222,3 +222,21 @@ El código de `app.py`, `pages/1_Aportar.py`, `pages/2_Inventario.py` y `pages/3
   - `tests/test_interfaz_claude.py`: adaptadas las aserciones de pantalla inicial (`🤝 Relevo` en lugar de `📊 Balance` / `🤝 Mis relevos`), menú mínimo, y añadida la prueba `test_panel_abre_todas_las_pestanas_sin_errores` que recorre las 6 pestañas del Panel (`Balance`, `Relevos`, `Procesos`, `Inventario`, `Reporte y configuración`, `Configurar empresa`).
   - `tests/test_rendimiento_claude.py`: adaptada la navegación al Panel (`pages/0_Panel.py`) y al diseño compacto de 3 métricas principales en `ui/balance.py`.
 - **Suite completa:** 100 % en verde sin tocar `data/`.
+
+---
+
+## 15. IA conversacional real, directorio de expertos y cero hoja en blanco — LISTO ✅
+
+- **Conexión real a Groq (`core/ia.py`, `core/db.py`, `core/repositorio.py`, `pages/8_Reporte_y_configuracion.py`, `.streamlit/secrets.toml.example`, `.gitignore`):**
+  - Orden de lectura de `GROQ_API_KEY`: `st.secrets` → variable de entorno `GROQ_API_KEY` → columna opcional `empresa.groq_api_key` (migración idempotente en `core/db.py`, enmascarada en la bitácora y editable en el Panel → *Reporte y configuración → Empresa*).
+  - Modelo principal `llama-3.3-70b-versatile` con respaldo automático a `llama-3.1-8b-instant`.
+  - Cero mensajes técnicos ("sin internet" / "guion local") en el chat de colaboradores; indicador discreto solo en el Panel del responsable.
+- **Conversación natural en Café y Aporte libre (`core/ia.py`, `core/conversacion.py`, `core/relevo.py`):**
+  - `siguiente_pregunta` / `conversar_cafe` envía historial multi-turno a Groq y valida intención en modo local (`es_saludo_o_vacio`, `es_pregunta_usuario`, `es_respuesta_tecnica`): saludos cortos ("HOLA") y preguntas del mentor no queman turnos ni cierran la entrevista.
+  - `responder_consulta` acepta `historial_chat` y `experto_enfocado`, responde saludos sin registrar laguna, prioriza procedimientos del experto enfocado y cita autoría con cargo.
+  - Cuando no existe procedimiento, busca al experto con mayor dominio (`nivel >= 2`) y registra laguna + relevo automáticamente.
+- **Interfaz rediseñada (`app.py`, `pages/0_Chat.py`, `plantillas/cafe_exportadora.json`, `seed/piloto_cafe.py`):**
+  - Barra lateral en orden: perfil del usuario (nombre, cargo · área, indicador de autoría), botón `💡 Compartir algo que sé` (flujo `aporte_libre` que genera procedimiento a nombre del empleado y lo pasa a aprobación), directorio `¿A quién quieres consultar?` (`💬 Chat general` + compañeros con cargo y tema principal; enfoca el chat sin cambiar de sesión), y acciones de sistema (`📊 Panel` solo para responsables, `🚪 Salir`).
+  - Modo libre sin hoja en blanco: 3 botones compactos de preguntas sugeridas sobre saberes reales de la empresa.
+  - Botones de respuesta rápida compactos alineados a la izquierda (`width="content"` en `st.container(horizontal=True)`).
+- **Pruebas:** actualizadas y ampliadas (`tests/test_ia.py`, `tests/test_conversacion.py`, `tests/test_interfaz_claude.py`) con cobertura para saludos/preguntas en café, directorio de expertos sin cambio de sesión, sugerencias en modo libre y aporte proactivo con autoría.

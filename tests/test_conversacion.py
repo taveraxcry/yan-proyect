@@ -199,7 +199,7 @@ def test_pregunta_libre_cita_al_autor_y_utilidad(conn):
 def test_laguna_le_pregunta_al_experto_y_crea_el_relevo(conn):
     diana = _id(conn, "Diana")
     m = conversacion.responder(conn, diana, texto="¿Cómo califico una taza con el protocolo SCA?")
-    assert "Todavía no lo tengo, pero **Marcela** sí lo sabe" in _texto(m)
+    assert "Todavía no tengo eso documentado, pero **Marcela (Catadora)**" in _texto(m)
     nuevo = repositorio.listar_relevos(conn, persona_id=diana, estado="cafe")
     assert nuevo and nuevo[0]["mentor_nombre"] == "Marcela" and nuevo[0]["saber_codigo"] == "SAB-002"
     assert "¿Me regalas 5 minutos" in _texto(conversacion.abrir(conn, _id(conn, "Marcela")))
@@ -236,5 +236,72 @@ def test_prioridad_aprobacion_antes_que_cafe_y_luego_ofrece_el_siguiente(conn):
 
 def test_saludo_libre_sin_pendientes(conn):
     m = conversacion.abrir(conn, _id(conn, "Diana"))
-    assert "Pregúntame cómo se hace" in _texto(m) and not m[-1]["botones"]
+    assert "Pregúntame cómo se hace" in _texto(m)
+    assert len(m[-1]["botones"]) == 3
+    assert all(b["accion"].startswith("sugerencia:") for b in m[-1]["botones"])
     assert conversacion.abrir(conn, _id(conn, "Diana")) == []    # no repite el saludo
+
+
+# --- Conversación natural, directorio de expertos y aporte proactivo -------------------------------------
+
+def test_saludo_y_pregunta_en_cafe_no_queman_turno_ni_cierran(conn):
+    andres = _id(conn, "Andrés")
+    m = conversacion.abrir(conn, andres)
+    m = _pulsar(conn, andres, "cafe_si", m)
+
+    # Saludo corto ("HOLA") no quema turno ni ofrece cerrar
+    m_hola = conversacion.responder(conn, andres, texto="HOLA")
+    assert _botones(m_hola) == []
+    assert "hola" in _texto(m_hola).lower()
+
+    # Pregunta del mentor tampoco quema turno ni cierra
+    m_preg = conversacion.responder(conn, andres, texto="¿Cómo se saca un certificado de origen?")
+    assert _botones(m_preg) == []
+    assert "documentado" in _texto(m_preg).lower()
+
+    # Ahora una respuesta técnica real sí habilita el botón de terminar
+    m_ok = conversacion.responder(
+        conn, andres, texto="Primero reviso la factura comercial definitiva y el peso neto en bodega."
+    )
+    assert _botones(m_ok) == ["cafe_terminar"]
+
+
+def test_directorio_enfoca_experto_sin_cambiar_usuario_y_sugiere_temas(conn):
+    diana = _id(conn, "Diana")
+    andres = _id(conn, "Andrés")
+    m = conversacion.enfocar_experto(conn, diana, andres)
+    assert conversacion.experto_enfocado(conn, diana) == andres
+    assert "Estás consultando lo que sabe **Andrés**" in _texto(m)
+    assert "Jefe de exportaciones" in _texto(m)
+    assert 1 <= len(m[-1]["botones"]) <= 4
+    assert all(b["accion"].startswith("consultar_saber:") for b in m[-1]["botones"])
+
+    # Volver al chat general limpia el filtro
+    m_gen = conversacion.limpiar_experto(conn, diana)
+    assert conversacion.experto_enfocado(conn, diana) is None
+    assert "chat general" in _texto(m_gen).lower()
+
+
+def test_compartir_algo_que_se_guarda_procedimiento_con_autoria(conn):
+    diana = _id(conn, "Diana")
+    laura = _id(conn, "Laura")
+    m = conversacion.iniciar_aporte_libre(conn, diana)
+    assert "compartir lo que sabes" in _texto(m).lower()
+
+    m = conversacion.responder(
+        conn, diana,
+        texto="Para controlar el inventario de bodega cuento los sacos por lote y verifico la humedad cada mañana.",
+    )
+    assert _botones(m) == ["aporte_terminar"]
+    m = _pulsar(conn, diana, "aporte_terminar", m)
+    assert "Esto es lo que entendí" in _texto(m)
+    assert _botones(m) == ["aporte_bien", "aporte_corregir"]
+
+    m = _pulsar(conn, diana, "aporte_bien", m)
+    assert "a tu nombre" in _texto(m).lower()
+
+    # Entra a la cola de aprobación de Laura con autoría de Diana
+    pendientes = relevo.procedimientos_por_validar(conn)
+    assert any(p["autor_id"] == diana and p["estado"] == "aprobado_autor" for p in pendientes)
+    m_laura = conversacion.abrir(conn, laura)
+    assert "Diana documentó" in _texto(m_laura)

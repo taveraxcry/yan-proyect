@@ -25,6 +25,39 @@ def _b(accion: str, texto: str) -> Boton:
     return {"accion": accion, "texto": texto}
 
 
+def _nombre_corto(texto: str, maximo: int = 34) -> str:
+    """Acorta el nombre de un saber para mostrarlo limpio en un botón."""
+    limpio = (texto or "").split("(")[0].strip() or (texto or "").strip()
+    if len(limpio) <= maximo:
+        return limpio
+    return limpio[: maximo - 1].rstrip() + "…"
+
+
+def _botones_sugerencias_libre(c: _Charla, limite: int = 3) -> list[Boton]:
+    """Hasta 3 preguntas sugeridas a partir de los saberes reales de la empresa (evita hoja en blanco)."""
+    validados = {p["saber_id"] for p in repositorio.procedimientos_validados(c.conn)}
+    saberes = repositorio.listar_saberes(c.conn)
+    ordenados = sorted(
+        saberes,
+        key=lambda s: (1 if s["id"] in validados else 0, s.get("criticidad", 0), s.get("codigo", "")),
+        reverse=True,
+    )
+    return [
+        _b(f"sugerencia:{s['id']}", f"¿Cómo {_nombre_corto(s['nombre'], 30).lower()}?")
+        for s in ordenados[:limite]
+    ]
+
+
+def _etiqueta_persona(persona: dict[str, Any] | None) -> str:
+    if not persona:
+        return ""
+    cargo = (persona.get("cargo") or "").strip()
+    area = (persona.get("area") or "").strip()
+    if cargo and area and cargo.lower() != area.lower():
+        return f"{cargo} · {area}"
+    return cargo or area
+
+
 # ---------------------------------------------------------------------------
 # Estado y mensajes
 # ---------------------------------------------------------------------------
@@ -179,12 +212,68 @@ def al_entrar(conn: sqlite3.Connection, persona_id: int) -> None:
     estado = repositorio.obtener_conversacion(conn, persona_id)
     datos = estado["datos"]
     datos["pospuestos"] = []
+    datos.pop("experto_enfocado_id", None)
     repositorio.guardar_conversacion(conn, persona_id, estado["modo"], datos)
+
+
+def experto_enfocado(conn: sqlite3.Connection, persona_id: int) -> int | None:
+    """Id del compañero enfocado actualmente en el directorio, o None (chat general)."""
+    return repositorio.obtener_conversacion(conn, persona_id)["datos"].get("experto_enfocado_id")
+
+
+def enfocar_experto(conn: sqlite3.Connection, persona_id: int, experto_id: int) -> list[dict[str, Any]]:
+    """Enfoca el chat en lo que sabe un compañero SIN cambiar la sesión ni el usuario logueado."""
+    c = _Charla(conn, persona_id)
+    exp = repositorio.obtener_persona(conn, experto_id)
+    if exp is None or exp["id"] == persona_id:
+        return []
+    c.datos["experto_enfocado_id"] = exp["id"]
+    c.tema("libre")
+    saberes = repositorio.saberes_dominados_persona(conn, exp["id"], nivel_minimo=config.NIVEL_MINIMO_DOMINIO)[:4]
+    detalle = _etiqueta_persona(exp)
+    etiqueta = f" ({detalle})" if detalle else ""
+    if saberes:
+        texto = (
+            f"Estás consultando lo que sabe **{exp['nombre']}**{etiqueta}. "
+            "Pregúntale lo que necesites o elige uno de los temas que maneja:"
+        )
+        botones = [_b(f"consultar_saber:{s['id']}", _nombre_corto(s["nombre"], 34)) for s in saberes]
+    else:
+        texto = (
+            f"Estás consultando lo que sabe **{exp['nombre']}**{etiqueta}. "
+            "Pregúntale lo que necesites sobre su trabajo."
+        )
+        botones = []
+    c.decir(texto, botones)
+    return c.guardar()
+
+
+def limpiar_experto(conn: sqlite3.Connection, persona_id: int) -> list[dict[str, Any]]:
+    """Vuelve al chat general (limpia el filtro de experto)."""
+    c = _Charla(conn, persona_id)
+    c.datos.pop("experto_enfocado_id", None)
+    c.tema("libre")
+    c.decir("Volviste al **chat general**. Pregúntame lo que necesites o elige una sugerencia:",
+            _botones_sugerencias_libre(c))
+    return c.guardar()
+
+
+def iniciar_aporte_libre(conn: sqlite3.Connection, persona_id: int) -> list[dict[str, Any]]:
+    """Abre el flujo de captura proactiva («💡 Compartir algo que sé») en modo `aporte_libre`."""
+    c = _Charla(conn, persona_id)
+    c.datos.pop("experto_enfocado_id", None)
+    c.tema("aporte_libre", saber_id=None, mensajes=[])
+    c.decir(
+        "¡Qué bueno que quieras compartir lo que sabes! 💡 "
+        "Cuéntame qué tarea, truco o proceso quieres dejar guardado a tu nombre "
+        "(puedes escribirme o mandarme un audio)."
+    )
+    return c.guardar()
 
 
 def abrir(conn: sqlite3.Connection, persona_id: int) -> list[dict[str, Any]]:
     """Al abrir el chat: celebraciones nuevas y, si no hay un tema en curso, el tema de mayor prioridad
-    (o un saludo). Devuelve los mensajes nuevos del bot."""
+    (o un saludo con sugerencias). Devuelve los mensajes nuevos del bot."""
     c = _Charla(conn, persona_id)
     _celebraciones(c)
     tema = c.datos.get("tema") or {}
@@ -195,8 +284,11 @@ def abrir(conn: sqlite3.Connection, persona_id: int) -> list[dict[str, Any]]:
         if tema:
             _ofrecer(c, tema)
         elif not repositorio.listar_chat(conn, persona_id, 1):
-            c.decir(f"¡Hola, {c.nombre}! 👋 Soy el asistente de {config.NOMBRE_APP}. Pregúntame cómo se hace "
-                    "cualquier tarea de la empresa y te respondo con lo que ya enseñaron tus compañeros.")
+            c.decir(
+                f"¡Hola, {c.nombre}! 👋 Soy el asistente de {config.NOMBRE_APP}. Pregúntame cómo se hace "
+                "cualquier tarea de la empresa o elige una de estas ideas para empezar:",
+                _botones_sugerencias_libre(c),
+            )
     return c.guardar()
 
 
@@ -258,10 +350,18 @@ def _boton(c: _Charla, accion: str) -> None:
     elif nombre == "libre":
         c.tema("libre")
         c.decir("Listo. Aquí estoy si me necesitas.")
+    elif nombre in ("sugerencia", "consultar_saber"):
+        saber = repositorio.obtener_saber(c.conn, int(arg)) if arg.isdigit() else None
+        if saber is None:
+            c.decir("No encontré ese tema. Escríbeme tu pregunta y con gusto te ayudo.")
+        else:
+            _pregunta_libre(c, f"¿Cómo se hace «{saber['nombre']}»?", saber_id_sugerido=saber["id"])
     elif nombre in ("util_si", "util_no"):
         repositorio.marcar_utilidad_consulta(c.conn, c.yo, int(arg), nombre == "util_si")
         c.decir("¡Qué bueno! 🙌" if nombre == "util_si" else
                 "Gracias por decirme. Lo anoto para que alguien que sabe lo explique mejor.")
+    elif nombre.startswith("aporte"):
+        _boton_aporte_libre(c, nombre, tema)
     elif nombre.startswith("cafe"):
         _boton_cafe(c, nombre, tema)
     elif nombre in ("aprobar", "ver", "rechazar", "cob_si", "cob_no"):
@@ -282,6 +382,12 @@ def _texto(c: _Charla, texto: str, audio: dict[str, Any] | None) -> None:
         nuevo = relevo.corregir_con_ia(c.conn, c.yo, tema["proc_id"], texto)
         c.tema("cafe_revision", relevo_id=tema["relevo_id"], proc_id=nuevo)
         _mostrar_procedimiento(c, nuevo, "Listo, lo ajusté. Así quedó:")
+    elif c.modo == "aporte_libre" and (texto or audio):
+        _responder_en_aporte_libre(c, tema, texto, audio)
+    elif c.modo == "aporte_corrigiendo" and texto:
+        nuevo = relevo.corregir_con_ia(c.conn, c.yo, tema["proc_id"], texto)
+        c.tema("aporte_revision", saber_id=tema["saber_id"], proc_id=nuevo)
+        _mostrar_procedimiento(c, nuevo, "Listo, lo ajusté. Así quedó:", prefijo="aporte")
     elif c.modo == "aprobacion_rechazo" and texto:
         proc = repositorio.obtener_procedimiento(c.conn, tema["proc_id"])
         relevo.devolver_procedimiento(c.conn, c.yo, tema["proc_id"], texto)
@@ -293,7 +399,7 @@ def _texto(c: _Charla, texto: str, audio: dict[str, Any] | None) -> None:
             c.decir("Cuando quieras, seguimos con lo que teníamos pendiente.",
                     [_b("siguiente", "Seguir"), _b("libre", "Ahora no")])
     elif audio:
-        c.decir("Recibí tu audio. 🎙️ Los audios me sirven cuando me cuentas cómo haces una tarea en un café.")
+        c.decir("Recibí tu audio. 🎙️ Los audios me sirven cuando me cuentas cómo haces una tarea en un café o al compartir algo que sabes.")
 
 
 # ---------------------------------------------------------------------------
@@ -397,39 +503,81 @@ def _saber_relacionado(c: _Charla, pregunta: str) -> int | None:
     return mejor
 
 
-def _experto(c: _Charla, saber_id: int) -> dict[str, Any] | None:
-    """Quien más sabe de un saber (el nivel más alto; a igualdad, quien está comprobado)."""
+def _experto(c: _Charla, saber_id: int, preferido_id: int | None = None) -> dict[str, Any] | None:
+    """Quien más sabe de un saber (nivel >= 2; prioriza al experto enfocado si domina el tema)."""
     candidatos = [d for d in repositorio.listar_dominios(c.conn, saber_id)
-                  if d["persona_id"] != c.yo and d["nivel"] >= config.NIVEL_MINIMO_MENTOR]
+                  if d["persona_id"] != c.yo and d["nivel"] >= config.NIVEL_MINIMO_DOMINIO]
+    if preferido_id is not None:
+        for d in candidatos:
+            if d["persona_id"] == preferido_id:
+                return d
     return max(candidatos, key=lambda d: (d["nivel"], d["verificado"]), default=None)
 
 
-def _pregunta_libre(c: _Charla, pregunta: str) -> None:
+def _pregunta_libre(c: _Charla, pregunta: str, saber_id_sugerido: int | None = None) -> None:
     c.tema("libre")
-    intencion = _intencion_gerencia(pregunta) if c.responsable else None
+    exp_id = c.datos.get("experto_enfocado_id")
+    exp_persona = repositorio.obtener_persona(c.conn, exp_id) if exp_id else None
+
+    intencion = _intencion_gerencia(pregunta) if (c.responsable and exp_persona is None) else None
     if intencion:
         c.decir(_respuesta_gerencia(c, intencion, pregunta), [_b("panel", "Ver en el Panel")])
         return
-    resp = relevo._llamar_ia("responder_consulta", pregunta, repositorio.procedimientos_validados(c.conn))
+
+    validados_lista = repositorio.procedimientos_validados(c.conn)
+    historial_reciente = repositorio.listar_chat(c.conn, c.yo, 8)
+    resp = relevo._llamar_ia(
+        "responder_consulta",
+        pregunta,
+        validados_lista,
+        historial_chat=historial_reciente,
+        experto_enfocado=exp_persona,
+    )
+    if resp.get("es_saludo"):
+        c.decir(resp.get("respuesta", "¡Hola! 👋 Pregúntame cómo se hace cualquier tarea de la empresa."))
+        return
+
     fuentes = resp.get("fuentes") or []
     if not resp.get("es_laguna") and fuentes:
-        validados = {p["id"]: p for p in repositorio.procedimientos_validados(c.conn)}
-        saber_id = (validados.get(fuentes[0].get("procedimiento_id")) or {}).get("saber_id")
+        validados = {p["id"]: p for p in validados_lista}
+        saber_id = saber_id_sugerido or (validados.get(fuentes[0].get("procedimiento_id")) or {}).get("saber_id")
         cid = repositorio.registrar_consulta(c.conn, c.yo, pregunta, resp.get("respuesta"), fuentes, False, saber_id)
-        autores = sorted({f["autor"] for f in fuentes if f.get("autor")})
-        c.decir(f"{resp.get('respuesta', '').strip()}\n\n_Esto lo explicó {' y '.join(autores)}._",
+        autores_txt = []
+        vistos_a: set[str] = set()
+        for f in fuentes:
+            nombre_a = (f.get("autor") or "").strip()
+            if not nombre_a or nombre_a in vistos_a:
+                continue
+            vistos_a.add(nombre_a)
+            cargo_a = (f.get("autor_cargo") or "").strip()
+            autores_txt.append(f"{nombre_a}, {cargo_a}" if cargo_a else nombre_a)
+        cuerpo = (resp.get("respuesta") or "").strip()
+        pie = f"\n\n_Esto lo explicó {' y '.join(autores_txt)}._" if autores_txt and "Esto lo explicó" not in cuerpo else ""
+        c.decir(cuerpo + pie,
                 [_b(f"util_si:{cid}", "👍 Me sirvió"), _b(f"util_no:{cid}", "👎 No me sirvió")])
         return
-    saber_id = _saber_relacionado(c, pregunta)
+
+    saber_id = saber_id_sugerido or _saber_relacionado(c, pregunta)
     repositorio.registrar_consulta(c.conn, c.yo, pregunta, resp.get("respuesta"), [], True, saber_id)
-    experto = _experto(c, saber_id) if saber_id else None
+    experto = _experto(c, saber_id, preferido_id=exp_id) if saber_id else None
+    if experto is None and exp_persona is not None and exp_persona["id"] != c.yo:
+        experto = {
+            "persona_id": exp_persona["id"],
+            "persona_nombre": exp_persona["nombre"],
+            "persona_cargo": exp_persona.get("cargo") or "",
+        }
     if experto is None:
-        c.decir("Todavía no lo tengo y no encuentro a alguien que lo tenga registrado. Se lo cuento al "
+        c.decir("Todavía no tengo eso documentado y no encuentro a alguien que lo tenga registrado. Se lo cuento al "
                 "responsable para que lo averigüe. 🙏")
         return
-    relevo.crear_relevo_por_pregunta(c.conn, c.yo, saber_id, experto["persona_id"])
-    c.decir(f"Todavía no lo tengo, pero **{experto['persona_nombre']}** sí lo sabe. Le voy a preguntar y te aviso "
-            "cuando lo tenga. 🙌")
+    if saber_id:
+        relevo.crear_relevo_por_pregunta(c.conn, c.yo, saber_id, experto["persona_id"])
+    cargo_exp = (experto.get("persona_cargo") or "").strip()
+    firma_exp = f"{experto['persona_nombre']} ({cargo_exp})" if cargo_exp else experto["persona_nombre"]
+    c.decir(
+        f"Todavía no tengo eso documentado, pero **{firma_exp}** es quien más sabe del tema. "
+        "Ya le dejé el aviso para preguntarle en su próximo café. 🙌"
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -480,15 +628,111 @@ def _boton_cafe(c: _Charla, accion: str, tema: dict[str, Any]) -> None:
         c.decir("Claro. Escríbeme qué cambio y lo ajusto.")
 
 
+def _tiene_respuesta_tecnica(mensajes: list[dict[str, Any]]) -> bool:
+    """True si al menos un mensaje de la persona contiene explicación técnica real."""
+    try:
+        fn = getattr(relevo.ia(), "es_respuesta_tecnica")
+        return any(m.get("autor") == "persona" and fn(str(m.get("texto") or "")) for m in mensajes)
+    except Exception:  # noqa: BLE001
+        return any(m.get("autor") == "persona" and str(m.get("texto") or "").strip() for m in mensajes)
+
+
 def _responder_en_cafe(c: _Charla, tema: dict[str, Any], texto: str, audio: dict[str, Any] | None) -> None:
     resp = relevo.agregar_mensaje(c.conn, c.yo, tema["entrevista_id"], texto or "(respondió con un audio)", audio)
-    c.decir(resp["pregunta"], [_b("cafe_terminar", "Ya terminé, arma el procedimiento")])
+    mensajes_ent = repositorio.listar_mensajes(c.conn, tema["entrevista_id"])
+    puede_terminar = bool(audio) or _tiene_respuesta_tecnica(mensajes_ent)
+    botones = [_b("cafe_terminar", "Ya terminé, arma el procedimiento")] if puede_terminar else []
+    c.decir(resp["pregunta"], botones)
 
 
-def _mostrar_procedimiento(c: _Charla, proc_id: int, intro: str) -> None:
+def _mostrar_procedimiento(c: _Charla, proc_id: int, intro: str, prefijo: str = "cafe") -> None:
     proc = repositorio.obtener_procedimiento(c.conn, proc_id)
     c.decir(f"{intro}\n\n---\n\n{proc['contenido_md']}\n\n---\n\n¿Quedó bien?",
-            [_b("cafe_bien", "Quedó bien"), _b("cafe_corregir", "Corregir")])
+            [_b(f"{prefijo}_bien", "Quedó bien"), _b(f"{prefijo}_corregir", "Corregir")])
+
+
+# ---------------------------------------------------------------------------
+# Aporte libre («💡 Compartir algo que sé»)
+# ---------------------------------------------------------------------------
+
+def _titulo_saber_libre(texto: str) -> str:
+    limpio = " ".join((texto or "").strip().split())
+    if len(limpio) <= 75:
+        return limpio[:1].upper() + limpio[1:] if limpio else "Conocimiento operativo"
+    return limpio[:72].rstrip() + "…"
+
+
+def _responder_en_aporte_libre(c: _Charla, tema: dict[str, Any], texto: str, audio: dict[str, Any] | None) -> None:
+    contenido = (texto or "").strip() or "(respondió con un audio)"
+    mensajes = list(tema.get("mensajes") or [])
+    saber_id = tema.get("saber_id")
+
+    if audio:
+        repositorio.registrar_evidencia(c.conn, c.yo, audio, saber_id=saber_id)
+
+    mensajes.append({"autor": "persona", "texto": contenido})
+
+    es_util = bool(audio) or _tiene_respuesta_tecnica([{"autor": "persona", "texto": contenido}])
+    if saber_id is None and es_util:
+        saber_id = _saber_relacionado(c, contenido)
+        if saber_id is None:
+            saber_id = repositorio.crear_saber(
+                c.conn,
+                c.yo,
+                {
+                    "nombre": _titulo_saber_libre(contenido),
+                    "area": (c.persona or {}).get("area") or "General",
+                    "componente": "humano",
+                    "criticidad": 3,
+                },
+                nota="Creado desde aporte voluntario en el chat",
+            )
+
+    if saber_id is not None:
+        saber_ctx = relevo._saber_para_ia(c.conn, saber_id)
+    else:
+        saber_ctx = {
+            "codigo": "",
+            "nombre": "lo que quieres compartir",
+            "area": (c.persona or {}).get("area") or "General",
+            "descripcion": "Aporte voluntario de conocimiento",
+            "actividades_pendientes": [],
+        }
+
+    resp = relevo._llamar_ia("siguiente_pregunta", saber_ctx, mensajes, [])
+    pregunta_ia = (resp.get("texto") or "").strip() or "Cuéntame qué detalles clave o errores comunes debe cuidar alguien nuevo."
+    mensajes.append({"autor": "ia", "texto": pregunta_ia})
+    c.tema("aporte_libre", saber_id=saber_id, mensajes=mensajes)
+
+    puede_terminar = saber_id is not None and (bool(audio) or _tiene_respuesta_tecnica(mensajes))
+    botones = [_b("aporte_terminar", "Ya terminé, arma el procedimiento")] if puede_terminar else []
+    c.decir(pregunta_ia, botones)
+
+
+def _boton_aporte_libre(c: _Charla, accion: str, tema: dict[str, Any]) -> None:
+    if accion == "aporte_terminar":
+        saber_id = tema.get("saber_id")
+        mensajes = list(tema.get("mensajes") or [])
+        if saber_id is None or not mensajes:
+            c.decir("Cuéntame primero un poco sobre la tarea o truco antes de armar el procedimiento.")
+            return
+        saber_ctx = relevo._saber_para_ia(c.conn, saber_id)
+        resp = relevo._llamar_ia("generar_procedimiento", saber_ctx, c.nombre, mensajes)
+        contenido = (resp.get("contenido_md") or "").strip()
+        proc_id = relevo.crear_procedimiento_libre(
+            c.conn, c.yo, saber_id, contenido, modo_ia=str(resp.get("modo") or "sin_internet")
+        )
+        c.tema("aporte_revision", saber_id=saber_id, proc_id=proc_id)
+        _mostrar_procedimiento(c, proc_id, "¡Gracias por compartir! 💡 Esto es lo que entendí:", prefijo="aporte")
+    elif accion == "aporte_bien":
+        relevo.aprobar_procedimiento(c.conn, c.yo, tema["proc_id"])
+        _cerrar_tema(
+            c,
+            f"¡Gracias, {c.nombre}! 🙌 Quedó guardado a tu nombre y se lo pasé a un responsable para aprobarlo.",
+        )
+    elif accion == "aporte_corregir":
+        c.tema("aporte_corrigiendo", saber_id=tema["saber_id"], proc_id=tema["proc_id"])
+        c.decir("Claro. Escríbeme qué cambio y lo ajusto.")
 
 
 # ---------------------------------------------------------------------------

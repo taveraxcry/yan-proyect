@@ -110,22 +110,90 @@ CHAT = RAIZ / "pages" / "0_Chat.py"
 PANEL = RAIZ / "pages" / "0_Panel.py"
 
 
+def _acortar_tema(texto: str, maximo: int = 28) -> str:
+    limpio = (texto or "").split("(")[0].strip() or (texto or "").strip()
+    return limpio if len(limpio) <= maximo else limpio[: maximo - 1].rstrip() + "…"
+
+
 def menu() -> list:
-    """Chat (para todos) y Panel (solo responsables), con la barra lateral mínima."""
+    """Chat (para todos) y Panel (solo responsables), con perfil, aporte proactivo y directorio de expertos."""
+    conn = auth.conexion()
+    yo = st.session_state["persona_id"]
+    persona = repositorio.obtener_persona(conn, yo) or {}
     responsable = auth.es_responsable()
     chat = st.Page(str(CHAT), title="Chat", icon="💬", default=True)
     panel = st.Page(str(PANEL), title="Panel", icon="📊") if responsable else None
+
+    cargo = (persona.get("cargo") or "").strip()
+    area = (persona.get("area") or "").strip()
+    if cargo and area and cargo.lower() != area.lower():
+        subtitulo = f"{cargo} · {area}"
+    else:
+        subtitulo = cargo or area or "Equipo"
+
+    creditos = repositorio.creditos_autoria(conn, yo)
+    total_creditos = creditos["total"]
+    if total_creditos == 1:
+        badge_autoria = "🏅 1 saber a tu nombre"
+    elif total_creditos > 1:
+        badge_autoria = f"🏅 {total_creditos} saberes a tu nombre"
+    else:
+        badge_autoria = "✨ Aún sin saberes documentados"
+
+    enfocado_id = conversacion.experto_enfocado(conn, yo)
+    st.session_state["experto_enfocado_id"] = enfocado_id
+    directorio = repositorio.directorio_expertos(conn, excluir_persona_id=yo)
+
     with st.sidebar:
         st.markdown(f"### 🤝 {config.NOMBRE_APP}")
-        st.markdown(f"**{st.session_state['nombre']}**")
+
+        # 1. Perfil del usuario actual
+        st.markdown(f"**{persona.get('nombre') or st.session_state['nombre']}**")
+        st.caption(f"{subtitulo}\n\n{badge_autoria}")
+
+        # 2. Botón de captura proactiva
+        if st.button("💡 Compartir algo que sé", width="stretch", key="btn_compartir_saber"):
+            conversacion.iniciar_aporte_libre(conn, yo)
+            st.session_state["experto_enfocado_id"] = None
+            st.session_state["chat_abierto"] = yo
+            st.switch_page(chat)
+
+        st.divider()
+
+        # 3. Directorio de expertos ("¿A quién quieres consultar?")
+        st.markdown("**¿A quién quieres consultar?**")
+        tipo_gen = "primary" if enfocado_id is None else "secondary"
+        if st.button("💬 Chat general", width="stretch", type=tipo_gen, key="dir_general"):
+            if enfocado_id is not None:
+                conversacion.limpiar_experto(conn, yo)
+            st.session_state["experto_enfocado_id"] = None
+            st.session_state["chat_abierto"] = yo
+            st.switch_page(chat)
+
+        for exp in directorio:
+            cargo_exp = exp["cargo"] or exp["area"] or "Equipo"
+            tema_exp = _acortar_tema(exp["tema_principal"]) if exp["tema_principal"] else ""
+            etiqueta = f"👤 {exp['nombre']} · {cargo_exp}"
+            if tema_exp:
+                etiqueta += f"\n{tema_exp}"
+            tipo_btn = "primary" if enfocado_id == exp["id"] else "secondary"
+            if st.button(etiqueta, width="stretch", type=tipo_btn, key=f"dir_exp_{exp['id']}"):
+                # Nunca cambia la sesión ni el usuario logueado; solo enfoca al experto en el chat.
+                conversacion.enfocar_experto(conn, yo, exp["id"])
+                st.session_state["experto_enfocado_id"] = exp["id"]
+                st.session_state["chat_abierto"] = yo
+                st.switch_page(chat)
+
+        st.divider()
+
+        # 4. Acciones de sistema (al final)
         if panel is not None:
             if st.button("📊 Panel", width="stretch", key="ir_panel"):
                 st.switch_page(panel)
-            if st.button("💬 Chat", width="stretch", key="ir_chat"):
-                st.switch_page(chat)
         if st.button("Salir", icon="🚪", width="stretch", key="salir"):
             auth.cerrar_sesion()
             st.session_state.pop("chat_abierto", None)
+            st.session_state.pop("experto_enfocado_id", None)
             st.rerun()
     return [p for p in (chat, panel) if p is not None]
 

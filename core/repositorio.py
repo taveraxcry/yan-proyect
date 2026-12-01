@@ -63,7 +63,16 @@ def _log(conn: sqlite3.Connection, actor_id: int | None, accion: str, entidad: s
 # Empresa
 # ---------------------------------------------------------------------------
 CAMPOS_EMPRESA = ("nombre", "sector", "descripcion", "num_empleados", "valor_hora", "costo_dia_parada",
-                  "porcentaje_bono")
+                  "porcentaje_bono", "groq_api_key")
+
+
+def _enmascarar_empresa(datos: dict[str, Any]) -> dict[str, Any]:
+    """Oculta la clave de Groq antes de escribir en la bitácora inmutable."""
+    if "groq_api_key" not in datos:
+        return datos
+    copia = dict(datos)
+    copia["groq_api_key"] = "(configurada)" if copia["groq_api_key"] else "(sin clave)"
+    return copia
 
 
 def obtener_empresa(conn: sqlite3.Connection) -> dict[str, Any] | None:
@@ -80,7 +89,7 @@ def crear_empresa(conn: sqlite3.Connection, persona_id: int | None, datos: dict[
         raise ErrorSIGCI("El nombre de la empresa es obligatorio.")
     with conn:
         id_ = _insertar(conn, "empresa", datos)
-        _log(conn, persona_id, "crear", "empresa", id_, None, datos, nota)
+        _log(conn, persona_id, "crear", "empresa", id_, None, _enmascarar_empresa(datos), nota)
     return id_
 
 
@@ -96,7 +105,8 @@ def actualizar_empresa(conn: sqlite3.Connection, persona_id: int, datos: dict[st
         return
     with conn:
         _actualizar(conn, "empresa", actual["id"], despues)
-        _log(conn, persona_id, "modificar", "empresa", actual["id"], antes, despues)
+        _log(conn, persona_id, "modificar", "empresa", actual["id"],
+             _enmascarar_empresa(antes), _enmascarar_empresa(despues))
 
 
 # ---------------------------------------------------------------------------
@@ -790,7 +800,8 @@ def listar_mensajes(conn: sqlite3.Connection, entrevista_id: int) -> list[dict[s
 
 
 _SQL_PROC = (
-    "SELECT pr.*, s.codigo AS saber_codigo, s.nombre AS saber_nombre, p.nombre AS autor_nombre "
+    "SELECT pr.*, s.codigo AS saber_codigo, s.nombre AS saber_nombre, "
+    "p.nombre AS autor_nombre, p.cargo AS autor_cargo, p.area AS autor_area "
     "FROM procedimiento pr JOIN saber s ON s.id = pr.saber_id LEFT JOIN persona p ON p.id = pr.autor_id"
 )
 
@@ -820,7 +831,7 @@ def ultimo_procedimiento(conn: sqlite3.Connection, relevo_id: int) -> dict[str, 
 
 def procedimientos_validados(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     """Última versión validada de cada saber: {id, saber_id, saber, autor, contenido_md}
-    (+ codigo, autor_id, version). Es la base de conocimiento del Asistente."""
+    (+ codigo, autor_id, autor_cargo, autor_area, version). Es la base de conocimiento del Asistente."""
     vistos: set[int] = set()
     resultado = []
     for p in listar_procedimientos(conn, estado="validado"):  # de la más reciente a la más antigua
@@ -829,8 +840,9 @@ def procedimientos_validados(conn: sqlite3.Connection) -> list[dict[str, Any]]:
         vistos.add(p["saber_id"])
         resultado.append({
             "id": p["id"], "saber_id": p["saber_id"], "saber": p["saber_nombre"], "codigo": p["saber_codigo"],
-            "autor": p["autor_nombre"], "autor_id": p["autor_id"], "version": p["version"],
-            "contenido_md": p["contenido_md"],
+            "autor": p["autor_nombre"], "autor_id": p["autor_id"],
+            "autor_cargo": p.get("autor_cargo") or "", "autor_area": p.get("autor_area") or "",
+            "version": p["version"], "contenido_md": p["contenido_md"],
         })
     return resultado
 
@@ -1149,3 +1161,53 @@ def listar_chat(conn: sqlite3.Connection, persona_id: int, limite: int = 80) -> 
         d["extra"] = json.loads(d.pop("extra_json") or "{}")
         resultado.append(d)
     return resultado
+
+
+# ---------------------------------------------------------------------------
+# Directorio de expertos y crédito de autoría
+# ---------------------------------------------------------------------------
+
+def saberes_dominados_persona(
+    conn: sqlite3.Connection, persona_id: int, nivel_minimo: int = 2
+) -> list[dict[str, Any]]:
+    """Saberes activos donde la persona tiene nivel >= nivel_minimo, ordenados por criticidad y nivel."""
+    sql = (
+        "SELECT s.id, s.codigo, s.nombre, s.area, s.criticidad, d.nivel, d.verificado "
+        "FROM dominio d JOIN saber s ON s.id = d.saber_id "
+        "WHERE d.persona_id = ? AND d.nivel >= ? AND s.estado = 'activo' "
+        "ORDER BY s.criticidad DESC, d.nivel DESC, s.codigo"
+    )
+    return [dict(r) for r in conn.execute(sql, (persona_id, nivel_minimo)).fetchall()]
+
+
+def creditos_autoria(conn: sqlite3.Connection, persona_id: int) -> dict[str, int]:
+    """Procedimientos aprobados/validados y títulos de Mentor a nombre de la persona."""
+    procs = conn.execute(
+        "SELECT COUNT(DISTINCT saber_id) FROM procedimiento "
+        "WHERE autor_id = ? AND estado IN ('aprobado_autor', 'validado')",
+        (persona_id,),
+    ).fetchone()[0]
+    titulos = conn.execute(
+        "SELECT COUNT(*) FROM reconocimiento WHERE persona_id = ? AND tipo = 'titulo_mentor'",
+        (persona_id,),
+    ).fetchone()[0]
+    return {"procedimientos": int(procs), "titulos": int(titulos), "total": int(max(procs, titulos))}
+
+
+def directorio_expertos(conn: sqlite3.Connection, excluir_persona_id: int | None = None) -> list[dict[str, Any]]:
+    """Compañeros activos con su cargo, área y tema principal (saber más crítico con nivel >= 2)."""
+    salida = []
+    for p in listar_personas(conn, solo_activas=True):
+        if excluir_persona_id is not None and p["id"] == excluir_persona_id:
+            continue
+        saberes = saberes_dominados_persona(conn, p["id"], nivel_minimo=config.NIVEL_MINIMO_DOMINIO)
+        salida.append({
+            "id": p["id"],
+            "nombre": p["nombre"],
+            "cargo": p.get("cargo") or "",
+            "area": p.get("area") or "",
+            "rol": p.get("rol") or "colaborador",
+            "tema_principal": saberes[0]["nombre"] if saberes else "",
+            "saberes": saberes,
+        })
+    return salida

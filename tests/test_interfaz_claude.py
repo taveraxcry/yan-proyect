@@ -8,7 +8,7 @@ import pytest
 import streamlit as st
 from streamlit.testing.v1 import AppTest
 
-from core import auth, calculos, config, db, procesos, relevo, repositorio
+from core import auth, calculos, config, conversacion, db, procesos, relevo, repositorio
 from seed.piloto_cafe import cargar_piloto
 
 APP = str(Path(__file__).resolve().parent.parent / "app.py")
@@ -433,3 +433,38 @@ def test_mis_relevos_muestra_los_pasos_respaldados(base):
     assert pasos
     texto = " ".join(str(m.value) for m in at.markdown)
     assert pasos[0]["actividad_nombre"] in texto
+
+
+def test_barra_lateral_directorio_expertos_no_cambia_sesion(base):
+    ids = _ids(base)
+    at = AppTest.from_file(APP, default_timeout=60).run()
+    at.selectbox(key="entrar_persona").set_value(ids["Diana"])
+    at.text_input(key="entrar_pin").input("1234")
+    _boton(at, "Entrar").click().run()
+    assert not at.exception
+    assert at.session_state["persona_id"] == ids["Diana"]
+    assert at.session_state["nombre"] == "Diana"
+
+    # Barra lateral muestra perfil con cargo/área, botón proactivo y directorio
+    claves_sidebar = [b.key for b in at.sidebar.button]
+    assert "btn_compartir_saber" in claves_sidebar
+    assert "dir_general" in claves_sidebar
+    assert f"dir_exp_{ids['Andrés']}" in claves_sidebar
+    assert f"dir_exp_{ids['Diana']}" not in claves_sidebar
+    assert "ir_panel" not in claves_sidebar  # colaboradora no ve el Panel
+
+    # Hacer clic en Andrés enfoca el chat en él SIN cambiar el usuario logueado
+    at2 = AppTest.from_file(APP, default_timeout=60)
+    at2.session_state["persona_id"] = ids["Diana"]
+    at2.session_state["nombre"] = "Diana"
+    at2.session_state["rol"] = "colaborador"
+    at2.run()
+    conversacion.enfocar_experto(base, ids["Diana"], ids["Andrés"])
+    at2.run()
+    assert not at2.exception
+    assert at2.session_state["persona_id"] == ids["Diana"]
+    assert at2.session_state["nombre"] == "Diana"
+    assert conversacion.experto_enfocado(base, ids["Diana"]) == ids["Andrés"]
+    textos_bot = " ".join(str(m.children[0].value) for m in at2.chat_message if m.avatar == "🤝")
+    assert "Estás consultando lo que sabe **Andrés**" in textos_bot
+    assert "Jefe de exportaciones" in textos_bot

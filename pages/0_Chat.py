@@ -41,31 +41,34 @@ for m in mensajes:
                 st.download_button("📄 Descargar mi certificado", pdf, file_name=f"certificado_mentor_{relevo_id}.pdf",
                                    mime="application/pdf", key=f"cert_{m['id']}")
 
-# Botones de respuesta rápida debajo del último mensaje del bot.
+# Botones de respuesta rápida compactos alineados a la izquierda debajo del último mensaje del bot.
 ultimo = mensajes[-1] if mensajes else None
 if ultimo and ultimo["autor"] == "bot" and ultimo["botones"]:
-    columnas = st.columns(min(len(ultimo["botones"]), 4))
-    for i, boton in enumerate(ultimo["botones"]):
-        with columnas[i % len(columnas)]:
-            if st.button(boton["texto"], key=f"b{ultimo['id']}_{i}", width="stretch"):
+    with st.container(horizontal=True):
+        for i, boton in enumerate(ultimo["botones"]):
+            if st.button(boton["texto"], key=f"b{ultimo['id']}_{i}", width="content"):
                 if boton["accion"] == "panel":
                     st.switch_page("pages/0_Panel.py")
                 conversacion.responder(conn, yo, accion=boton["accion"], etiqueta=boton["texto"])
                 st.rerun()
 
-# En el café, el mentor puede responder con un audio.
+# En el café o en aporte voluntario, la persona puede responder con un audio.
 estado = repositorio.obtener_conversacion(conn, yo)
-if estado["modo"] == "cafe":
+if estado["modo"] in ("cafe", "aporte_libre"):
     with st.expander("🎙️ Responder con un audio"):
         n = len(mensajes)
         grabacion = st.audio_input("Graba tu respuesta", key=f"voz_{n}")
         subido = st.file_uploader("…o sube un audio", type=list(config.EXT_AUDIO), key=f"archivo_voz_{n}")
-        if st.button("Enviar audio", key=f"enviar_voz_{n}"):
+        if st.button("Enviar audio", key=f"enviar_voz_{n}", width="content"):
             if grabacion is None and subido is None:
                 st.warning("Graba o sube un audio primero.")
             else:
                 tema = estado["datos"].get("tema") or {}
-                codigo = (repositorio.obtener_relevo(conn, tema["relevo_id"]) or {}).get("saber_codigo")
+                codigo = None
+                if tema.get("relevo_id"):
+                    codigo = (repositorio.obtener_relevo(conn, tema["relevo_id"]) or {}).get("saber_codigo")
+                elif tema.get("saber_id"):
+                    codigo = (repositorio.obtener_saber(conn, tema["saber_id"]) or {}).get("codigo")
                 try:
                     meta = (evidencias.procesar_audio_grabado(grabacion, codigo) if grabacion is not None
                             else evidencias.procesar_archivo(subido, codigo))

@@ -12,11 +12,11 @@
   },
   "personas": [
     {"nombre": "Laura", "cargo": "Gerente", "area": "Gerencia", "rol": "responsable"},
-    {"nombre": "Andrés", "cargo": "Comercio exterior", "area": "Comercio exterior", "rol": "colaborador"},
+    {"nombre": "Andrés", "cargo": "Jefe de exportaciones", "area": "Comercio exterior", "rol": "colaborador"},
     {"nombre": "Marcela", "cargo": "Catadora", "area": "Calidad", "rol": "colaborador"},
     {"nombre": "Jorge", "cargo": "Jefe de producción", "area": "Producción", "rol": "responsable"},
     {"nombre": "Camilo", "cargo": "Operario de tostión", "area": "Producción", "rol": "colaborador"},
-    {"nombre": "Diana", "cargo": "Bodega", "area": "Bodega", "rol": "colaborador"},
+    {"nombre": "Diana", "cargo": "Coordinadora de bodega", "area": "Bodega", "rol": "colaborador"},
     {"nombre": "Paola", "cargo": "Contadora", "area": "Contabilidad", "rol": "colaborador"},
     {"nombre": "Felipe", "cargo": "Asistente administrativo", "area": "Administración", "rol": "colaborador"},
     {"nombre": "Luis", "cargo": "Operario de trilla", "area": "Producción", "rol": "colaborador"}

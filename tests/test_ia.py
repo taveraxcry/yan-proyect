@@ -215,3 +215,33 @@ def test_responder_gerencia_5_plantillas_y_respuestas_cortas():
         assert res["modo"] == "sin_internet"
         assert res["respuesta"].strip()
         assert len(res["respuesta"].splitlines()) <= 8
+
+
+def test_cafe_saludo_y_pregunta_no_avanzan_guion_ni_terminan():
+    saber = {"codigo": "SAB-001", "nombre": "Tramitar la exportación"}
+    mensajes = [
+        {"autor": "ia", "texto": "Cuéntame cómo empiezas."},
+        {"autor": "persona", "texto": "HOLA"},
+    ]
+    r1 = ia.siguiente_pregunta(saber, mensajes)
+    assert r1["terminar"] is False
+    assert r1["turno_valido"] is False
+
+    mensajes.append({"autor": "ia", "texto": r1["texto"]})
+    mensajes.append({"autor": "persona", "texto": "¿Cómo se saca el certificado de origen?"})
+    r2 = ia.siguiente_pregunta(saber, mensajes)
+    assert r2["terminar"] is False
+    assert r2["turno_valido"] is False
+
+    # Incluso repitiendo saludos 5 veces nunca cierra la entrevista
+    for _ in range(5):
+        mensajes.append({"autor": "persona", "texto": "ok listo"})
+    r3 = ia.siguiente_pregunta(saber, mensajes)
+    assert r3["terminar"] is False
+
+
+def test_responder_consulta_saludo_no_registra_laguna():
+    res = ia.responder_consulta("Hola buenas tardes", [])
+    assert res["es_laguna"] is False
+    assert res.get("es_saludo") is True
+    assert res["fuentes"] == []
