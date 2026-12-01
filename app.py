@@ -204,6 +204,8 @@ def acepto_pacto() -> bool:
 
 
 try:
+    # Garantiza que data/sigci.db exista y tenga el escenario demo cargado (p. ej. al desplegar en Streamlit Cloud)
+    auth.conexion()
     if not auth.hay_sesion():
         st.navigation([st.Page(pagina_entrar, title="Entrar", icon="🔑", url_path="entrar")],
                       position="hidden").run()

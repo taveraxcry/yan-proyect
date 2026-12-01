@@ -18,8 +18,8 @@ import requests
 from core import config
 
 _GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
-_MODELO_GROQ = os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile")
-_MODELO_GROQ_FALLBACK = "llama-3.1-8b-instant"
+_MODELO_GROQ = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
+_MODELOS_GROQ_FALLBACK = ("openai/gpt-oss-20b", "qwen/qwen3.8-27b")
 _TIMEOUT_SEG = 20
 
 _SALUDOS_Y_CORTOS = {
@@ -114,35 +114,32 @@ def _llamar_groq(mensajes_llm: list[dict[str, str]], esperar_json: bool = False)
     clave = _obtener_api_key()
     if not clave:
         return None
-    modelos = [_MODELO_GROQ]
-    if _MODELO_GROQ_FALLBACK and _MODELO_GROQ_FALLBACK != _MODELO_GROQ:
-        modelos.append(_MODELO_GROQ_FALLBACK)
+    modelos = [_MODELO_GROQ] + [m for m in _MODELOS_GROQ_FALLBACK if m != _MODELO_GROQ]
+    headers = {
+        "Authorization": f"Bearer {clave}",
+        "Content-Type": "application/json",
+    }
     for modelo in modelos:
-        payload: dict[str, Any] = {
-            "model": modelo,
-            "messages": mensajes_llm,
-            "temperature": 0.35,
-            "max_tokens": 1200,
-        }
-        if esperar_json:
-            payload["response_format"] = {"type": "json_object"}
-        try:
-            resp = requests.post(
-                _GROQ_URL,
-                headers={
-                    "Authorization": f"Bearer {clave}",
-                    "Content-Type": "application/json",
-                },
-                json=payload,
-                timeout=_TIMEOUT_SEG,
-            )
-            resp.raise_for_status()
-            data = resp.json()
-            contenido = data["choices"][0]["message"]["content"].strip()
-            if contenido:
-                return contenido
-        except Exception:
-            continue
+        for usar_json_fmt in ([True, False] if esperar_json else [False]):
+            payload: dict[str, Any] = {
+                "model": modelo,
+                "messages": mensajes_llm,
+                "temperature": 0.35,
+                "max_tokens": 1200,
+            }
+            if usar_json_fmt:
+                payload["response_format"] = {"type": "json_object"}
+            try:
+                resp = requests.post(_GROQ_URL, headers=headers, json=payload, timeout=_TIMEOUT_SEG)
+                if resp.status_code == 400 and usar_json_fmt:
+                    continue
+                resp.raise_for_status()
+                data = resp.json()
+                contenido = (data["choices"][0]["message"].get("content") or "").strip()
+                if contenido:
+                    return contenido
+            except Exception:
+                break
     return None
 
 
