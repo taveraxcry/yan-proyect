@@ -103,7 +103,61 @@ def cargar_escenario(conn: sqlite3.Connection) -> bool:
             datos["persona_id"] = ids[cambio["persona"]]
         repositorio.validar_aporte(conn, ids[validador], aporte, datos)
     _cargar_accion(conn, ids, saberes)
+    _cargar_relevo(conn, ids, saberes)
     return True
+
+
+# --- Relevo -------------------------------------------------------------------------------
+CAFE_JORGE = [
+    "Cuando llega un camión, peso cada saco y le pego la etiqueta con la finca, la fecha de recibo y el número de lote.",
+    "Anoto el lote en la planilla única de bodega antes de mover el café al patio, nunca después.",
+    "Si dos fincas llegan el mismo día, separo los sacos con una estiba vacía para no mezclar los lotes.",
+    "Al final del día cruzo la planilla con las remisiones del comprador de pergamino y firmo la revisión.",
+]
+LAGUNA = ("Felipe", "¿Qué hago si la DIAN rechaza el DEX?", "SAB-001")
+RELEVO_DEMO = ("SAB-001", "Andrés", "Felipe")
+
+
+def _cargar_relevo(conn: sqlite3.Connection, ids: dict[str, int], saberes: dict[str, int]) -> None:
+    """Relevo: todos aceptan el pacto; un relevo completado en el pasado (Jorge → Camilo, SAB-005, con bono
+    pagado); el relevo de la demo (Andrés → Felipe, SAB-001) en estado 'cafe' y una laguna abierta."""
+    import os
+
+    from core import relevo
+
+    anterior = os.environ.get("RELEVO_SIN_INTERNET")
+    os.environ["RELEVO_SIN_INTERNET"] = "1"   # el escenario siempre se arma igual, sin internet
+    try:
+        for persona_id in ids.values():
+            repositorio.aceptar_pacto(conn, persona_id)
+
+        laura, jorge, camilo = ids["Laura"], ids["Jorge"], ids["Camilo"]
+        rid = relevo.crear_relevo(conn, laura, saberes["SAB-005"], jorge, camilo)
+        entrevista = relevo.iniciar_entrevista(conn, jorge, rid)
+        for respuesta in CAFE_JORGE:
+            relevo.agregar_mensaje(conn, jorge, entrevista["id"], respuesta)
+        proc = relevo.terminar_entrevista(conn, jorge, entrevista["id"])
+        relevo.aprobar_procedimiento(conn, jorge, proc)
+        relevo.validar_procedimiento(conn, laura, proc)
+        sim = relevo.pedir_simulacro(conn, camilo, rid)
+        preguntas = repositorio.listar_simulacros(conn, rid)[0]["preguntas"]
+        relevo.responder_simulacro(conn, camilo, sim, [p["correcta"] for p in preguntas])
+        relevo.confirmar_mentor(conn, jorge, rid)
+        bono = repositorio.listar_reconocimientos(conn, persona_id=jorge, tipo="bono")[0]
+        relevo.pagar_bono(conn, laura, bono["id"])
+
+        quien, pregunta, codigo = LAGUNA
+        repositorio.registrar_consulta(
+            conn, ids[quien], pregunta,
+            "Todavía no hay un procedimiento que responda esto. Lo anoté como laguna.", [], True, saberes[codigo])
+
+        codigo, mentor, aprendiz = RELEVO_DEMO
+        relevo.crear_relevo(conn, laura, saberes[codigo], ids[mentor], ids[aprendiz])
+    finally:
+        if anterior is None:
+            os.environ.pop("RELEVO_SIN_INTERNET", None)
+        else:
+            os.environ["RELEVO_SIN_INTERNET"] = anterior
 
 
 def _borrar_datos() -> None:
@@ -136,3 +190,7 @@ if __name__ == "__main__":
           f"· {b['dependencias_declaradas']} declaradas")
     print(f"  Capital en riesgo: {calculos.formato_pesos(b['capital_riesgo_total'])}")
     print(f"  Ahorro comprobado: {calculos.formato_pesos(b['ahorro_comprobado'])}")
+    r = calculos.indicadores_relevo(conexion)
+    print(f"  Relevos: {r['relevos_completados']} completado(s), {r['relevos_activos']} en curso · "
+          f"riesgo eliminado {calculos.formato_pesos(r['riesgo_eliminado_cop'])} · "
+          f"lagunas abiertas {r['lagunas_abiertas']}")

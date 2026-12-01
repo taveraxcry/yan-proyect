@@ -230,6 +230,10 @@ def test_nadie_valida_su_propio_procedimiento(conn):
 def test_ciclo_completo_con_simulacro_reprobado_y_bono(conn):
     laura, jorge, andres, felipe = (_id(conn, n) for n in ("Laura", "Jorge", "Andrés", "Felipe"))
     sab = _saber(conn, "SAB-001")
+    empresa = repositorio.obtener_empresa(conn)
+    estimada = calculos.estimar_reduccion_relevo(sab, repositorio.listar_dominios(conn, sab["id"]),
+                                                 empresa["valor_hora"], empresa["costo_dia_parada"], felipe)
+    assert estimada["reduccion"] == pytest.approx(12_350_000)   # la estimación coincide con el resultado real
     repositorio.registrar_consulta(conn, felipe, "¿Qué hago si la DIAN rechaza el DEX?",
                                    "Sin respuesta", [], True, sab["id"])
     assert calculos.indicadores_relevo(conn)["lagunas_abiertas"] == 1
@@ -262,9 +266,12 @@ def test_ciclo_completo_con_simulacro_reprobado_y_bono(conn):
     antes = calculos.indicadores_empresa(conn)
     res = relevo.confirmar_mentor(conn, andres, rid)
     despues = calculos.indicadores_empresa(conn)
-    assert res["reduccion"] > 0 and despues["capital_riesgo_total"] < antes["capital_riesgo_total"]
-    assert res["reduccion"] == pytest.approx(antes["capital_riesgo_total"] - despues["capital_riesgo_total"])
-    assert res["bono"] == pytest.approx(res["reduccion"] * 0.05)
+    assert despues["capital_riesgo_total"] < antes["capital_riesgo_total"]
+    # Reducción de TODO el relevo en SAB-001: al crearlo $19.000.000 (nada comprobado); al completarlo
+    # Felipe nivel 2 comprobado + documentación 3 → S = 65 % → $6.650.000. Reducción $12.350.000.
+    assert relevo.capital_riesgo_inicial(conn, rid) == pytest.approx(19_000_000)
+    assert res["reduccion"] == pytest.approx(12_350_000)
+    assert res["bono"] == pytest.approx(617_500)
     dom = repositorio.obtener_dominio(conn, sab["id"], felipe)
     assert (dom["nivel"], dom["verificado"]) == (2, 1)
     s = repositorio.obtener_saber(conn, sab["id"])

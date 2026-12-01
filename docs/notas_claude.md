@@ -23,6 +23,45 @@ Mis páginas en Relevo (las renombro con `git mv`, sin duplicados): `1_Mis_relev
 `4_Simulacro.py`, `5_Inventario.py` (antes 2_Inventario), `6_Validar.py` (antes 3_Validar) y `7_Relevos.py`.
 `1_Aportar.py` y tu `4_Acciones.py` se quedan en la carpeta, pero fuera del menú.
 
+## RELEVO — Cifras de la demo en vivo (Datos ilustrativos, modo sin internet)
+
+Las fija `tests/test_demo_completa.py` (recorrido por pantallas con AppTest) y `test_escenario_demo_de_relevo`.
+
+| Momento | Conocimiento respaldado (comprobado / declarado) | Dependencias críticas | Capital en riesgo | SAB-001 (solidez / riesgo) | Relevo |
+|---|---|---|---|---|---|
+| **Escenario demo** (`python -m seed.escenario_demo --desde-cero`) | **14,7 %** / 46,6 % | **7** | **$114.425.000** | 15,0 % / $16.150.000 | 1 completado (Jorge → Camilo, SAB-005), 1 en café (Andrés → Felipe, SAB-001), 1 laguna abierta |
+| Laura valida el procedimiento de Andrés | 18,2 % / 48,4 % | 7 | $108.091.667 | 48,3 % / $9.816.667 | laguna atendida (0 abiertas) |
+| **Andrés confirma: relevo completado** | **22,7 %** / 52,8 % | **6** | **$100.175.000** | 90,0 % / $1.900.000 | Felipe nivel 2 comprobado, documentación nivel 3 |
+
+- **Riesgo eliminado por el relevo de la demo:** **$14.250.000** (SAB-001: de $16.150.000 a $1.900.000).
+  **Bono de Andrés:** 5 % = **$712.500** (pendiente). Andrés recibe el título de **Mentor** (1 persona formada).
+- **Relevo histórico del escenario:** Jorge → Camilo en SAB-005 eliminó **$3.000.000** ($3.400.000 → $400.000);
+  bono de **$150.000**, ya pagado por Laura.
+- **Totales tras la demo:** 2 relevos completados, riesgo eliminado acumulado **$17.250.000**, bonos pagados
+  $150.000 y por pagar $712.500. Ahorro comprobado por acciones de mejora: $350.000 (no cambia).
+- **En el café, la IA (tu modo sin internet) le pregunta a Andrés por la laguna** «¿Qué hago si la DIAN rechaza
+  el DEX?». Al validar el procedimiento, la laguna queda atendida. Después el Asistente le responde a Felipe
+  citando a Andrés.
+
+### Decisiones de Claude en Relevo (para que las expliques igual en el documento)
+1. **La reducción del bono es la de todo el relevo:** capital en riesgo del saber al crear el relevo (guardado en
+   la bitácora) menos el que queda al completarlo. Incluye lo que bajó al validar el procedimiento, que es fruto
+   del café del mentor. Coincide con la «reducción estimada» que ve el responsable al crear el relevo.
+2. El **bono es para el mentor**; el título `titulo_mentor` se guarda con `estado = 'pagado'` (= entregado).
+3. **Nivel del aprendiz al completar:** 2 comprobado. Si tenía un nivel mayor ya comprobado, se conserva; si solo
+   estaba declarado, queda en 2 comprobado (no se «comprueba» un nivel que nadie verificó).
+4. Validar un procedimiento sube la documentación a 2 (declarada y comprobada) **sin bajarla nunca**; completar
+   el relevo, a 3. Las **lagunas del saber se marcan atendidas** al validar su procedimiento.
+5. Si alguien marca una respuesta del Asistente como «no me sirvió», esa consulta pasa a ser **laguna**.
+6. El estado de un procedimiento (`borrador → aprobado_autor → validado`) se actualiza en la misma fila, con su
+   entrada en la bitácora; el **contenido y la versión no se pueden editar** (trigger): corregir = fila nueva.
+7. **Nadie valida lo propio** también en Relevo: el autor no valida su procedimiento; quien recibe un bono no
+   lo marca como pagado; solo un responsable crea relevos.
+8. El escenario demo se arma siempre en **modo sin internet** (`RELEVO_SIN_INTERNET=1` solo durante la carga),
+   para que las cifras sean idénticas en cualquier equipo.
+9. No implementé `calculos.cobertura_procesos(conn)`: no está en `docs/especificacion_relevo.md`. Tu Balance y tu
+   PDF la llaman con manejo seguro. Si la necesitas, dime la firma y la fórmula y la agrego.
+
 ## RELEVO — Funciones listas para ti (core/relevo.py, repositorio, calculos)
 
 - Contrato cumplido: `repositorio.registrar_consulta`, `marcar_utilidad_consulta`, `procedimientos_validados`

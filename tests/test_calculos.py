@@ -439,30 +439,27 @@ def test_ahorro_coincide_con_acciones_de_gemini(conn_piloto):
 
 # --- Bloque 7: escenario demo -------------------------------------------------------------
 
-def test_escenario_demo_y_demo_en_vivo(conn):
+def test_escenario_demo_de_relevo(conn, monkeypatch):
+    from core import relevo
     from seed.escenario_demo import cargar_escenario
 
+    monkeypatch.setenv("RELEVO_SIN_INTERNET", "1")
     assert cargar_escenario(conn) is True
     assert cargar_escenario(conn) is False  # no se duplica
-    assert repositorio.contar_pendientes(conn) == 0
-    assert conn.execute("SELECT COUNT(*) FROM aporte WHERE estado = 'validado'").fetchone()[0] == 5
+    assert all(p["acepta_pacto"] for p in repositorio.listar_personas(conn))
     b = calculos.indicadores_empresa(conn)
-    assert b["icc_verificado"] == pytest.approx(390 / 47)           # 8,3 %
-    assert b["capital_riesgo_total"] == pytest.approx(117_425_000)
-    assert b["dependencias_verificadas"] == 8
-    assert b["ahorro_comprobado"] == pytest.approx(350_000)        # (20 − 6) h × $25.000
-    assert repositorio.evidencias_sueltas_por_validar(conn) == []
-
-    # Demo en vivo: Andrés le enseña a Felipe; Laura valida a Felipe en nivel 2.
-    andres, felipe, laura = (_id_persona(conn, n) for n in ("Andrés", "Felipe", "Laura"))
-    sab = _saber(conn, "SAB-001")["id"]
-    aporte = repositorio.registrar_aporte(conn, andres, "ensene", "Le enseñé a Felipe el DEX", sab)
-    repositorio.validar_aporte(conn, laura, aporte, {"tipo": "dominio", "persona_id": felipe, "nivel": 2})
-    d = calculos.indicadores_empresa(conn)
-    assert d["icc_verificado"] == pytest.approx(515 / 47)            # 11,0 %
-    assert d["capital_riesgo_total"] == pytest.approx(112_675_000)
-    assert d["dependencias_verificadas"] == 7
-    assert d["ahorro_comprobado"] == pytest.approx(350_000)
+    assert b["icc_verificado"] == pytest.approx(690 / 47)            # 14,7 %
+    assert b["capital_riesgo_total"] == pytest.approx(114_425_000)
+    assert b["dependencias_verificadas"] == 7
+    assert b["ahorro_comprobado"] == pytest.approx(350_000)
+    r = calculos.indicadores_relevo(conn)
+    assert (r["relevos_completados"], r["relevos_activos"], r["lagunas_abiertas"]) == (1, 1, 1)
+    assert r["bonos_pagados_cop"] == pytest.approx(150_000) and r["bonos_pendientes_cop"] == 0
+    assert r["riesgo_eliminado_cop"] == pytest.approx(3_000_000)      # SAB-005: $3.400.000 → $400.000
+    demo = repositorio.listar_relevos(conn, estado="cafe")
+    assert [(d["saber_codigo"], d["mentor_nombre"], d["aprendiz_nombre"]) for d in demo] == [("SAB-001", "Andrés", "Felipe")]
+    assert repositorio.obtener_dominio(conn, _saber(conn, "SAB-001")["id"], _id_persona(conn, "Felipe")) is None
+    assert relevo.capital_riesgo_inicial(conn, demo[0]["id"]) == pytest.approx(16_150_000)
 
 
 # --- Noche: evolución de la solidez, búsqueda y bloqueo de PIN ------------------------------

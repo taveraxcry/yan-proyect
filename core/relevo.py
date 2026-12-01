@@ -223,8 +223,24 @@ def crear_relevo(conn: sqlite3.Connection, actor: int, saber_id: int, mentor_id:
     with conn:
         id_ = _insertar(conn, "relevo", datos)
         _log(conn, actor, "crear", "relevo", id_, None,
-             {**datos, "saber": saber["codigo"], "mentor": mentor["nombre"], "aprendiz": aprendiz["nombre"]})
+             {**datos, "saber": saber["codigo"], "mentor": mentor["nombre"], "aprendiz": aprendiz["nombre"],
+              "capital_riesgo_inicial": capital_riesgo_saber(conn, saber_id)})
     return id_
+
+
+def capital_riesgo_saber(conn: sqlite3.Connection, saber_id: int) -> float:
+    """Capital en riesgo (verificado) de un saber en este momento."""
+    return next((e["capital_riesgo"] for e in repositorio.evaluaciones(conn) if e["id"] == saber_id), 0.0)
+
+
+def capital_riesgo_inicial(conn: sqlite3.Connection, relevo_id: int) -> float | None:
+    """Capital en riesgo del saber cuando se creó el relevo (guardado en la bitácora), o None."""
+    from core import bitacora
+
+    for entrada in bitacora.listar(conn, "relevo", relevo_id):
+        if entrada["accion"] == "crear":
+            return (entrada["detalle"].get("despues") or {}).get("capital_riesgo_inicial")
+    return None
 
 
 def sugerir_relevos(conn: sqlite3.Connection) -> list[dict[str, Any]]:
@@ -485,6 +501,9 @@ def confirmar_mentor(conn: sqlite3.Connection, actor: int, relevo_id: int) -> di
     """El mentor confirma «Lo vi hacer la tarea». Con el simulacro aprobado, completa el relevo:
     aprendiz nivel 2 verificado, documentación nivel 3, bono (pendiente) y título de Mentor.
 
+    La reducción es la de todo el relevo: capital en riesgo del saber al crear el relevo menos el
+    que queda al completarlo; el bono es porcentaje_bono × esa reducción.
+
     Devuelve {"antes", "despues", "reduccion", "bono", "porcentaje"}.
     """
     relevo = _relevo(conn, relevo_id)
@@ -524,7 +543,13 @@ def confirmar_mentor(conn: sqlite3.Connection, actor: int, relevo_id: int) -> di
             _actualizar(conn, "saber", saber["id"], doc)
             _log(conn, actor, "validar", "saber", saber["id"], antes_doc, doc, nota)
         despues = repositorio.balance(conn)
-        reduccion = calculos.reduccion_riesgo(antes["capital_riesgo_total"], despues["capital_riesgo_total"])
+        # Reducción de todo el relevo: capital en riesgo del saber al crearlo vs. al completarlo
+        # (incluye lo que bajó al validar el procedimiento del mentor).
+        inicial = capital_riesgo_inicial(conn, relevo_id)
+        final = capital_riesgo_saber(conn, relevo["saber_id"])
+        reduccion = calculos.reduccion_riesgo(
+            inicial if inicial is not None else antes["capital_riesgo_total"],
+            final if inicial is not None else despues["capital_riesgo_total"])
         monto = calculos.bono(reduccion, porcentaje)
         for tipo, valor in (("bono", monto), ("titulo_mentor", None)):
             datos = {"persona_id": relevo["mentor_id"], "relevo_id": relevo_id, "tipo": tipo, "monto_cop": valor,
