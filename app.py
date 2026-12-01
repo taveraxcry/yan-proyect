@@ -16,7 +16,15 @@ sys.path.insert(0, str(RAIZ))
 
 import streamlit as st  # noqa: E402
 
-from core import auth, config, especialistas, relevo, repositorio  # noqa: E402
+try:
+    from core import auth, config, especialistas, relevo, repositorio  # noqa: E402
+except Exception:  # noqa: BLE001 — si un módulo no carga en el servidor, se avisa y el detalle queda en el log
+    import logging
+    import traceback
+
+    logging.getLogger("sigci").error("La app no pudo cargar sus módulos:\n%s", traceback.format_exc())
+    st.error("😕 La aplicación no pudo iniciar. El detalle quedó en el registro del servidor (Manage app → logs).")
+    st.stop()
 
 st.set_page_config(
     page_title=f"{config.NOMBRE_APP} · Negocios Internacionales",

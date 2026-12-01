@@ -1,8 +1,9 @@
-streamlit>=1.50
-plotly>=5.20
-fpdf2>=2.7.9
-Pillow>=10.3
-pillow-heif>=0.18
-pandas>=2.1
+# Versiones exactas con las que pasan las pruebas (evita combinaciones nuevas al reconstruir en Streamlit Cloud)
+streamlit==1.67.0
+plotly==7.2.0
+fpdf2==2.9.0
+Pillow==13.0.0
+pillow-heif==1.9.0
+pandas==3.1.2
+requests==2.34.2
 pytest>=8.0
-requests>=2.31
