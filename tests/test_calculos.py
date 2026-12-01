@@ -561,11 +561,11 @@ def test_contar_por_validar_incluye_evidencias_sueltas(conn_piloto):
 
     jorge, luis = _id_persona(conn_piloto, "Jorge"), _id_persona(conn_piloto, "Luis")
     sab = _saber(conn_piloto, "SAB-012")
-    assert repositorio.contar_por_validar(conn_piloto) == {"aportes": 0, "evidencias": 0, "total": 0}
+    assert repositorio.contar_por_validar(conn_piloto) == {"aportes": 0, "evidencias": 0, "procedimientos": 0, "total": 0}
     repositorio.registrar_aporte(conn_piloto, luis, "solucion", "Cambié la correa de la trilladora", sab["id"])
     meta = repositorio.guardar_texto("SAB-012", "Registro de la acción")
     acciones.registrar_evidencia_accion(conn_piloto, jorge, sab["id"], meta)
-    assert repositorio.contar_por_validar(conn_piloto) == {"aportes": 1, "evidencias": 1, "total": 2}
+    assert repositorio.contar_por_validar(conn_piloto) == {"aportes": 1, "evidencias": 1, "procedimientos": 0, "total": 2}
 
 
 def test_descartar_archivos_sin_registrar(conn_piloto):

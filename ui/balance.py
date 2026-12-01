@@ -185,6 +185,38 @@ def mostrar_balance(conn: sqlite3.Connection) -> None:
             value=calculos.formato_pesos(indicadores["ahorro_comprobado"]),
         )
 
+    # Indicadores de Relevo (se muestran cuando existen las tablas/cálculos de Relevo)
+    if hasattr(calculos, "indicadores_relevo"):
+        try:
+            ind_rel = calculos.indicadores_relevo(conn)
+        except Exception:
+            ind_rel = None
+        if ind_rel:
+            st.markdown("### Estado de los relevos y reconocimientos")
+            r1, r2, r3, r4 = st.columns(4)
+            r1.metric(
+                "Relevos completados",
+                str(ind_rel.get("relevos_completados", 0)),
+                delta=f"Activos: {ind_rel.get('relevos_activos', 0)}",
+                delta_color="off",
+            )
+            r2.metric(
+                "Saberes capturados",
+                str(ind_rel.get("saberes_capturados", 0)),
+                delta=f"Lagunas abiertas: {ind_rel.get('lagunas_abiertas', 0)}",
+                delta_color="off",
+            )
+            r3.metric(
+                "Riesgo eliminado",
+                calculos.formato_pesos(ind_rel.get("riesgo_eliminado_cop", 0)),
+            )
+            r4.metric(
+                "Bonos por pagar",
+                calculos.formato_pesos(ind_rel.get("bonos_pendientes_cop", 0)),
+                delta=f"Pagados: {calculos.formato_pesos(ind_rel.get('bonos_pagados_cop', 0))}",
+                delta_color="off",
+            )
+
     evaluaciones = repositorio.evaluaciones(conn)
     if not evaluaciones:
         st.info("Aún no hay saberes registrados en el inventario.")

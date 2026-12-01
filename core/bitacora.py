@@ -80,6 +80,10 @@ def historial_saber(conn: sqlite3.Connection, saber_id: int) -> list[dict[str, A
            OR (b.entidad = 'aporte' AND b.entidad_id IN (SELECT id FROM aporte WHERE saber_id = :s))
            OR (b.entidad = 'evidencia' AND b.entidad_id IN (SELECT id FROM evidencia WHERE saber_id = :s))
            OR (b.entidad = 'accion_mejora' AND b.entidad_id IN (SELECT id FROM accion_mejora WHERE saber_id = :s))
+           OR (b.entidad = 'relevo' AND b.entidad_id IN (SELECT id FROM relevo WHERE saber_id = :s))
+           OR (b.entidad = 'procedimiento' AND b.entidad_id IN (SELECT id FROM procedimiento WHERE saber_id = :s))
+           OR (b.entidad = 'reconocimiento' AND b.entidad_id IN (SELECT rc.id FROM reconocimiento rc
+               JOIN relevo r ON r.id = rc.relevo_id WHERE r.saber_id = :s))
         ORDER BY b.id DESC
     """
     filas = []
@@ -98,6 +102,9 @@ _ENTIDADES = {
     "empresa": "los datos de la empresa", "persona": "una persona", "saber": "el saber",
     "dominio": "el nivel de una persona", "aporte": "un aporte", "evidencia": "una evidencia",
     "accion_mejora": "una acción de mejora",
+    "relevo": "un relevo", "entrevista": "un café con la IA", "mensaje": "un mensaje del café",
+    "procedimiento": "un procedimiento", "consulta": "una pregunta al asistente", "simulacro": "un simulacro",
+    "reconocimiento": "un reconocimiento",
 }
 
 

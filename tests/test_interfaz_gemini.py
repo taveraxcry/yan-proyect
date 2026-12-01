@@ -83,12 +83,14 @@ def test_balance_renderiza_metricas_y_componentes(entorno_ui):
     at.run()
 
     assert not at.exception
-    assert len(at.metric) == 4
+    assert len(at.metric) >= 4
     etiquetas = [m.label for m in at.metric]
     assert "Conocimiento respaldado" in etiquetas
     assert "Dependencias críticas" in etiquetas
     assert "Capital en riesgo total" in etiquetas
     assert "Ahorro comprobado" in etiquetas
+    assert "Relevos completados" in etiquetas
+    assert "Riesgo eliminado" in etiquetas
 
 
 def test_colaborador_no_puede_entrar_a_acciones_ni_reporte(entorno_ui):
@@ -189,3 +191,52 @@ def test_acciones_crear_y_cerrar_en_interfaz(entorno_ui):
     ac_final = acciones.obtener_accion(conn, ac_id)
     assert ac_final["estado"] == "cerrada"
     assert ac_final["valor_despues"] == pytest.approx(2.0)
+
+
+def test_asistente_y_paginas_relevo_sin_errores(entorno_ui, monkeypatch):
+    monkeypatch.setenv("RELEVO_SIN_INTERNET", "1")
+    andres = entorno_ui["personas"]["Andrés"]
+    laura = entorno_ui["personas"]["Laura"]
+
+    # Asistente abre para colaborador sin errores
+    at_asist = AppTest.from_file(_ruta_pagina("3_Asistente.py"), default_timeout=15)
+    _configurar_sesion(at_asist, andres)
+    at_asist.run()
+    assert not at_asist.exception
+
+    # Página 8 (Reporte y configuración Relevo): bloqueada para colaborador, abre para responsable
+    at_rep_col = AppTest.from_file(_ruta_pagina("8_Reporte_y_configuracion.py"), default_timeout=15)
+    _configurar_sesion(at_rep_col, andres)
+    at_rep_col.run()
+    assert not at_rep_col.exception
+    assert len(at_rep_col.error) >= 1
+
+    at_rep = AppTest.from_file(_ruta_pagina("8_Reporte_y_configuracion.py"), default_timeout=20)
+    _configurar_sesion(at_rep, laura)
+    at_rep.run()
+    assert not at_rep.exception
+
+    # Página 9 (Ayuda Relevo): sin jerga académica para colaborador, con SECI para responsable
+    at_ay_col = AppTest.from_file(_ruta_pagina("9_Ayuda.py"), default_timeout=15)
+    _configurar_sesion(at_ay_col, andres)
+    at_ay_col.run()
+    assert not at_ay_col.exception
+    txt_col = " ".join(
+        [m.value for m in at_ay_col.markdown]
+        + [h.value for h in at_ay_col.header]
+        + [str(df.value.to_dict()) for df in at_ay_col.dataframe]
+    ).lower()
+    assert "capital estructural" not in txt_col
+    assert "seci" not in txt_col
+
+    at_ay_resp = AppTest.from_file(_ruta_pagina("9_Ayuda.py"), default_timeout=15)
+    _configurar_sesion(at_ay_resp, laura)
+    at_ay_resp.run()
+    assert not at_ay_resp.exception
+    txt_resp = " ".join(
+        [m.value for m in at_ay_resp.markdown]
+        + [h.value for h in at_ay_resp.header]
+        + [str(df.value.to_dict()) for df in at_ay_resp.dataframe]
+    )
+    assert "SECI" in txt_resp
+    assert "3,42" in txt_resp

@@ -227,6 +227,84 @@ def normalizar_texto(texto: Any) -> str:
 
 
 # ---------------------------------------------------------------------------
+# Relevo: reducción de riesgo, bono, simulacro e indicadores
+# ---------------------------------------------------------------------------
+
+def reduccion_riesgo(antes: float, despues: float) -> float:
+    """Cuánto capital en riesgo se eliminó: antes − después (en COP)."""
+    return antes - despues
+
+
+def bono(reduccion: float, porcentaje: float) -> float:
+    """Bono del mentor = porcentaje × reducción del riesgo (nunca negativo)."""
+    return max(0.0, reduccion) * porcentaje
+
+
+def dominios_tras_relevo(dominios: Iterable[Mapping[str, Any]], aprendiz_id: int | None) -> list[dict[str, Any]]:
+    """Dominios del saber como quedarían al completar el relevo: el aprendiz con nivel 2 verificado."""
+    resultado, encontrado = [], False
+    for d in dominios:
+        d = dict(d)
+        if aprendiz_id is not None and d.get("persona_id") == aprendiz_id:
+            if not (d.get("verificado") and int(d["nivel"]) >= config.NIVEL_APRENDIZ_COMPLETADO):
+                d["nivel"] = config.NIVEL_APRENDIZ_COMPLETADO
+            d["verificado"] = 1
+            encontrado = True
+        resultado.append(d)
+    if not encontrado:
+        resultado.append({"persona_id": aprendiz_id, "nivel": config.NIVEL_APRENDIZ_COMPLETADO, "verificado": 1})
+    return resultado
+
+
+def estimar_reduccion_relevo(
+    saber: Mapping[str, Any], dominios: Iterable[Mapping[str, Any]], valor_hora: float,
+    costo_dia_parada: float, aprendiz_id: int | None = None,
+) -> dict[str, float]:
+    """Capital en riesgo del saber antes y después de completar un relevo (aprendiz con nivel 2
+    verificado y documentación probada por otra persona, nivel 3), y la reducción estimada."""
+    dominios = list(dominios)
+    antes = evaluar_saber(saber, dominios, valor_hora, costo_dia_parada)["capital_riesgo"]
+    saber_despues = dict(saber)
+    saber_despues["nivel_doc_verificado"] = max(int(saber["nivel_doc_verificado"]), config.NIVEL_DOC_RELEVO_COMPLETO)
+    saber_despues["nivel_doc_declarado"] = max(int(saber["nivel_doc_declarado"]), config.NIVEL_DOC_RELEVO_COMPLETO)
+    despues = evaluar_saber(saber_despues, dominios_tras_relevo(dominios, aprendiz_id),
+                            valor_hora, costo_dia_parada)["capital_riesgo"]
+    return {"antes": antes, "despues": despues, "reduccion": reduccion_riesgo(antes, despues)}
+
+
+def puntaje_simulacro(preguntas: list[Mapping[str, Any]], respuestas: list[int | None]) -> float:
+    """Fracción de respuestas correctas (0 a 1). Sin preguntas, 0."""
+    if not preguntas:
+        return 0.0
+    aciertos = sum(1 for i, p in enumerate(preguntas)
+                   if i < len(respuestas) and respuestas[i] is not None and int(respuestas[i]) == int(p["correcta"]))
+    return aciertos / len(preguntas)
+
+
+def simulacro_aprobado(puntaje: float) -> bool:
+    """Se aprueba con 80 % o más."""
+    return puntaje >= config.UMBRAL_SIMULACRO - 1e-9
+
+
+def resumen_relevo(
+    relevos: Iterable[Mapping[str, Any]], procedimientos: Iterable[Mapping[str, Any]],
+    consultas: Iterable[Mapping[str, Any]], reconocimientos: Iterable[Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Indicadores de Relevo a partir de filas de las tablas (función pura)."""
+    relevos, reconocimientos = list(relevos), list(reconocimientos)
+    bonos = [r for r in reconocimientos if r["tipo"] == "bono"]
+    return {
+        "relevos_activos": sum(1 for r in relevos if r["estado"] != "completado"),
+        "relevos_completados": sum(1 for r in relevos if r["estado"] == "completado"),
+        "saberes_capturados": len({p["saber_id"] for p in procedimientos if p["estado"] == "validado"}),
+        "lagunas_abiertas": sum(1 for c in consultas if c["es_laguna"] and not c["atendida"]),
+        "bonos_pendientes_cop": sum(b["monto_cop"] or 0 for b in bonos if b["estado"] == "pendiente"),
+        "bonos_pagados_cop": sum(b["monto_cop"] or 0 for b in bonos if b["estado"] == "pagado"),
+        "riesgo_eliminado_cop": sum(b["reduccion_riesgo_cop"] or 0 for b in bonos),
+    }
+
+
+# ---------------------------------------------------------------------------
 # Atajos con conexión (firmas acordadas con Gemini). Leen con core/repositorio.py
 # y calculan con las funciones puras de arriba.
 # ---------------------------------------------------------------------------
@@ -237,6 +315,14 @@ def tabla_saberes(conn: "sqlite3.Connection") -> list[dict[str, Any]]:
     from core import repositorio  # import local: repositorio importa este módulo
 
     return repositorio.evaluaciones(conn)
+
+
+def indicadores_relevo(conn: "sqlite3.Connection") -> dict[str, Any]:
+    """relevos_activos, relevos_completados, saberes_capturados, lagunas_abiertas,
+    bonos_pendientes_cop, bonos_pagados_cop y riesgo_eliminado_cop."""
+    from core import repositorio
+
+    return resumen_relevo(*repositorio.datos_relevo(conn))
 
 
 def indicadores_empresa(conn: "sqlite3.Connection") -> dict[str, Any]:

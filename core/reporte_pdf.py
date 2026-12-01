@@ -89,12 +89,13 @@ class _PDFSIGCI(FPDF):
     def header(self) -> None:
         if self.page_no() == 1:
             return
+        nombre_app = getattr(config, "NOMBRE_APP", "Relevo")
         self.set_font(self.familia, "I", 8)
         self.set_text_color(*_RGB_GRIS)
         self.cell(
             0,
             6,
-            self.texto_seguro(f"SIGCI — Reporte de Capital Intelectual · {self.nombre_empresa}"),
+            self.texto_seguro(f"{nombre_app} — Reporte de Capital Intelectual · {self.nombre_empresa}"),
             align="L",
             new_x="LMARGIN",
             new_y="NEXT",
@@ -194,14 +195,16 @@ def generar_pdf(conn: sqlite3.Connection, persona_id: int | None) -> bytes:
     pdf.add_page()
 
     # Banda superior de portada
+    nombre_app = getattr(config, "NOMBRE_APP", "Relevo")
+    lema = getattr(config, "LEMA", "Sistema de Gestión del Conocimiento e Indicadores")
     pdf.set_fill_color(*_RGB_PRIMARIO)
     pdf.rect(0, 0, pdf.w, 34, style="F")
     pdf.set_y(10)
     pdf.set_font(pdf.familia, "B", 20)
     pdf.set_text_color(255, 255, 255)
-    pdf.cell(0, 10, pdf.texto_seguro("SIGCI — Reporte de Capital Intelectual"), align="C", new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 10, pdf.texto_seguro(f"{nombre_app} — Reporte de Capital Intelectual"), align="C", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font(pdf.familia, "", 10)
-    pdf.cell(0, 6, pdf.texto_seguro("Sistema de Gestión del Conocimiento e Indicadores"), align="C", new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 6, pdf.texto_seguro(lema), align="C", new_x="LMARGIN", new_y="NEXT")
 
     pdf.ln(16)
     pdf.set_text_color(*_RGB_TEXTO)

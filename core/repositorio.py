@@ -362,10 +362,11 @@ def contar_pendientes(conn: sqlite3.Connection) -> int:
 def contar_por_validar(conn: sqlite3.Connection) -> dict[str, int]:
     """Lo que espera revisión de un responsable: aportes en revisión y evidencias sueltas sin comprobar."""
     aportes = contar_pendientes(conn)
-    evidencias = conn.execute(
-        "SELECT COUNT(*) FROM evidencia WHERE aporte_id IS NULL AND soporte = 'soportado'"
-    ).fetchone()[0]
-    return {"aportes": aportes, "evidencias": evidencias, "total": aportes + evidencias}
+    evidencias = len(evidencias_sueltas_por_validar(conn))
+    procedimientos = conn.execute(
+        "SELECT COUNT(*) FROM procedimiento WHERE estado = 'aprobado_autor'").fetchone()[0]
+    return {"aportes": aportes, "evidencias": evidencias, "procedimientos": procedimientos,
+            "total": aportes + evidencias + procedimientos}
 
 
 def descartar_archivos_sin_registrar(metas: list[dict[str, Any]]) -> None:
@@ -482,7 +483,9 @@ def evidencias_sueltas_por_validar(conn: sqlite3.Connection) -> list[dict[str, A
     sql = (
         "SELECT e.*, p.nombre AS subido_por_nombre, s.codigo AS saber_codigo, s.nombre AS saber_nombre "
         "FROM evidencia e LEFT JOIN persona p ON p.id = e.subido_por LEFT JOIN saber s ON s.id = e.saber_id "
-        "WHERE e.aporte_id IS NULL AND e.soporte = 'soportado' ORDER BY e.id"
+        "WHERE e.aporte_id IS NULL AND e.soporte = 'soportado' "
+        "AND e.id NOT IN (SELECT evidencia_id FROM procedimiento WHERE evidencia_id IS NOT NULL) "
+        "AND e.id NOT IN (SELECT evidencia_id FROM mensaje WHERE evidencia_id IS NOT NULL) ORDER BY e.id"
     )
     return [dict(r) for r in conn.execute(sql).fetchall()]
 
@@ -657,3 +660,234 @@ def es_piloto(conn: sqlite3.Connection) -> bool:
         ("%Carga del piloto%",),
     ).fetchone()
     return marca is not None
+
+
+# ---------------------------------------------------------------------------
+# Relevo: pacto, consultas y lecturas (las escrituras del ciclo están en core/relevo.py)
+# ---------------------------------------------------------------------------
+
+def ahora_colombia() -> str:
+    """Fecha y hora actual de Colombia en texto ISO (para fecha_pacto)."""
+    from datetime import datetime, timedelta, timezone
+
+    return datetime.now(timezone(timedelta(hours=config.ZONA_HORARIA_HORAS))).strftime("%Y-%m-%d %H:%M:%S")
+
+
+def aceptar_pacto(conn: sqlite3.Connection, persona_id: int) -> None:
+    """La persona acepta el pacto (Ley 1581 de 2012): se guarda la fecha y queda en la bitácora."""
+    persona = obtener_persona(conn, persona_id)
+    if persona is None:
+        raise ErrorSIGCI("La persona no existe.")
+    if persona.get("acepta_pacto"):
+        return
+    fecha = ahora_colombia()
+    with conn:
+        _actualizar(conn, "persona", persona_id, {"acepta_pacto": 1, "fecha_pacto": fecha})
+        _log(conn, persona_id, "modificar", "persona", persona_id,
+             {"acepta_pacto": 0}, {"acepta_pacto": 1, "fecha_pacto": fecha},
+             "Aceptó el pacto de Relevo (Ley 1581 de 2012)")
+
+
+def registrar_consulta(
+    conn: sqlite3.Connection, persona_id: int, pregunta: str, respuesta: str | None,
+    fuentes: list[dict[str, Any]] | None, es_laguna: bool, saber_id: int | None,
+) -> int:
+    """Guarda una pregunta al Asistente con su respuesta y fuentes. Devuelve el id de la consulta."""
+    import json
+
+    if not pregunta or not pregunta.strip():
+        raise ErrorSIGCI("Escribe tu pregunta.")
+    datos = {
+        "persona_id": persona_id, "pregunta": pregunta.strip(), "respuesta": respuesta,
+        "fuentes_json": json.dumps(fuentes or [], ensure_ascii=False), "es_laguna": int(bool(es_laguna)),
+        "saber_id": saber_id,
+    }
+    with conn:
+        id_ = _insertar(conn, "consulta", datos)
+        _log(conn, persona_id, "crear", "consulta", id_, None,
+             {"pregunta": datos["pregunta"], "es_laguna": datos["es_laguna"], "saber_id": saber_id})
+    return id_
+
+
+def marcar_utilidad_consulta(conn: sqlite3.Connection, persona_id: int, consulta_id: int, util: bool) -> None:
+    """La persona dice si la respuesta le sirvió. Si no sirvió, la consulta queda como laguna."""
+    actual = _fila(conn, "consulta", consulta_id)
+    if actual is None:
+        raise ErrorSIGCI("La consulta no existe.")
+    if actual["persona_id"] != persona_id:
+        raise ErrorSIGCI("Solo quien hizo la pregunta puede calificar la respuesta.")
+    cambios = {"util": int(bool(util))}
+    if not util:
+        cambios["es_laguna"] = 1
+    antes, despues = _diferencias(actual, cambios)
+    if not despues:
+        return
+    with conn:
+        _actualizar(conn, "consulta", consulta_id, despues)
+        _log(conn, persona_id, "modificar", "consulta", consulta_id, antes, despues)
+
+
+def lagunas_abiertas(conn: sqlite3.Connection, saber_id: int | None = None) -> list[dict[str, Any]]:
+    """Preguntas que el Asistente no pudo responder y que ningún procedimiento validado ha cubierto."""
+    sql = ("SELECT c.*, p.nombre AS persona_nombre, s.codigo AS saber_codigo, s.nombre AS saber_nombre "
+           "FROM consulta c LEFT JOIN persona p ON p.id = c.persona_id LEFT JOIN saber s ON s.id = c.saber_id "
+           "WHERE c.es_laguna = 1 AND c.atendida = 0")
+    params: tuple = ()
+    if saber_id is not None:
+        sql += " AND c.saber_id = ?"
+        params = (saber_id,)
+    return [dict(r) for r in conn.execute(sql + " ORDER BY c.id", params).fetchall()]
+
+
+def listar_consultas(conn: sqlite3.Connection, persona_id: int | None = None) -> list[dict[str, Any]]:
+    """Consultas al Asistente (más recientes primero), opcionalmente de una persona."""
+    if persona_id is None:
+        filas = conn.execute("SELECT * FROM consulta ORDER BY id DESC").fetchall()
+    else:
+        filas = conn.execute("SELECT * FROM consulta WHERE persona_id = ? ORDER BY id DESC", (persona_id,)).fetchall()
+    return [dict(r) for r in filas]
+
+
+_SQL_RELEVO = (
+    "SELECT r.*, s.codigo AS saber_codigo, s.nombre AS saber_nombre, "
+    "m.nombre AS mentor_nombre, a.nombre AS aprendiz_nombre "
+    "FROM relevo r JOIN saber s ON s.id = r.saber_id JOIN persona m ON m.id = r.mentor_id "
+    "JOIN persona a ON a.id = r.aprendiz_id"
+)
+
+
+def obtener_relevo(conn: sqlite3.Connection, relevo_id: int) -> dict[str, Any] | None:
+    """Un relevo con nombres de saber, mentor y aprendiz, o None."""
+    r = conn.execute(_SQL_RELEVO + " WHERE r.id = ?", (relevo_id,)).fetchone()
+    return dict(r) if r else None
+
+
+def listar_relevos(conn: sqlite3.Connection, persona_id: int | None = None, saber_id: int | None = None,
+                   estado: str | None = None) -> list[dict[str, Any]]:
+    """Relevos (más recientes primero), filtrables por persona (como mentor o aprendiz), saber o estado."""
+    sql, params = _SQL_RELEVO + " WHERE 1=1", []
+    if persona_id is not None:
+        sql += " AND (r.mentor_id = ? OR r.aprendiz_id = ?)"
+        params += [persona_id, persona_id]
+    if saber_id is not None:
+        sql += " AND r.saber_id = ?"
+        params.append(saber_id)
+    if estado is not None:
+        sql += " AND r.estado = ?"
+        params.append(estado)
+    return [dict(r) for r in conn.execute(sql + " ORDER BY r.id DESC", params).fetchall()]
+
+
+def entrevista_de_relevo(conn: sqlite3.Connection, relevo_id: int) -> dict[str, Any] | None:
+    """La entrevista (café) más reciente de un relevo, o None."""
+    r = conn.execute("SELECT * FROM entrevista WHERE relevo_id = ? ORDER BY id DESC LIMIT 1", (relevo_id,)).fetchone()
+    return dict(r) if r else None
+
+
+def listar_mensajes(conn: sqlite3.Connection, entrevista_id: int) -> list[dict[str, Any]]:
+    """Mensajes del café en orden, con la ruta del audio si lo hay."""
+    sql = ("SELECT m.*, e.ruta AS audio_ruta, e.tipo_archivo AS audio_tipo FROM mensaje m "
+           "LEFT JOIN evidencia e ON e.id = m.evidencia_id WHERE m.entrevista_id = ? ORDER BY m.id")
+    return [dict(r) for r in conn.execute(sql, (entrevista_id,)).fetchall()]
+
+
+_SQL_PROC = (
+    "SELECT pr.*, s.codigo AS saber_codigo, s.nombre AS saber_nombre, p.nombre AS autor_nombre "
+    "FROM procedimiento pr JOIN saber s ON s.id = pr.saber_id LEFT JOIN persona p ON p.id = pr.autor_id"
+)
+
+
+def obtener_procedimiento(conn: sqlite3.Connection, procedimiento_id: int) -> dict[str, Any] | None:
+    """Un procedimiento (una versión) con nombres de saber y autor, o None."""
+    r = conn.execute(_SQL_PROC + " WHERE pr.id = ?", (procedimiento_id,)).fetchone()
+    return dict(r) if r else None
+
+
+def listar_procedimientos(conn: sqlite3.Connection, saber_id: int | None = None, relevo_id: int | None = None,
+                          estado: str | None = None) -> list[dict[str, Any]]:
+    """Versiones de procedimientos (más recientes primero), filtrables por saber, relevo o estado."""
+    sql, params = _SQL_PROC + " WHERE 1=1", []
+    for campo, valor in (("pr.saber_id", saber_id), ("pr.relevo_id", relevo_id), ("pr.estado", estado)):
+        if valor is not None:
+            sql += f" AND {campo} = ?"
+            params.append(valor)
+    return [dict(r) for r in conn.execute(sql + " ORDER BY pr.id DESC", params).fetchall()]
+
+
+def ultimo_procedimiento(conn: sqlite3.Connection, relevo_id: int) -> dict[str, Any] | None:
+    """La versión más reciente del procedimiento de un relevo, o None."""
+    lista = listar_procedimientos(conn, relevo_id=relevo_id)
+    return lista[0] if lista else None
+
+
+def procedimientos_validados(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+    """Última versión validada de cada saber: {id, saber_id, saber, autor, contenido_md}
+    (+ codigo, autor_id, version). Es la base de conocimiento del Asistente."""
+    vistos: set[int] = set()
+    resultado = []
+    for p in listar_procedimientos(conn, estado="validado"):  # de la más reciente a la más antigua
+        if p["saber_id"] in vistos:
+            continue
+        vistos.add(p["saber_id"])
+        resultado.append({
+            "id": p["id"], "saber_id": p["saber_id"], "saber": p["saber_nombre"], "codigo": p["saber_codigo"],
+            "autor": p["autor_nombre"], "autor_id": p["autor_id"], "version": p["version"],
+            "contenido_md": p["contenido_md"],
+        })
+    return resultado
+
+
+def listar_simulacros(conn: sqlite3.Connection, relevo_id: int) -> list[dict[str, Any]]:
+    """Intentos de simulacro de un relevo (más recientes primero), con preguntas y respuestas decodificadas."""
+    import json
+
+    filas = []
+    for r in conn.execute("SELECT * FROM simulacro WHERE relevo_id = ? ORDER BY id DESC", (relevo_id,)).fetchall():
+        d = dict(r)
+        d["preguntas"] = json.loads(d["preguntas_json"] or "[]")
+        d["respuestas"] = json.loads(d["respuestas_json"]) if d["respuestas_json"] else None
+        filas.append(d)
+    return filas
+
+
+def listar_reconocimientos(conn: sqlite3.Connection, persona_id: int | None = None,
+                           estado: str | None = None, tipo: str | None = None) -> list[dict[str, Any]]:
+    """Bonos y títulos de mentor, con nombres de persona, saber y aprendiz."""
+    sql = ("SELECT rc.*, p.nombre AS persona_nombre, s.codigo AS saber_codigo, s.nombre AS saber_nombre, "
+           "a.nombre AS aprendiz_nombre FROM reconocimiento rc JOIN persona p ON p.id = rc.persona_id "
+           "LEFT JOIN relevo r ON r.id = rc.relevo_id LEFT JOIN saber s ON s.id = r.saber_id "
+           "LEFT JOIN persona a ON a.id = r.aprendiz_id WHERE 1=1")
+    params: list[Any] = []
+    for campo, valor in (("rc.persona_id", persona_id), ("rc.estado", estado), ("rc.tipo", tipo)):
+        if valor is not None:
+            sql += f" AND {campo} = ?"
+            params.append(valor)
+    return [dict(r) for r in conn.execute(sql + " ORDER BY rc.id DESC", params).fetchall()]
+
+
+def logros_persona(conn: sqlite3.Connection, persona_id: int) -> dict[str, Any]:
+    """Logros: {titulos, bonos, saberes_aprendidos, procedimientos_autor, personas_formadas} (+ total_bonos_cop)."""
+    recon = listar_reconocimientos(conn, persona_id=persona_id)
+    titulos = [{"saber": r["saber_nombre"], "codigo": r["saber_codigo"], "aprendiz": r["aprendiz_nombre"],
+                "fecha": r["creado_en"]} for r in recon if r["tipo"] == "titulo_mentor"]
+    bonos = [{"id": r["id"], "saber": r["saber_nombre"], "codigo": r["saber_codigo"],
+              "monto_cop": r["monto_cop"] or 0, "reduccion_riesgo_cop": r["reduccion_riesgo_cop"] or 0,
+              "estado": r["estado"], "fecha": r["creado_en"]} for r in recon if r["tipo"] == "bono"]
+    completados = listar_relevos(conn, persona_id=persona_id, estado="completado")
+    aprendidos = [{"saber": r["saber_nombre"], "codigo": r["saber_codigo"], "mentor": r["mentor_nombre"],
+                   "fecha": r["completado_en"]} for r in completados if r["aprendiz_id"] == persona_id]
+    formadas = sorted({r["aprendiz_nombre"] for r in completados if r["mentor_id"] == persona_id})
+    autor = [p for p in procedimientos_validados(conn) if p["autor_id"] == persona_id]
+    return {
+        "titulos": titulos, "bonos": bonos, "saberes_aprendidos": aprendidos,
+        "procedimientos_autor": autor, "personas_formadas": formadas,
+        "total_bonos_cop": sum(b["monto_cop"] for b in bonos),
+    }
+
+
+def datos_relevo(conn: sqlite3.Connection) -> tuple[list, list, list, list]:
+    """Filas crudas para calculos.resumen_relevo: relevos, procedimientos, consultas y reconocimientos."""
+    def todas(tabla: str) -> list[dict[str, Any]]:
+        return [dict(r) for r in conn.execute(f"SELECT * FROM {tabla}").fetchall()]
+
+    return todas("relevo"), todas("procedimiento"), todas("consulta"), todas("reconocimiento")

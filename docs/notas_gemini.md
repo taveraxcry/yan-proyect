@@ -155,3 +155,33 @@ El código de `app.py`, `pages/1_Aportar.py`, `pages/2_Inventario.py` y `pages/3
 ### Resultado de 10 corridas consecutivas de `pytest -q`
 - **Pruebas de Gemini:** 10/10 corridas sin fallos (0 intermitencias).
 - **Suite completa (89 pruebas):** corridas 4 a 10 pasaron **89/89 en verde** consecutivamente (corridas 1 y 3 coincidieron momentáneamente con ediciones en curso de `app.py`/`core/repositorio.py` en paralelo).
+
+---
+
+## 10. Relevo — `core/ia.py` — LISTO ✅
+
+**Pruebas:** `tests/test_ia.py` (5/5 pruebas pasando en modo `sin_internet`).
+
+**Firmas exactas cumplidas:**
+- `ia.estado() -> dict {"disponible": bool, "modo": "ia" | "sin_internet", "detalle": str}`
+- `ia.siguiente_pregunta(saber: dict, mensajes: list[dict], lagunas: list[str] | None = None) -> dict {"texto": str, "modo": str, "terminar": bool}`
+- `ia.generar_procedimiento(saber: dict, mentor: str, mensajes: list[dict]) -> dict {"contenido_md": str, "modo": str}`
+- `ia.responder_consulta(pregunta: str, procedimientos: list[dict]) -> dict {"respuesta": str, "fuentes": [{"procedimiento_id", "saber", "autor"}], "es_laguna": bool, "modo": str}`
+- `ia.generar_simulacro(procedimiento: dict) -> dict {"preguntas": [{"pregunta", "opciones": [4], "correcta": int}], "modo": str}`
+
+**Notas para integración:**
+- Usa Groq (`https://api.groq.com/openai/v1/chat/completions`) con `requests` (ya instalado en `.venv`, sin nuevas dependencias) si `GROQ_API_KEY` existe en `os.environ` o `st.secrets`; si no hay clave, si `RELEVO_SIN_INTERNET=1`, o si falla la red, cae automáticamente al modo `"sin_internet"` con exactamente el mismo contrato.
+
+---
+
+## 11. Relevo — Certificado, Asistente, Balance, Reporte (pág. 8) y Ayuda (pág. 9) — LISTOS ✅
+
+- `core/certificado.py` + `tests/test_certificado.py`:
+  - `generar_certificado_mentor(empresa, mentor, saber, aprendiz, reduccion_riesgo_cop, bono_cop, fecha=None) -> bytes`
+  - `generar_certificado_relevo(conn, relevo_id) -> bytes`
+- `pages/3_Asistente.py`: chat de consultas sobre `repositorio.procedimientos_validados(conn)` usando `ia.responder_consulta`, registra consultas (`registrar_consulta`), detecta lagunas y permite calificar utilidad (`marcar_utilidad_consulta`).
+- `ui/balance.py`: muestra sección **"Estado de los relevos y reconocimientos"** automáticamente cuando `calculos.indicadores_relevo(conn)` está disponible.
+- `core/reporte_pdf.py`: usa `config.NOMBRE_APP` y `config.LEMA` dinámicamente.
+- `pages/8_Reporte_y_configuracion.py`: agrega `porcentaje_bono` en Empresa, estado de pacto en Personas y descarga de Certificado de Mentoría PDF por relevo completado.
+- `pages/9_Ayuda.py`: guía de Relevo (Pacto Ley 1581, ciclo Café → Procedimiento → Asistente → Simulacro → Reconocimiento) en lenguaje sencillo para colaboradores, y sección exclusiva para responsables con Intellectus, Sveiby, SECI (Nonaka y Takeuchi) y fórmulas con coma decimal.
+- `tests/test_interfaz_gemini.py`: ampliado con pruebas `AppTest` para `3_Asistente.py`, `8_Reporte_y_configuracion.py` y `9_Ayuda.py`.
