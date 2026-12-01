@@ -123,17 +123,22 @@ def requerir_sesion(rol: str | None = None) -> None:
 
 
 def conexion() -> "sqlite3.Connection":
-    """Conexión compartida (cacheada) a la base; carga el piloto si la base está vacía."""
+    """Conexión compartida (cacheada) a la base.
+
+    Si la base está completamente vacía (primera vez, o un servidor en la nube que arranca
+    sin data/), carga el escenario demo: piloto + avances validados + acción de mejora.
+    """
     import streamlit as st
 
     @st.cache_resource
     def _abrir() -> "sqlite3.Connection":
-        """Abre la base una sola vez por proceso y carga el piloto si está vacía."""
-        from core import db
-        from seed.piloto_cafe import cargar_piloto
+        """Abre la base una sola vez por proceso y carga el escenario demo si está vacía."""
+        from core import db, repositorio
+        from seed.escenario_demo import cargar_escenario
 
         conn = db.conectar()
-        cargar_piloto(conn)
+        if repositorio.obtener_empresa(conn) is None:
+            cargar_escenario(conn)
         return conn
 
     return _abrir()
