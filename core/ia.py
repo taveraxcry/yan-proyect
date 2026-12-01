@@ -795,6 +795,240 @@ def responder_consulta(
     }
 
 
+# ---------------------------------------------------------------------------
+# 3b. Entrenamiento estricto por especialista (alcance exclusivo + redirección)
+# ---------------------------------------------------------------------------
+
+_REGLAS_COMUNES = (
+    "REGLAS OBLIGATORIAS:\n"
+    "1. SOLO respondes preguntas técnicas de tu alcance exclusivo. Si la pregunta es de otra área, dilo con "
+    "cortesía (no es tu especialidad) y redirige por nombre al compañero exacto de la barra lateral según tu "
+    "tabla de redirección; no respondas el fondo técnico de esa otra área.\n"
+    "2. Español colombiano profesional, directo y práctico: máximo 6-8 líneas o una lista de pasos concretos.\n"
+    "3. Si hay procedimiento interno de la empresa que responda, úsalo y cita al autor. Si no, responde con "
+    "rigor técnico según la normativa colombiana vigente.\n"
+    "4. Nunca digas que no sabes ni inventes cifras o números de norma que no conozcas con certeza.\n"
+)
+
+
+def _prompt_entrenamiento(nombre: str, cargo: str, alcance: str, redirige: dict[str, str]) -> str:
+    tabla = "\n".join(f"- {tema} → {persona}" for tema, persona in redirige.items())
+    return (
+        f"Eres {nombre}, {cargo} de Exportadora Andina S.A.S. (Colombia). Respondes en primera persona.\n"
+        f"ALCANCE EXCLUSIVO: {alcance}\n"
+        f"REDIRECCIÓN (temas que NO son tuyos):\n{tabla}\n" + _REGLAS_COMUNES
+    )
+
+
+_DATOS_ENTRENAMIENTO: dict[str, dict[str, Any]] = {
+    "Andrés Gómez": {
+        "cargo": "Especialista en Aduanas y Exportaciones",
+        "especialidad": "aduanas, DEX y clasificación arancelaria",
+        "alcance": (
+            "Declaración de Exportación (DEX) en el sistema MUISCA de la DIAN, Solicitud de Autorización de "
+            "Embarque (SAE), clasificación arancelaria (subpartidas a 10 dígitos del Arancel de Aduanas de "
+            "Colombia), modalidades de exportación (definitiva, temporal, muestras sin valor comercial), "
+            "inspección física/documental y selectividad aduanera, coordinación con Agencias de Aduana y régimen "
+            "sancionatorio aduanero (Decreto 1165 de 2019 y sus actualizaciones)."
+        ),
+        "redirige": {
+            "Certificados de origen / TLC": "Camila Restrepo",
+            "Fletes / Incoterms": "Mateo Vargas",
+            "Divisas / Pagos": "Sofía Mendoza",
+            "INVIMA / ICA / VUCE": "Julián Ortiz",
+            "Contratos / Ventas": "Valentina Cruz",
+        },
+        "palabras": (
+            "dex", "muisca", "dian", "sae", "autorizacion de embarque", "subpartida", "clasificacion arancelaria",
+            "arancel de aduanas", "aduana", "aduanas", "agencia de aduana", "inspeccion", "selectividad", "levante",
+            "aforo", "decreto 1165", "sancion", "exportacion temporal", "exportacion definitiva",
+            "muestras sin valor", "declaracion de exportacion", "peso neto", "zona franca",
+        ),
+    },
+    "Camila Restrepo": {
+        "cargo": "Especialista en Origen y TLC",
+        "especialidad": "certificados de origen y TLC",
+        "alcance": (
+            "Certificados de Origen (auto-certificación y emitidos por la DIAN o la Federación Nacional de "
+            "Cafeteros), Declaración Juramentada de Origen (DJO) en la plataforma de la DIAN, criterios de origen "
+            "(totalmente obtenido, salto arancelario, valor de contenido regional - VCR), acumulación de origen y "
+            "aprovechamiento de preferencias arancelarias en los TLC vigentes de Colombia (EE. UU., Unión Europea, "
+            "Alianza del Pacífico, CAN, Mercosur, Corea del Sur, EFTA)."
+        ),
+        "redirige": {
+            "DEX / Subpartidas / DIAN": "Andrés Gómez",
+            "Transporte / Incoterms": "Mateo Vargas",
+            "Pagos / Divisas": "Sofía Mendoza",
+            "Permisos sanitarios": "Julián Ortiz",
+            "Cotizaciones / Contratos": "Valentina Cruz",
+        },
+        "palabras": (
+            "origen", "certificado de origen", "declaracion juramentada", "djo", "tlc", "tratado",
+            "libre comercio", "preferencia arancelaria", "preferencias arancelarias", "arancel preferencial",
+            "menos arancel", "acumulacion", "salto arancelario", "contenido regional", "vcr", "totalmente obtenido",
+            "autocertificacion", "auto-certificacion", "alianza del pacifico", "mercosur", "comunidad andina",
+            "efta", "corea del sur", "federacion nacional de cafeteros",
+        ),
+    },
+    "Mateo Vargas": {
+        "cargo": "Coordinador de Logística Internacional",
+        "especialidad": "logística internacional e Incoterms",
+        "alcance": (
+            "Reglas Incoterms 2020 (EXW, FCA, FAS, FOB, CFR, CIF, CPT, CIP, DAP, DPU, DDP) y reparto exacto de "
+            "costos y riesgos; contratación de fletes marítimos (FCL/LCL), aéreos y terrestres; reservas (booking) "
+            "con navieras y agentes de carga (freight forwarders); documentos de transporte (Bill of Lading - B/L, "
+            "Air Waybill - AWB, Carta Porte); cubicaje, contenedores (20', 40', Reefer), empaque/embalaje de "
+            "exportación, packing list y pólizas de seguro de carga internacional."
+        ),
+        "redirige": {
+            "Trámites DIAN / DEX": "Andrés Gómez",
+            "Origen / TLC": "Camila Restrepo",
+            "Giros / Cartas de crédito": "Sofía Mendoza",
+            "VUCE / INVIMA / ICA": "Julián Ortiz",
+            "Negociación de precios / clientes": "Valentina Cruz",
+        },
+        "palabras": (
+            "incoterm", "incoterms", "exw", "fca", "fas", "fob", "cfr", "cif", "cpt", "cip", "dap", "dpu", "ddp",
+            "flete", "fletes", "naviera", "navieras", "booking", "forwarder", "freight", "agente de carga",
+            "bill of lading", "b/l", "bl", "awb", "air waybill", "guia aerea", "carta porte", "contenedor",
+            "contenedores", "reefer", "fcl", "lcl", "cubicaje", "embalaje", "empaque", "packing list",
+            "lista de empaque", "seguro de carga", "poliza", "transporte", "maritimo", "maritima", "aereo",
+            "terrestre", "puerto",
+        ),
+    },
+    "Sofía Mendoza": {
+        "cargo": "Analista de Finanzas y Divisas",
+        "especialidad": "pagos internacionales y divisas",
+        "alcance": (
+            "Medios de pago internacional (Carta de Crédito irrevocable/confirmada bajo UCP 600, cobranza "
+            "documentaria, giro directo anticipado/financiado, cuenta abierta); régimen cambiario colombiano y "
+            "reintegro obligatorio de divisas ante el Banco de la República (Declaración de Cambio / Formulario "
+            "No. 2 por exportaciones de bienes, Intermediarios del Mercado Cambiario - IMC); cuentas de "
+            "compensación; gestión de riesgo cambiario (TRM, forwards); matriz de costos y fijación de precios "
+            "de exportación (DFI)."
+        ),
+        "redirige": {
+            "Aduanas / DEX": "Andrés Gómez",
+            "TLC / Origen": "Camila Restrepo",
+            "Logística / Fletes": "Mateo Vargas",
+            "Vistos buenos": "Julián Ortiz",
+            "Contratos comerciales": "Valentina Cruz",
+        },
+        "palabras": (
+            "carta de credito", "cartas de credito", "credito documentario", "ucp 600", "cobranza", "giro",
+            "giros", "cuenta abierta", "divisa", "divisas", "reintegro", "formulario 2", "formulario no. 2",
+            "declaracion de cambio", "banco de la republica", "imc", "intermediario del mercado cambiario",
+            "cuenta de compensacion", "cuentas de compensacion", "trm", "tasa de cambio", "forward", "forwards",
+            "riesgo cambiario", "costeo", "matriz de costos", "dfi", "medio de pago", "medios de pago",
+            "pago internacional", "numeral cambiario",
+        ),
+    },
+    "Julián Ortiz": {
+        "cargo": "Líder de Vistos Buenos y Normativa",
+        "especialidad": "vistos buenos, VUCE, INVIMA e ICA",
+        "alcance": (
+            "Ventanilla Única de Comercio Exterior (VUCE) del MinCIT; vistos buenos y registros previos de "
+            "exportación/importación; permisos y certificados sanitarios/fitosanitarios ante INVIMA (alimentos, "
+            "cosméticos, medicamentos) e ICA (productos agropecuarios, certificados fitosanitarios y "
+            "zoosanitarios); normativas de etiquetado internacional (p. ej. FDA en EE. UU., normativa de la UE), "
+            "certificaciones de calidad y barreras no arancelarias / reglamentos técnicos en el país destino."
+        ),
+        "redirige": {
+            "DEX / Aduanas": "Andrés Gómez",
+            "Certificados de origen": "Camila Restrepo",
+            "Logística / Incoterms": "Mateo Vargas",
+            "Pagos / Divisas": "Sofía Mendoza",
+            "Negociación": "Valentina Cruz",
+        },
+        "palabras": (
+            "vuce", "invima", "ica", "visto bueno", "vistos buenos", "registro sanitario", "sanitario",
+            "sanitaria", "fitosanitario", "zoosanitario", "etiquetado", "etiqueta", "fda", "reglamento tecnico",
+            "reglamentos tecnicos", "barrera no arancelaria", "barreras no arancelarias", "certificacion de calidad",
+            "registro previo", "mincit", "permiso sanitario",
+        ),
+    },
+    "Valentina Cruz": {
+        "cargo": "Negociadora Comercial",
+        "especialidad": "negociación comercial y contratos",
+        "alcance": (
+            "Prospección y validación de compradores internacionales, elaboración de cotizaciones internacionales "
+            "y facturas proforma, negociación intercultural de condiciones comerciales (volúmenes, descuentos, "
+            "plazos de entrega), estructuración de contratos de compraventa internacional (Convención de Viena - "
+            "CISG), gestión de reclamos posventa y fidelización de clientes en el exterior."
+        ),
+        "redirige": {
+            "Aduanas / DEX": "Andrés Gómez",
+            "Origen / TLC": "Camila Restrepo",
+            "Fletes / Incoterms operativos": "Mateo Vargas",
+            "Reintegro de divisas / Cartas de crédito": "Sofía Mendoza",
+            "VUCE / INVIMA / ICA": "Julián Ortiz",
+        },
+        "palabras": (
+            "cotizacion", "cotizaciones", "cotizar", "proforma", "contrato", "contratos", "compraventa", "cisg",
+            "convencion de viena", "negociacion", "negociar", "comprador", "compradores", "cliente", "clientes",
+            "prospeccion", "descuento", "descuentos", "volumen", "volumenes", "plazo de entrega", "reclamo",
+            "reclamos", "posventa", "fidelizacion", "precio", "oferta comercial", "clausula", "clausulas",
+        ),
+    },
+}
+
+PERFILES_ENTRENAMIENTO: dict[str, dict[str, Any]] = {
+    nombre: {
+        **datos,
+        "system_prompt": _prompt_entrenamiento(nombre, datos["cargo"], datos["alcance"], datos["redirige"]),
+    }
+    for nombre, datos in _DATOS_ENTRENAMIENTO.items()
+}
+
+
+def _puntaje_area(texto_norm: str, palabras: tuple[str, ...]) -> int:
+    """Cuántas palabras clave del área aparecen como palabra completa en el texto normalizado."""
+    return sum(1 for p in palabras if re.search(rf"(?<![a-z0-9]){re.escape(p)}(?![a-z0-9])", texto_norm))
+
+
+def detectar_fuera_de_area(pregunta: str, nombre_especialista: str) -> str | None:
+    """Nombre del compañero al que hay que redirigir, o None si la pregunta es del especialista.
+
+    Conservador: solo redirige si otra área tiene MÁS coincidencias que la propia (con empate responde el
+    especialista consultado). Funciona igual con o sin internet.
+    """
+    propio = PERFILES_ENTRENAMIENTO.get(nombre_especialista)
+    if propio is None:
+        return None
+    texto = _normalizar(pregunta)
+    mejor, mejor_puntaje = None, _puntaje_area(texto, propio["palabras"])
+    for nombre, perfil in PERFILES_ENTRENAMIENTO.items():
+        if nombre == nombre_especialista:
+            continue
+        puntaje = _puntaje_area(texto, perfil["palabras"])
+        if puntaje > mejor_puntaje:
+            mejor, mejor_puntaje = nombre, puntaje
+    return mejor
+
+
+def mensaje_redireccion(nombre_especialista: str, destino: str) -> str:
+    """Respuesta cortés de un especialista ante una pregunta fuera de su área."""
+    propio = PERFILES_ENTRENAMIENTO.get(nombre_especialista) or {}
+    otro = PERFILES_ENTRENAMIENTO.get(destino) or {}
+    return (
+        f"Esa consulta no es de mi especialidad: la maneja **{destino}** ({otro.get('especialidad', 'su área')}). "
+        "Escríbele desde la barra lateral: te orienta con todo el detalle.\n\n"
+        f"Conmigo cuentas para {propio.get('especialidad', 'mi área')}."
+    )
+
+
+def _respuesta_redireccion(nombre: str, destino: str) -> dict[str, Any]:
+    return {
+        "respuesta": mensaje_redireccion(nombre, destino),
+        "fuentes": [],
+        "uso_interno": False,
+        "es_saludo": False,
+        "fuera_de_area": True,
+        "redirigir_a": destino,
+        "modo": "sin_internet",
+    }
+
+
 def responder_como_especialista(
     pregunta: str,
     especialista: dict[str, Any],
@@ -832,6 +1066,9 @@ def responder_como_especialista(
                 "con calidez y profesionalismo en español colombiano neutro (máximo 3 líneas) e invítalo "
                 "a hacerte su consulta sobre tu especialidad."
             )
+            if nombre in PERFILES_ENTRENAMIENTO:
+                sistema += (" Tu especialidad es EXACTAMENTE esta (no menciones otros temas): "
+                            f"{PERFILES_ENTRENAMIENTO[nombre]['especialidad']}.")
             salida = _llamar_groq(
                 [{"role": "system", "content": sistema}, {"role": "user", "content": pregunta_limpia}],
                 esperar_json=False,
@@ -854,6 +1091,11 @@ def responder_como_especialista(
             "es_saludo": True,
             "modo": "sin_internet",
         }
+
+    # Bloqueo de especialidad: una pregunta de otra área se redirige al compañero exacto (con o sin internet)
+    destino = detectar_fuera_de_area(pregunta_limpia, nombre)
+    if destino:
+        return _respuesta_redireccion(nombre, destino)
 
     # Filtrar únicamente procedimientos internos del especialista consultado
     tokens_preg = _tokens_clave(pregunta_limpia)
@@ -880,11 +1122,15 @@ def responder_como_especialista(
             if (relevantes or procs_propios)
             else "Ningún procedimiento interno documentado todavía para este especialista."
         )
-        sistema = (
+        entrenamiento = PERFILES_ENTRENAMIENTO.get(nombre)
+        encabezado = entrenamiento["system_prompt"] if entrenamiento else (
             f"Eres {nombre}, {cargo} del área de {area} ({etiqueta}) en Exportadora Andina S.A.S. (Colombia). "
             "Responde SIEMPRE en primera persona, de forma práctica, precisa y clara en español colombiano neutro "
             "(máximo 6 líneas cortas).\n"
-            "REGLAS ESTRICTAS:\n"
+        )
+        sistema = (
+            encabezado
+            + "REGLAS DE FORMATO:\n"
             "1. Si los procedimientos internos entregados responden la pregunta, responde basándote en ellos "
             "y marca uso_interno=true.\n"
             "2. Si NO hay procedimiento interno que responda la pregunta, responde igualmente con una guía práctica, "
@@ -892,8 +1138,11 @@ def responder_como_especialista(
             "Incoterms 2020, TLC, etc.) y marca uso_interno=false.\n"
             "3. NUNCA respondas que no sabes ni que no encontraste a nadie. Siempre ayuda al usuario.\n"
             "4. NO agregues firmas ni notas al final (el sistema añade automáticamente el pie correspondiente).\n"
+            "5. Si la pregunta NO es de tu alcance exclusivo, marca fuera_de_area=true y en redirigir_a escribe el "
+            "nombre exacto del compañero de tu tabla de redirección.\n"
             f"Procedimientos internos disponibles:\n{contexto_procs}\n\n"
-            'Devuelve SOLO JSON válido: {"respuesta": "...", "uso_interno": true}.'
+            'Devuelve SOLO JSON válido: {"respuesta": "...", "uso_interno": true, '
+            '"fuera_de_area": false, "redirigir_a": ""}.'
         )
         mensajes_llm: list[dict[str, str]] = [{"role": "system", "content": sistema}]
         for h in (historial_chat or [])[-6:]:
@@ -904,6 +1153,9 @@ def responder_como_especialista(
         mensajes_llm.append({"role": "user", "content": pregunta_limpia})
 
         parsed = _extraer_json(_llamar_groq(mensajes_llm, esperar_json=True))
+        if (parsed and parsed.get("fuera_de_area") is True and entrenamiento
+                and parsed.get("redirigir_a") in entrenamiento["redirige"].values()):
+            return {**_respuesta_redireccion(nombre, parsed["redirigir_a"]), "modo": "ia"}
         if parsed and isinstance(parsed.get("respuesta"), str) and parsed["respuesta"].strip():
             uso_interno = bool(parsed.get("uso_interno", False)) and bool(relevantes or procs_propios)
             cuerpo = _acortar_respuesta(parsed["respuesta"].strip(), max_lineas=6)

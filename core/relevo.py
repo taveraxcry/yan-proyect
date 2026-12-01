@@ -12,6 +12,7 @@ La IA es core/ia.py (Gemini); si no existe o falla, se usa IASinInternet (guion 
 from __future__ import annotations
 
 import json
+import logging
 import re
 import sqlite3
 from typing import Any
@@ -131,6 +132,16 @@ class IASinInternet:
                               "opciones": opciones, "correcta": pos})
         return {"preguntas": preguntas, "modo": "sin_internet"}
 
+    @staticmethod
+    def responder_como_especialista(pregunta: str, especialista: dict, procedimientos: list[dict],
+                                    historial_chat: list[dict] | None = None) -> dict[str, Any]:
+        """Respaldo mínimo del chat por especialista: la guía de referencia de su perfil (nunca falla)."""
+        guia = str(especialista.get("guia_referencia") or "").strip() or (
+            f"Te oriento sobre {especialista.get('etiqueta_corta') or 'mi área'}: verifica primero los requisitos "
+            "y soportes, documenta cada paso crítico y valida los datos clave antes de cerrar la operación.")
+        return {"respuesta": f"{guia}\n\n_ℹ️ Guía general de referencia._", "fuentes": [], "uso_interno": False,
+                "es_saludo": False, "modo": "sin_internet"}
+
 
 def ia() -> Any:
     """El módulo core/ia.py de Gemini, o el respaldo local si aún no existe."""
@@ -148,8 +159,14 @@ def _llamar_ia(nombre: str, *args: Any, **kwargs: Any) -> dict[str, Any]:
         if isinstance(resultado, dict):
             return resultado
     except Exception:  # noqa: BLE001 — la app nunca se cae por la IA
-        pass
-    return getattr(IASinInternet, nombre)(*args)
+        logging.getLogger("sigci").exception("La IA falló en %s; se usa el respaldo local", nombre)
+    respaldo = getattr(IASinInternet, nombre, None)
+    if respaldo is None:
+        return {}
+    try:
+        return respaldo(*args, **kwargs)
+    except TypeError:  # el respaldo no acepta los argumentos opcionales
+        return respaldo(*args)
 
 
 def estado_ia() -> dict[str, Any]:

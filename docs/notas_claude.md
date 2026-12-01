@@ -350,3 +350,18 @@ Cambios:
   tabla de consultas igual se muestra).
 - Se conservan `seed/piloto_cafe.py` (fixture de ~250 pruebas, nunca se carga en producción porque existe
   `plantillas/`) y las páginas fuera de la navegación (1, 2, 4, 6, 9): están probadas y son parte del núcleo.
+
+## Crash del chat, reinicio estricto de la base y entrenamiento por especialista — LISTO ✅
+
+- **Causa del crash del chat:** la sesión del navegador conservaba `persona_id` / `usuario_chat_id` de la base
+  vieja; al recrearla, `agregar_chat` fallaba con `FOREIGN KEY constraint failed`. Arreglo: `app.py` descarta
+  la sesión si la persona ya no existe, `pages/0_Chat.py` valida `usuario_chat_id` y envía por `_enviar`
+  (cualquier error se muestra como aviso, nunca tumba la pantalla) y `conversar_con_especialista` valida la persona.
+- **Segundo fallo latente:** `IASinInternet` no tenía `responder_como_especialista`, así que si la IA fallaba el
+  «respaldo» lanzaba `AttributeError`. Ahora existe y `relevo._llamar_ia` nunca lanza (y registra el error).
+- **Reinicio estricto (pedido del usuario):** `base_demo_obsoleta` ya no mira el nombre de la empresa: si a una
+  base con datos le falta cualquiera de los 6 especialistas, se borra `data/sigci.db` y se recrea.
+- **Entrenamiento (`core/ia.py`, archivo de Gemini, a pedido del usuario):** `PERFILES_ENTRENAMIENTO` con el
+  system prompt, alcance exclusivo, tabla de redirección y palabras clave de cada uno. `detectar_fuera_de_area`
+  redirige solo si otra área tiene más coincidencias que la propia (con empate responde el consultado), con o
+  sin internet; con Groq, el modelo también puede marcar `fuera_de_area`. Una redirección no se guarda como laguna.

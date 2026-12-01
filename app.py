@@ -170,6 +170,12 @@ MAPA = RAIZ / "pages" / "12_Mapa_conocimiento.py"
 def _inicializar_sesion_directa(conn) -> list[dict]:
     """Garantiza sesión activa directa sin pantalla de PIN y devuelve los 6 especialistas."""
     lista_esp = especialistas.listar_especialistas(conn)
+    # Una sesión abierta antes de recrear la base apunta a personas que ya no existen: se descarta.
+    ids_vigentes = {p["id"] for p in repositorio.listar_personas(conn)}
+    if st.session_state.get("persona_id") not in ids_vigentes:
+        auth.cerrar_sesion()
+    if st.session_state.get("usuario_chat_id") not in ids_vigentes:
+        st.session_state.pop("usuario_chat_id", None)
     if not auth.hay_sesion():
         usuario_default = lista_esp[0] if lista_esp else (repositorio.listar_personas(conn) or [None])[0]
         if usuario_default is not None:

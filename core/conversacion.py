@@ -895,6 +895,9 @@ def conversar_con_especialista(
     contacto = repositorio.obtener_persona(conn, contacto_id)
     if contacto is None:
         raise ErrorSIGCI("El especialista seleccionado no existe.")
+    if repositorio.obtener_persona(conn, persona_id) is None:
+        # Sesión de una base anterior (p. ej. tras recrear la demo): sin esto el INSERT falla por llave foránea.
+        raise ErrorSIGCI("Tu sesión es de una versión anterior de la base. Recarga la página para continuar.")
     perfil = especialistas.perfil_especialista(contacto)
 
     hist = historial_contacto(conn, persona_id, contacto_id, limite=10)
@@ -912,8 +915,9 @@ def conversar_con_especialista(
     uso_interno = bool(resp.get("uso_interno", False))
     es_saludo = bool(resp.get("es_saludo", False))
     fuentes = resp.get("fuentes") or []
+    fuera_de_area = bool(resp.get("fuera_de_area", False))
 
-    if not es_saludo:
+    if not es_saludo and not fuera_de_area:  # una redirección a otro compañero no es una laguna
         saberes_exp = repositorio.saberes_dominados_persona(conn, contacto_id, nivel_minimo=2)
         saber_id = None
         if fuentes:
@@ -930,6 +934,8 @@ def conversar_con_especialista(
         "contacto_id": contacto_id,
         "uso_interno": uso_interno,
         "es_saludo": es_saludo,
+        "fuera_de_area": fuera_de_area,
+        "redirigir_a": resp.get("redirigir_a"),
         "modo": resp.get("modo", "sin_internet"),
     }
     repositorio.agregar_chat(conn, persona_id, "bot", texto_bot, [], extra)

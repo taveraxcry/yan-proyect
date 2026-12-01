@@ -84,14 +84,29 @@ def test_conexion_cacheada_sin_migrar_se_descarta(carpeta):
     assert repositorio.listar_consultas_detalladas(nueva)
 
 
-def test_empresa_real_configurada_nunca_se_borra(carpeta):
+def test_regla_estricta_falta_un_especialista_se_regenera(carpeta):
     conn = db.conectar()
     cargar_piloto(conn)
-    assert base_demo_obsoleta(conn)                       # demo vieja: sí se regenera
-    conn.execute("UPDATE empresa SET nombre = 'Mi Pyme Real S.A.S.'")   # como si el usuario la renombrara
+    assert base_demo_obsoleta(conn)                       # Café Altura: le faltan los 6
+    conn.execute("UPDATE empresa SET nombre = 'Mi Pyme Real S.A.S.'")
     conn.commit()
-    assert not base_demo_obsoleta(conn)                   # empresa propia: nunca se toca
+    assert base_demo_obsoleta(conn)                       # regla estricta: no importa el nombre de la empresa
     conn.close()
+
+
+def test_sesion_de_una_base_anterior_no_tumba_el_chat(carpeta):
+    """Causa del crash del chat en producción: la sesión del navegador guardaba un persona_id de la base
+    vieja; tras recrearla, guardar el mensaje fallaba por llave foránea."""
+    at = AppTest.from_file(APP, default_timeout=90)
+    for clave, valor in (("persona_id", 99), ("usuario_chat_id", 99), ("nombre", "Luis"), ("rol", "colaborador")):
+        at.session_state[clave] = valor
+    at.run()
+    _sin_errores(at)
+    at.chat_input[0].set_value("¿Cómo tramito el DEX ante la DIAN?").run()
+    _sin_errores(at)
+    conn = auth.conexion()
+    assert at.session_state["usuario_chat_id"] in {p["id"] for p in repositorio.listar_personas(conn)}
+    assert any("Procedimiento interno" in str(m.value) or "Guía general" in str(m.value) for m in at.markdown)
 
 
 def test_demo_vigente_no_se_regenera(carpeta):

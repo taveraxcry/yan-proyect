@@ -13,6 +13,22 @@ if not lista_esp:
     st.stop()
 
 usuario_chat_id = st.session_state.get("usuario_chat_id") or st.session_state.get("persona_id") or lista_esp[0]["id"]
+if repositorio.obtener_persona(conn, usuario_chat_id) is None:   # sesión de una base anterior
+    usuario_chat_id = lista_esp[0]["id"]
+    st.session_state["usuario_chat_id"] = usuario_chat_id
+
+
+def _enviar(pregunta: str) -> None:
+    """Envía la pregunta al especialista; si algo falla, avisa sin tumbar la pantalla."""
+    try:
+        conversacion.conversar_con_especialista(conn, usuario_chat_id, contacto["id"], pregunta)
+    except repositorio.ErrorSIGCI as exc:
+        st.session_state["_aviso_chat"] = str(exc)
+    except Exception as exc:  # noqa: BLE001 — el chat nunca se cae
+        import logging
+
+        logging.getLogger("sigci").exception("Error al responder en el chat", exc_info=exc)
+        st.session_state["_aviso_chat"] = "No pude responder en este momento. Intenta de nuevo en unos segundos."
 contacto_id = st.session_state.get("contacto_activo_id")
 contacto = next((e for e in lista_esp if e["id"] == contacto_id), lista_esp[0])
 st.session_state["contacto_activo_id"] = contacto["id"]
@@ -131,7 +147,7 @@ if not mensajes:
     with st.container(horizontal=True):
         for idx, pregunta_chip in enumerate(contacto["chips"][:3]):
             if st.button(pregunta_chip, key=f"chip_{contacto['id']}_{idx}", width="content"):
-                conversacion.conversar_con_especialista(conn, usuario_chat_id, contacto["id"], pregunta_chip)
+                _enviar(pregunta_chip)
                 st.rerun()
 else:
     for m in mensajes:
@@ -140,8 +156,12 @@ else:
                              avatar=contacto["avatar"] if es_bot else "🙂"):
             st.markdown(m["texto"] or "")
 
+aviso_chat = st.session_state.pop("_aviso_chat", None)
+if aviso_chat:
+    st.warning(aviso_chat)
+
 primer_nombre = contacto["nombre"].split()[0]
 texto = st.chat_input(f"Escribe tu pregunta para {primer_nombre}...", key="chat")
 if texto:
-    conversacion.conversar_con_especialista(conn, usuario_chat_id, contacto["id"], texto)
+    _enviar(texto)
     st.rerun()

@@ -144,19 +144,6 @@ def cargar_escenario(conn: sqlite3.Connection, plantilla_id: str | None = None) 
     return True
 
 
-def nombres_empresas_demo() -> set[str]:
-    """Nombres de empresa de todas las demos conocidas (cada plantilla y el piloto de respaldo)."""
-    from seed.piloto_cafe import NOMBRE_EMPRESA
-
-    nombres = {NOMBRE_EMPRESA}
-    for pl in procesos.listar_plantillas():
-        datos = procesos.cargar_plantilla(pl["id"]) or {}
-        nombre = (datos.get("empresa") or {}).get("nombre")
-        if nombre:
-            nombres.add(nombre)
-    return nombres
-
-
 def especialistas_faltantes(conn: sqlite3.Connection) -> list[str]:
     """Especialistas de la demo vigente que no existen en la base (activos o no)."""
     from core.especialistas import PERFILES_ESPECIALISTAS
@@ -166,14 +153,14 @@ def especialistas_faltantes(conn: sqlite3.Connection) -> list[str]:
 
 
 def base_demo_obsoleta(conn: sqlite3.Connection) -> bool:
-    """True si la base es una demo vieja (p. ej. Café Altura) a la que le falta algún especialista.
+    """True si la base tiene datos pero le falta alguno de los 6 especialistas de Negocios Internacionales
+    (p. ej. la vieja de Café Altura): auth.conexion() la borra y la recrea con el escenario vigente.
 
-    Una empresa real configurada por el usuario (nombre que no es de ninguna demo) nunca se toca.
+    Regla estricta pedida para producción: no mira el nombre de la empresa.
     """
-    empresa = repositorio.obtener_empresa(conn)
-    if empresa is None or not especialistas_faltantes(conn):
+    if repositorio.obtener_empresa(conn) is None:
         return False
-    return empresa["nombre"] in nombres_empresas_demo()
+    return bool(especialistas_faltantes(conn))
 
 
 def regenerar_base_demo(conn: sqlite3.Connection | None) -> sqlite3.Connection:
