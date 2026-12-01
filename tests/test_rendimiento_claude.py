@@ -87,7 +87,7 @@ def test_pantallas_de_balance_e_inventario_en_menos_de_2_segundos(base_grande):
     assert not at.exception
     t_balance = _cronometrar(lambda: at.run(), repeticiones=2)          # Balance es la página inicial
     assert [t.value for t in at.title] == ["📊 Balance"] and len(at.metric) >= 4
-    at.switch_page("pages/2_Inventario.py").run()
+    at.switch_page("pages/5_Inventario.py").run()
     assert not at.exception and len(at.dataframe[0].value) == N_SABERES
     t_inventario = _cronometrar(lambda: at.run(), repeticiones=2)
     print(f"\npantalla Balance {t_balance:.2f} s · pantalla Inventario {t_inventario:.2f} s")

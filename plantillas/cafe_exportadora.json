@@ -1,0 +1,87 @@
+{
+  "id": "cafe_exportadora",
+  "nombre_plantilla": "Exportadora de café especial",
+  "sector": "Agroindustria y exportación",
+  "descripcion": "Pyme exportadora de café especial encargada de compra a productores, trilla, tostión, catación SCA y trámites de exportación.",
+  "empresa": {
+    "nombre": "Café Altura S.A.S.",
+    "sector": "Exportadora de café especial",
+    "num_empleados": 9,
+    "valor_hora": 25000,
+    "costo_dia_parada": 1500000
+  },
+  "personas": [
+    {"nombre": "Laura", "cargo": "Gerente", "area": "Gerencia", "rol": "responsable"},
+    {"nombre": "Andrés", "cargo": "Comercio exterior", "area": "Comercio exterior", "rol": "colaborador"},
+    {"nombre": "Marcela", "cargo": "Catadora", "area": "Calidad", "rol": "colaborador"},
+    {"nombre": "Jorge", "cargo": "Jefe de producción", "area": "Producción", "rol": "responsable"},
+    {"nombre": "Camilo", "cargo": "Operario de tostión", "area": "Producción", "rol": "colaborador"},
+    {"nombre": "Diana", "cargo": "Bodega", "area": "Bodega", "rol": "colaborador"},
+    {"nombre": "Paola", "cargo": "Contadora", "area": "Contabilidad", "rol": "colaborador"},
+    {"nombre": "Felipe", "cargo": "Asistente administrativo", "area": "Administración", "rol": "colaborador"},
+    {"nombre": "Luis", "cargo": "Operario de trilla", "area": "Producción", "rol": "colaborador"}
+  ],
+  "saberes": [
+    {"codigo": "SAB-001", "nombre": "Tramitar la exportación (DEX y certificado de origen)", "area": "Comercio exterior", "componente": "estructural", "criticidad": 5, "horas_aprendizaje": 160, "dias_parada": 10, "nivel_doc": 1, "dominio": [{"persona": "Andrés", "nivel": 4}]},
+    {"codigo": "SAB-002", "nombre": "Catar y calificar lotes con protocolo SCA", "area": "Calidad", "componente": "humano", "criticidad": 5, "horas_aprendizaje": 300, "dias_parada": 5, "nivel_doc": 0, "dominio": [{"persona": "Marcela", "nivel": 4}]},
+    {"codigo": "SAB-003", "nombre": "Negociar precio y condiciones con compradores internacionales", "area": "Comercial", "componente": "relacional", "criticidad": 5, "horas_aprendizaje": 400, "dias_parada": 15, "nivel_doc": 0, "dominio": [{"persona": "Laura", "nivel": 4}, {"persona": "Andrés", "nivel": 1}]},
+    {"codigo": "SAB-004", "nombre": "Calibrar la tostadora para el perfil de exportación", "area": "Producción", "componente": "humano", "criticidad": 4, "horas_aprendizaje": 80, "dias_parada": 3, "nivel_doc": 1, "dominio": [{"persona": "Camilo", "nivel": 3}, {"persona": "Jorge", "nivel": 2}]},
+    {"codigo": "SAB-005", "nombre": "Mantener la trazabilidad de lotes por finca", "area": "Producción", "componente": "estructural", "criticidad": 4, "horas_aprendizaje": 40, "dias_parada": 2, "nivel_doc": 2, "dominio": [{"persona": "Jorge", "nivel": 3}, {"persona": "Diana", "nivel": 2}]},
+    {"codigo": "SAB-006", "nombre": "Comprar café pergamino a productores", "area": "Compras", "componente": "relacional", "criticidad": 4, "horas_aprendizaje": 120, "dias_parada": 5, "nivel_doc": 1, "dominio": [{"persona": "Laura", "nivel": 3}, {"persona": "Jorge", "nivel": 2}]},
+    {"codigo": "SAB-007", "nombre": "Mantener las certificaciones orgánica y de comercio justo", "area": "Calidad", "componente": "estructural", "criticidad": 4, "horas_aprendizaje": 100, "dias_parada": 7, "nivel_doc": 1, "dominio": [{"persona": "Paola", "nivel": 3}]},
+    {"codigo": "SAB-008", "nombre": "Coordinar contenedores con la naviera y el agente de carga", "area": "Comercio exterior", "componente": "relacional", "criticidad": 4, "horas_aprendizaje": 60, "dias_parada": 4, "nivel_doc": 2, "dominio": [{"persona": "Andrés", "nivel": 3}]},
+    {"codigo": "SAB-009", "nombre": "Liquidar nómina y seguridad social", "area": "Contabilidad", "componente": "estructural", "criticidad": 3, "horas_aprendizaje": 40, "dias_parada": 2, "nivel_doc": 2, "dominio": [{"persona": "Paola", "nivel": 4}]},
+    {"codigo": "SAB-010", "nombre": "Controlar el inventario de bodega", "area": "Bodega", "componente": "estructural", "criticidad": 3, "horas_aprendizaje": 20, "dias_parada": 1, "nivel_doc": 2, "dominio": [{"persona": "Diana", "nivel": 3}, {"persona": "Luis", "nivel": 2}, {"persona": "Felipe", "nivel": 2}]},
+    {"codigo": "SAB-011", "nombre": "Emitir facturación electrónica", "area": "Contabilidad", "componente": "estructural", "criticidad": 3, "horas_aprendizaje": 16, "dias_parada": 1, "nivel_doc": 3, "dominio": [{"persona": "Paola", "nivel": 3}, {"persona": "Felipe", "nivel": 2}]},
+    {"codigo": "SAB-012", "nombre": "Hacer el mantenimiento de la trilladora", "area": "Producción", "componente": "humano", "criticidad": 3, "horas_aprendizaje": 60, "dias_parada": 4, "nivel_doc": 0, "dominio": [{"persona": "Luis", "nivel": 3}]}
+  ],
+  "procesos": [
+    {
+      "nombre": "Abastecimiento, trilla y trazabilidad",
+      "descripcion": "Compra de café pergamino a productores, recepción en bodega, trilla y control de lotes por finca.",
+      "area": "Producción",
+      "responsable": "Jorge",
+      "actividades": [
+        {"orden": 1, "nombre": "Negociar y comprar café pergamino", "descripcion": "Acordar precio, humedad y entregas con caficultores aliados.", "saberes": ["SAB-006"]},
+        {"orden": 2, "nombre": "Recibir sacos y controlar inventario", "descripcion": "Pesar, registrar ingreso y ubicar lotes en bodega.", "saberes": ["SAB-010"]},
+        {"orden": 3, "nombre": "Registrar trazabilidad por finca", "descripcion": "Asignar código de lote, finca y fecha en la planilla única.", "saberes": ["SAB-005"]},
+        {"orden": 4, "nombre": "Alistar y mantener la trilladora", "descripcion": "Limpiar, calibrar y realizar mantenimiento preventivo antes de trillar.", "saberes": ["SAB-012"]}
+      ]
+    },
+    {
+      "nombre": "Tostión, calidad y certificaciones",
+      "descripcion": "Evaluación sensorial SCA, calibración de tostión y sostenimiento de sellos de calidad.",
+      "area": "Calidad",
+      "responsable": "Jorge",
+      "actividades": [
+        {"orden": 1, "nombre": "Catar y calificar muestra del lote", "descripcion": "Aplicar protocolo SCA para aprobar puntaje mínimo de exportación.", "saberes": ["SAB-002"]},
+        {"orden": 2, "nombre": "Calibrar la tostadora según ficha", "descripcion": "Ajustar temperatura de carga, curva y tiempo de desarrollo.", "saberes": ["SAB-004"]},
+        {"orden": 3, "nombre": "Verificar cumplimiento de certificaciones", "descripcion": "Revisar soportes de café orgánico y comercio justo del lote.", "saberes": ["SAB-007"]},
+        {"orden": 4, "nombre": "Liberar lote aprobado a despacho", "descripcion": "Confirmar trazabilidad completa antes de empacar para exportación.", "saberes": ["SAB-005", "SAB-010"]}
+      ]
+    },
+    {
+      "nombre": "Exportación y cierre administrativo",
+      "descripcion": "Negociación internacional, trámites aduaneros, reserva de contenedor y facturación.",
+      "area": "Comercio exterior",
+      "responsable": "Laura",
+      "actividades": [
+        {"orden": 1, "nombre": "Cerrar condiciones con comprador exterior", "descripcion": "Definir precio FOB, incoterm y cronograma de embarque.", "saberes": ["SAB-003"]},
+        {"orden": 2, "nombre": "Tramitar DEX y certificado de origen", "descripcion": "Radicar declaración de exportación y certificado ante entidades.", "saberes": ["SAB-001"]},
+        {"orden": 3, "nombre": "Coordinar contenedor y naviera", "descripcion": "Confirmar booking, transporte interno y cierre documental en puerto.", "saberes": ["SAB-008"]},
+        {"orden": 4, "nombre": "Emitir factura y liquidar costos", "descripcion": "Facturar electrónicamente la operación y conciliar nómina/costos.", "saberes": ["SAB-011", "SAB-009"]}
+      ]
+    }
+  ],
+  "demo": {
+    "relevo_pasado": {"saber": "SAB-005", "mentor": "Jorge", "aprendiz": "Camilo"},
+    "relevo_en_vivo": {"saber": "SAB-001", "mentor": "Andrés", "aprendiz": "Felipe"},
+    "laguna": "¿Qué documentos exige la naviera cuando el contenedor cambia de puerto de transbordo?",
+    "cafe_respuestas": [
+      "Antes de iniciar el trámite de exportación reviso la factura comercial definitiva, la lista de empaque y el peso neto certificado de bodega.",
+      "Primero cargo el borrador del DEX en el portal de la DIAN verificando la subpartida arancelaria; luego solicito el certificado de origen en la plataforma de la FNC y adjunto el contrato de venta.",
+      "El error más común es poner el peso bruto donde va el peso neto o dejar una diferencia de centavos entre la factura y el DEX, lo que bloquea el embarque.",
+      "Antes de cerrar confirmo que el DEX figure aceptado, descargo el PDF con número de autorización y lo envío junto con el certificado de origen al agente de carga."
+    ]
+  }
+}

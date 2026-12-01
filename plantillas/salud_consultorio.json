@@ -1,0 +1,84 @@
+{
+  "id": "salud_consultorio",
+  "nombre_plantilla": "Consultorio odontológico",
+  "sector": "Salud y servicios odontológicos",
+  "descripcion": "Clínica odontológica pyme con atención general y especializada, esterilización habilitada, radiografía y facturación RIPS.",
+  "empresa": {
+    "nombre": "Sonrisa Integral Odontología S.A.S.",
+    "sector": "Servicios de salud odontológica",
+    "num_empleados": 8,
+    "valor_hora": 35000,
+    "costo_dia_parada": 1600000
+  },
+  "personas": [
+    {"nombre": "Dra. Carolina", "cargo": "Directora clínica", "area": "Dirección", "rol": "responsable"},
+    {"nombre": "Dr. Sebastián", "cargo": "Odontólogo especialista", "area": "Clínica", "rol": "colaborador"},
+    {"nombre": "Valeria", "cargo": "Coordinadora administrativa", "area": "Administración", "rol": "responsable"},
+    {"nombre": "Lina", "cargo": "Auxiliar de esterilización", "area": "Bioseguridad", "rol": "colaborador"},
+    {"nombre": "Camila", "cargo": "Auxiliar de consultorio", "area": "Clínica", "rol": "colaborador"},
+    {"nombre": "Daniela", "cargo": "Recepcionista y agenda", "area": "Atención al paciente", "rol": "colaborador"},
+    {"nombre": "Esteban", "cargo": "Auxiliar de facturación", "area": "Administración", "rol": "colaborador"},
+    {"nombre": "Sofía", "cargo": "Higienista oral", "area": "Clínica", "rol": "colaborador"}
+  ],
+  "saberes": [
+    {"codigo": "SAB-001", "nombre": "Ejecutar el ciclo de esterilización y control biológico en autoclave", "area": "Bioseguridad", "componente": "estructural", "criticidad": 5, "horas_aprendizaje": 60, "dias_parada": 6, "nivel_doc": 1, "dominio": [{"persona": "Lina", "nivel": 4}]},
+    {"codigo": "SAB-002", "nombre": "Mantener vigentes los requisitos de habilitación ante Secretaría de Salud", "area": "Dirección", "componente": "estructural", "criticidad": 5, "horas_aprendizaje": 120, "dias_parada": 10, "nivel_doc": 1, "dominio": [{"persona": "Dra. Carolina", "nivel": 4}]},
+    {"codigo": "SAB-003", "nombre": "Generar y validar RIPS y facturación electrónica en salud", "area": "Administración", "componente": "estructural", "criticidad": 4, "horas_aprendizaje": 80, "dias_parada": 4, "nivel_doc": 1, "dominio": [{"persona": "Esteban", "nivel": 3}, {"persona": "Valeria", "nivel": 2}]},
+    {"codigo": "SAB-004", "nombre": "Tomar y revelar radiografías periapicales con protocolo de radioprotección", "area": "Clínica", "componente": "humano", "criticidad": 4, "horas_aprendizaje": 50, "dias_parada": 3, "nivel_doc": 1, "dominio": [{"persona": "Camila", "nivel": 3}, {"persona": "Dr. Sebastián", "nivel": 3}]},
+    {"codigo": "SAB-005", "nombre": "Gestionar convenios con laboratorios dentales y prótesis", "area": "Clínica", "componente": "relacional", "criticidad": 4, "horas_aprendizaje": 70, "dias_parada": 4, "nivel_doc": 0, "dominio": [{"persona": "Dr. Sebastián", "nivel": 3}]},
+    {"codigo": "SAB-006", "nombre": "Diligenciar historia clínica y consentimiento informado", "area": "Clínica", "componente": "estructural", "criticidad": 4, "horas_aprendizaje": 35, "dias_parada": 2, "nivel_doc": 2, "dominio": [{"persona": "Dra. Carolina", "nivel": 4}, {"persona": "Dr. Sebastián", "nivel": 3}, {"persona": "Sofía", "nivel": 2}]},
+    {"codigo": "SAB-007", "nombre": "Gestionar la cadena de frío y control de vencimientos de anestésicos", "area": "Bioseguridad", "componente": "estructural", "criticidad": 4, "horas_aprendizaje": 30, "dias_parada": 3, "nivel_doc": 2, "dominio": [{"persona": "Lina", "nivel": 3}, {"persona": "Valeria", "nivel": 2}]},
+    {"codigo": "SAB-008", "nombre": "Coordinar agenda clínica y seguimiento posoperatorio de pacientes", "area": "Atención al paciente", "componente": "relacional", "criticidad": 3, "horas_aprendizaje": 30, "dias_parada": 2, "nivel_doc": 2, "dominio": [{"persona": "Daniela", "nivel": 4}, {"persona": "Valeria", "nivel": 2}]},
+    {"codigo": "SAB-009", "nombre": "Preparar bandejas e instrumental para cirugía oral", "area": "Clínica", "componente": "humano", "criticidad": 3, "horas_aprendizaje": 45, "dias_parada": 2, "nivel_doc": 1, "dominio": [{"persona": "Camila", "nivel": 3}]},
+    {"codigo": "SAB-010", "nombre": "Disponer residuos biosanitarios con gestor autorizado", "area": "Bioseguridad", "componente": "estructural", "criticidad": 3, "horas_aprendizaje": 20, "dias_parada": 2, "nivel_doc": 2, "dominio": [{"persona": "Lina", "nivel": 3}, {"persona": "Camila", "nivel": 2}]}
+  ],
+  "procesos": [
+    {
+      "nombre": "Admisión y atención clínica del paciente",
+      "descripcion": "Agendamiento, consentimiento informado, apoyo diagnóstico y seguimiento clínico.",
+      "area": "Clínica",
+      "responsable": "Dra. Carolina",
+      "actividades": [
+        {"orden": 1, "nombre": "Confirmar cita y verificar datos del paciente", "descripcion": "Validar documento, antecedentes y motivo de consulta.", "saberes": ["SAB-008"]},
+        {"orden": 2, "nombre": "Firmar consentimiento y abrir historia clínica", "descripcion": "Registrar anamnesis y autorización antes del procedimiento.", "saberes": ["SAB-006"]},
+        {"orden": 3, "nombre": "Alistar unidad e instrumental clínico", "descripcion": "Preparar bandeja estéril y verificar insumos vigentes.", "saberes": ["SAB-009", "SAB-007"]},
+        {"orden": 4, "nombre": "Tomar radiografía de apoyo diagnóstico", "descripcion": "Aplicar protocolo de radioprotección y adjuntar imagen.", "saberes": ["SAB-004"]}
+      ]
+    },
+    {
+      "nombre": "Bioseguridad y central de esterilización",
+      "descripcion": "Lavado, empaque, autoclave, control biológico y disposición de residuos.",
+      "area": "Bioseguridad",
+      "responsable": "Dra. Carolina",
+      "actividades": [
+        {"orden": 1, "nombre": "Desinfectar y empacar instrumental usado", "descripcion": "Sellar paquetes con indicador químico y fecha.", "saberes": ["SAB-001"]},
+        {"orden": 2, "nombre": "Correr ciclo de autoclave y control biológico", "descripcion": "Registrar temperatura, presión y lectura de esporas.", "saberes": ["SAB-001"]},
+        {"orden": 3, "nombre": "Controlar temperatura y vencimientos", "descripcion": "Llenar planilla diaria de insumos y medicamentos.", "saberes": ["SAB-007"]},
+        {"orden": 4, "nombre": "Entregar residuos biosanitarios al gestor", "descripcion": "Pesar bolsas rojas y archivar manifiesto de recolección.", "saberes": ["SAB-010"]}
+      ]
+    },
+    {
+      "nombre": "Facturación, laboratorios y cumplimiento",
+      "descripcion": "Envío de trabajos a laboratorio dental, generación de RIPS y soportes de habilitación.",
+      "area": "Administración",
+      "responsable": "Valeria",
+      "actividades": [
+        {"orden": 1, "nombre": "Coordinar orden con laboratorio dental", "descripcion": "Enviar impresión, color y fecha pactada de entrega.", "saberes": ["SAB-005"]},
+        {"orden": 2, "nombre": "Generar RIPS y factura electrónica", "descripcion": "Validar códigos CUPS y emitir factura sin glosas.", "saberes": ["SAB-003"]},
+        {"orden": 3, "nombre": "Actualizar carpeta de habilitación", "descripcion": "Archivar calibraciones, controles biológicos y actas.", "saberes": ["SAB-002"]},
+        {"orden": 4, "nombre": "Hacer seguimiento posoperatorio", "descripcion": "Contactar al paciente a las 24 horas y agendar control.", "saberes": ["SAB-008"]}
+      ]
+    }
+  ],
+  "demo": {
+    "relevo_pasado": {"saber": "SAB-006", "mentor": "Dra. Carolina", "aprendiz": "Camila"},
+    "relevo_en_vivo": {"saber": "SAB-001", "mentor": "Lina", "aprendiz": "Sofía"},
+    "laguna": "¿Cómo se actúa si un indicador biológico semanal del autoclave sale positivo?",
+    "cafe_respuestas": [
+      "Antes de iniciar el ciclo reviso el nivel de agua destilada del autoclave y verifico que cada instrumento esté seco y sellado con cinta testigo.",
+      "Acomodo los paquetes sin apilarlos, selecciono el ciclo de instrumental empacado a 134 grados, registro la carga en la bitácora y al finalizar verifico el cambio de color del indicador químico.",
+      "El error más común es sobrecargar las bandejas o abrir la puerta antes de terminar el secado, lo que deja paquetes húmedos que pierden esterilidad.",
+      "Todos los lunes corro la ampolla de control biológico, la incubo 24 horas y archivo el resultado firmado en la carpeta de habilitación."
+    ]
+  }
+}

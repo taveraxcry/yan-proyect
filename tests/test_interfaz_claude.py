@@ -12,8 +12,8 @@ from core import auth, config, db, repositorio
 from seed.piloto_cafe import cargar_piloto
 
 APP = str(Path(__file__).resolve().parent.parent / "app.py")
-VALIDAR = "pages/3_Validar.py"
-INVENTARIO = "pages/2_Inventario.py"
+VALIDAR = "pages/6_Validar.py"
+INVENTARIO = "pages/5_Inventario.py"
 ACCIONES = "pages/4_Acciones.py"
 
 

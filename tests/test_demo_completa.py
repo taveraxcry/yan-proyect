@@ -103,7 +103,7 @@ def test_demo_de_la_sustentacion(demo):
     assert "**1** aporte por validar" in " ".join(str(w.value) for w in at.sidebar.warning)
     assert "1 aporte en revisión" in _textos(at)
     assert _tarjetas(at)["Capital en riesgo total"][0] == "$117.425.000"   # aún no cambia
-    at.switch_page("pages/3_Validar.py").run()
+    at.switch_page("pages/6_Validar.py").run()
     aporte = repositorio.listar_aportes(demo, estado="en_revision")[0]["id"]
     felipe = next(p["id"] for p in repositorio.listar_personas(demo) if p["nombre"] == "Felipe")
     at.selectbox(key=f"persona_{aporte}").set_value(felipe)
@@ -130,7 +130,7 @@ def test_demo_de_la_sustentacion(demo):
     assert top5.loc[top5["Código"] == "SAB-001", "Capital en riesgo"].item() == "$11.400.000"
 
     # 5. Inventario → hoja de vida de SAB-001.
-    at.switch_page("pages/2_Inventario.py").run()
+    at.switch_page("pages/5_Inventario.py").run()
     at.selectbox(key="abrir_saber").set_value(next(s["id"] for s in repositorio.listar_saberes(demo)
                                                    if s["codigo"] == "SAB-001"))
     at.run()

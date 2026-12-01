@@ -1,0 +1,85 @@
+{
+  "id": "manufactura_taller",
+  "nombre_plantilla": "Taller metalmecánico",
+  "sector": "Manufactura metalmecánica",
+  "descripcion": "Taller pyme dedicado al mecanizado CNC, soldadura industrial, mantenimiento de maquinaria y fabricación de piezas a medida.",
+  "empresa": {
+    "nombre": "Aceros y Mecanizados del Valle S.A.S.",
+    "sector": "Manufactura metalmecánica",
+    "num_empleados": 9,
+    "valor_hora": 28000,
+    "costo_dia_parada": 1800000
+  },
+  "personas": [
+    {"nombre": "Carlos", "cargo": "Gerente de planta", "area": "Gerencia", "rol": "responsable"},
+    {"nombre": "Héctor", "cargo": "Programador CNC", "area": "Mecanizado", "rol": "colaborador"},
+    {"nombre": "Sandra", "cargo": "Jefa de calidad", "area": "Calidad", "rol": "responsable"},
+    {"nombre": "Óscar", "cargo": "Soldador certificado", "area": "Soldadura", "rol": "colaborador"},
+    {"nombre": "Mateo", "cargo": "Operario de torno", "area": "Mecanizado", "rol": "colaborador"},
+    {"nombre": "Julián", "cargo": "Técnico de mantenimiento", "area": "Mantenimiento", "rol": "colaborador"},
+    {"nombre": "Patricia", "cargo": "Asistente administrativa", "area": "Administración", "rol": "colaborador"},
+    {"nombre": "Natalia", "cargo": "Encargada de almacén", "area": "Almacén", "rol": "colaborador"},
+    {"nombre": "Diego", "cargo": "Auxiliar de planta", "area": "Mecanizado", "rol": "colaborador"}
+  ],
+  "saberes": [
+    {"codigo": "SAB-001", "nombre": "Programar el centro de mecanizado CNC para piezas de precisión", "area": "Mecanizado", "componente": "humano", "criticidad": 5, "horas_aprendizaje": 200, "dias_parada": 8, "nivel_doc": 1, "dominio": [{"persona": "Héctor", "nivel": 4}]},
+    {"codigo": "SAB-002", "nombre": "Ejecutar soldadura TIG en acero inoxidable grado alimenticio", "area": "Soldadura", "componente": "humano", "criticidad": 5, "horas_aprendizaje": 180, "dias_parada": 6, "nivel_doc": 0, "dominio": [{"persona": "Óscar", "nivel": 4}]},
+    {"codigo": "SAB-003", "nombre": "Cotizar planos técnicos y tiempos de máquina con clientes industriales", "area": "Comercial", "componente": "relacional", "criticidad": 5, "horas_aprendizaje": 140, "dias_parada": 7, "nivel_doc": 1, "dominio": [{"persona": "Carlos", "nivel": 4}, {"persona": "Sandra", "nivel": 1}]},
+    {"codigo": "SAB-004", "nombre": "Calibrar micrómetros y verificar tolerancias dimensionales", "area": "Calidad", "componente": "estructural", "criticidad": 4, "horas_aprendizaje": 60, "dias_parada": 3, "nivel_doc": 2, "dominio": [{"persona": "Sandra", "nivel": 4}, {"persona": "Mateo", "nivel": 2}]},
+    {"codigo": "SAB-005", "nombre": "Realizar mantenimiento preventivo al compresor y puente grúa", "area": "Mantenimiento", "componente": "humano", "criticidad": 4, "horas_aprendizaje": 90, "dias_parada": 5, "nivel_doc": 1, "dominio": [{"persona": "Julián", "nivel": 3}]},
+    {"codigo": "SAB-006", "nombre": "Controlar trazabilidad de certificados de calidad del acero", "area": "Almacén", "componente": "estructural", "criticidad": 4, "horas_aprendizaje": 40, "dias_parada": 2, "nivel_doc": 2, "dominio": [{"persona": "Natalia", "nivel": 3}, {"persona": "Sandra", "nivel": 2}]},
+    {"codigo": "SAB-007", "nombre": "Negociar plazos y cortes con proveedores de lámina y barras", "area": "Compras", "componente": "relacional", "criticidad": 4, "horas_aprendizaje": 80, "dias_parada": 4, "nivel_doc": 0, "dominio": [{"persona": "Carlos", "nivel": 3}]},
+    {"codigo": "SAB-008", "nombre": "Montar y centrar piezas en torno convencional", "area": "Mecanizado", "componente": "humano", "criticidad": 3, "horas_aprendizaje": 70, "dias_parada": 2, "nivel_doc": 1, "dominio": [{"persona": "Mateo", "nivel": 3}, {"persona": "Héctor", "nivel": 3}]},
+    {"codigo": "SAB-009", "nombre": "Gestionar órdenes de trabajo y entregas parciales", "area": "Administración", "componente": "estructural", "criticidad": 3, "horas_aprendizaje": 30, "dias_parada": 1, "nivel_doc": 2, "dominio": [{"persona": "Patricia", "nivel": 3}, {"persona": "Natalia", "nivel": 2}]},
+    {"codigo": "SAB-010", "nombre": "Emitir remisiones y facturación electrónica", "area": "Administración", "componente": "estructural", "criticidad": 3, "horas_aprendizaje": 20, "dias_parada": 1, "nivel_doc": 3, "dominio": [{"persona": "Patricia", "nivel": 4}, {"persona": "Carlos", "nivel": 2}]}
+  ],
+  "procesos": [
+    {
+      "nombre": "Cotización y alistamiento de materia prima",
+      "descripcion": "Interpretación de planos, cotización al cliente, compra de acero y control de certificados.",
+      "area": "Comercial",
+      "responsable": "Carlos",
+      "actividades": [
+        {"orden": 1, "nombre": "Analizar plano y cotizar fabricación", "descripcion": "Calcular horas máquina, material y plazo de entrega.", "saberes": ["SAB-003"]},
+        {"orden": 2, "nombre": "Comprar acero con proveedor aliado", "descripcion": "Solicitar corte a medida y certificado de colada.", "saberes": ["SAB-007"]},
+        {"orden": 3, "nombre": "Recibir material y archivar certificado", "descripcion": "Marcar lote físico y vincularlo a la orden de trabajo.", "saberes": ["SAB-006"]},
+        {"orden": 4, "nombre": "Emitir orden de trabajo en planta", "descripcion": "Programar prioridad y asignar ruta de máquinas.", "saberes": ["SAB-009"]}
+      ]
+    },
+    {
+      "nombre": "Mecanizado y soldadura de piezas",
+      "descripcion": "Preparación de máquinas, programación CNC, torneado y soldadura especializada.",
+      "area": "Mecanizado",
+      "responsable": "Carlos",
+      "actividades": [
+        {"orden": 1, "nombre": "Verificar disponibilidad de equipos", "descripcion": "Confirmar presión de aire, lubricación y seguridad del puente grúa.", "saberes": ["SAB-005"]},
+        {"orden": 2, "nombre": "Programar y simular trayectoria CNC", "descripcion": "Cargar código G, fijar cero pieza y probar en vacío.", "saberes": ["SAB-001"]},
+        {"orden": 3, "nombre": "Ejecutar desbaste y torneado", "descripcion": "Centrar pieza y maquinar según tolerancias del plano.", "saberes": ["SAB-008"]},
+        {"orden": 4, "nombre": "Aplicar soldadura TIG de acabado", "descripcion": "Soldar uniones sanitarias con purga de argón.", "saberes": ["SAB-002"]}
+      ]
+    },
+    {
+      "nombre": "Inspección dimensional y despacho",
+      "descripcion": "Verificación de tolerancias, dossier de calidad y facturación al cliente.",
+      "area": "Calidad",
+      "responsable": "Sandra",
+      "actividades": [
+        {"orden": 1, "nombre": "Medir cotas críticas con micrómetro", "descripcion": "Registrar lecturas reales frente a las tolerancias del plano.", "saberes": ["SAB-004"]},
+        {"orden": 2, "nombre": "Armar paquete de trazabilidad", "descripcion": "Adjuntar certificados de acero e informe dimensional.", "saberes": ["SAB-006"]},
+        {"orden": 3, "nombre": "Registrar entrega y remisión", "descripcion": "Empacar piezas protegidas contra corrosión y emitir remisión.", "saberes": ["SAB-009"]},
+        {"orden": 4, "nombre": "Emitir factura electrónica", "descripcion": "Facturar contra orden de compra aprobada.", "saberes": ["SAB-010"]}
+      ]
+    }
+  ],
+  "demo": {
+    "relevo_pasado": {"saber": "SAB-004", "mentor": "Sandra", "aprendiz": "Diego"},
+    "relevo_en_vivo": {"saber": "SAB-001", "mentor": "Héctor", "aprendiz": "Mateo"},
+    "laguna": "¿Qué velocidad de corte usar cuando el acero inoxidable 316L vibra en ranuras profundas?",
+    "cafe_respuestas": [
+      "Antes de programar el CNC reviso el plano en milímetros, confirmo el tipo de acero y mido el tocho real con calibrador.",
+      "Cargo el modelo en el CAM, defino herramientas de desbaste y acabado, fijo el cero pieza en la esquina fija de la prensa y corro siempre una simulación en vacío.",
+      "El error más común es olvidar compensar el radio de la fresa o no comprobar la altura de retracción, lo que puede partir la herramienta contra la prensa.",
+      "Al terminar la primera pieza mido las cotas críticas con Sandra y guardo el programa verificado con el código de la orden de trabajo."
+    ]
+  }
+}

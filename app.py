@@ -1,4 +1,7 @@
-"""SIGCI: punto de entrada. Pantalla Entrar, Balance del responsable y menú según el rol.
+"""Relevo (antes SIGCI): punto de entrada.
+
+Entrar → pacto (la primera vez) → inicio según el rol: el responsable va al Balance y el
+colaborador a «Mis relevos». El menú se arma con st.navigation según el rol.
 
 Ejecutar:  streamlit run app.py
 """
@@ -12,9 +15,14 @@ sys.path.insert(0, str(RAIZ))
 
 import streamlit as st  # noqa: E402
 
-from core import auth, config, repositorio  # noqa: E402
+from core import auth, config, relevo, repositorio  # noqa: E402
 
-st.set_page_config(page_title="SIGCI", page_icon="☕", layout="wide")
+st.set_page_config(page_title=config.NOMBRE_APP, page_icon="🤝", layout="wide")
+
+
+def etiqueta_piloto() -> None:
+    if repositorio.es_piloto(auth.conexion()):
+        st.caption(f"🏷️ **{config.ETIQUETA_PILOTO}** · {config.EMPRESA_PILOTO} es una empresa de ejemplo.")
 
 
 # ---------------------------------------------------------------------------
@@ -26,10 +34,9 @@ def pagina_entrar() -> None:
     conn = auth.conexion()
     _, centro, _ = st.columns([1, 2, 1])
     with centro:
-        st.title("☕ SIGCI")
-        st.markdown("#### Lo que sabemos hacer, guardado y cuidado")
-        if repositorio.es_piloto(conn):
-            st.caption(f"🏷️ **{config.ETIQUETA_PILOTO}** · {config.EMPRESA_PILOTO} es una empresa de ejemplo.")
+        st.title(f"🤝 {config.NOMBRE_APP}")
+        st.markdown(f"#### {config.LEMA}")
+        etiqueta_piloto()
 
         personas = repositorio.listar_personas(conn)
         if not personas:
@@ -67,6 +74,31 @@ def pagina_entrar() -> None:
 
 
 # ---------------------------------------------------------------------------
+# Pacto (Ley 1581 de 2012)
+# ---------------------------------------------------------------------------
+
+def pagina_pacto() -> None:
+    """La primera vez que alguien entra, debe aceptar el pacto para continuar."""
+    conn = auth.conexion()
+    _, centro, _ = st.columns([1, 2, 1])
+    with centro:
+        st.title(f"🤝 Bienvenido a {config.NOMBRE_APP}, {st.session_state['nombre']}")
+        st.markdown(f"#### {config.LEMA}")
+        st.info(f"**Nuestro pacto**\n\n{config.TEXTO_PACTO}", icon="🤝")
+        st.caption("Tratamos tus datos según la Ley 1581 de 2012 (protección de datos personales). "
+                   "Puedes pedir al responsable consultar, corregir o retirar tu autorización.")
+        acepta = st.checkbox("Leí el pacto y lo acepto", key="acepta_pacto")
+        c1, c2 = st.columns(2)
+        if c1.button("Aceptar y continuar", type="primary", disabled=not acepta, width="stretch", key="btn_pacto"):
+            repositorio.aceptar_pacto(conn, st.session_state["persona_id"])
+            auth.avisar("¡Gracias! Ya puedes empezar.")
+            st.rerun()
+        if c2.button("Salir", width="stretch", key="pacto_salir"):
+            auth.cerrar_sesion()
+            st.rerun()
+
+
+# ---------------------------------------------------------------------------
 # Balance (responsable)
 # ---------------------------------------------------------------------------
 
@@ -76,6 +108,7 @@ def pagina_balance() -> None:
     from ui.balance import mostrar_balance
 
     st.title("📊 Balance")
+    auth.mostrar_aviso()
     mostrar_balance(auth.conexion())
 
 
@@ -89,56 +122,72 @@ def pagina_si_existe(archivo: str, titulo: str, icono: str, **kwargs):
     return st.Page(str(ruta), title=titulo, icon=icono, **kwargs) if ruta.exists() else None
 
 
-def menu() -> list:
-    """Páginas visibles según el rol de quien entró."""
-    conn = auth.conexion()
-    responsable = auth.es_responsable()
-    por_validar = repositorio.contar_por_validar(conn)
-    pendientes = por_validar["total"]
-
+def barra_lateral(conn, responsable: bool, por_validar: dict) -> None:
     with st.sidebar:
+        st.markdown(f"### 🤝 {config.NOMBRE_APP}")
         st.markdown(f"**{st.session_state['nombre']}**")
         st.caption("Responsable" if responsable else "Colaborador")
         if responsable:
-            if pendientes:
+            if por_validar["total"]:
                 partes = []
-                if por_validar["aportes"]:
-                    n = por_validar["aportes"]
-                    partes.append(f"**{n}** aporte{'s' if n != 1 else ''}")
-                if por_validar["evidencias"]:
-                    n = por_validar["evidencias"]
-                    partes.append(f"**{n}** evidencia{'s' if n != 1 else ''} de acciones")
+                for clave, singular, plural in (("aportes", "aporte", "aportes"),
+                                                ("procedimientos", "procedimiento", "procedimientos"),
+                                                ("evidencias", "evidencia de acciones", "evidencias de acciones")):
+                    n = por_validar.get(clave, 0)
+                    if n:
+                        partes.append(f"**{n}** {singular if n == 1 else plural}")
                 st.warning(f"📥 {' y '.join(partes)} por validar")
             else:
                 st.success("📥 Nada pendiente por validar")
+        ia = relevo.estado_ia()
+        st.caption("🧠 IA conectada" if ia.get("modo") == "ia" else "🧠 IA en modo sin internet (guion local)")
         if repositorio.es_piloto(conn):
             st.caption(f"🏷️ {config.ETIQUETA_PILOTO}")
         if st.button("Salir", icon="🚪", width="stretch", key="salir"):
             auth.cerrar_sesion()
             st.rerun()
 
+
+def menu() -> list:
+    """Páginas visibles según el rol de quien entró."""
+    conn = auth.conexion()
+    responsable = auth.es_responsable()
+    por_validar = repositorio.contar_por_validar(conn)
+    pendientes = por_validar["total"]
+    barra_lateral(conn, responsable, por_validar)
+
+    comunes = [
+        pagina_si_existe("1_Mis_relevos.py", "Mis relevos", "🤝", default=not responsable),
+        pagina_si_existe("2_Cafe.py", "Café", "☕"),
+        pagina_si_existe("3_Asistente.py", "Asistente", "💬"),
+        pagina_si_existe("4_Simulacro.py", "Simulacro", "🎯"),
+        pagina_si_existe("5_Inventario.py", "Inventario", "📚"),
+    ]
     if responsable:
         paginas = [
             st.Page(pagina_balance, title="Balance", icon="📊", url_path="balance", default=True),
-            pagina_si_existe("1_Aportar.py", "Aportar", "✍️"),
-            pagina_si_existe("2_Inventario.py", "Inventario", "📚"),
-            pagina_si_existe("3_Validar.py", f"Validar ({pendientes})" if pendientes else "Validar", "✅"),
-            pagina_si_existe("4_Acciones.py", "Acciones de mejora", "🛠️"),
-            pagina_si_existe("5_Reporte_y_configuracion.py", "Reporte y configuración", "📄"),
-            pagina_si_existe("6_Ayuda.py", "Ayuda", "❓"),
+            *comunes,
+            pagina_si_existe("6_Validar.py", f"Validar ({pendientes})" if pendientes else "Validar", "✅"),
+            pagina_si_existe("7_Relevos.py", "Relevos", "🔁"),
+            pagina_si_existe("8_Reporte_y_configuracion.py", "Reporte y configuración", "📄"),
+            pagina_si_existe("9_Ayuda.py", "Ayuda", "❓"),
         ]
     else:
-        paginas = [
-            pagina_si_existe("1_Aportar.py", "Aportar", "✍️", default=True),
-            pagina_si_existe("2_Inventario.py", "Inventario", "📚"),
-            pagina_si_existe("6_Ayuda.py", "Ayuda", "❓"),
-        ]
+        paginas = [*comunes, pagina_si_existe("9_Ayuda.py", "Ayuda", "❓")]
     return [p for p in paginas if p is not None]
+
+
+def acepto_pacto() -> bool:
+    persona = repositorio.obtener_persona(auth.conexion(), st.session_state["persona_id"])
+    return bool(persona and persona.get("acepta_pacto"))
 
 
 try:
     if not auth.hay_sesion():
         st.navigation([st.Page(pagina_entrar, title="Entrar", icon="🔑", url_path="entrar")],
+                      position="hidden").run()
+    elif not acepto_pacto():
+        st.navigation([st.Page(pagina_pacto, title="Pacto", icon="🤝", url_path="pacto")],
                       position="hidden").run()
     else:
         st.navigation(menu()).run()

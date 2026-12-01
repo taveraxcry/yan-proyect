@@ -1,0 +1,84 @@
+{
+  "id": "comercio_ferreteria",
+  "nombre_plantilla": "Ferretería y suministros",
+  "sector": "Comercio ferretero",
+  "descripcion": "Ferretería pyme con venta mostrador, despacho a obras, mezcla de pinturas, compras a mayoristas y control de inventario.",
+  "empresa": {
+    "nombre": "Ferretería La Escuadra S.A.S.",
+    "sector": "Comercio al por menor y suministros de ferretería",
+    "num_empleados": 8,
+    "valor_hora": 22000,
+    "costo_dia_parada": 1200000
+  },
+  "personas": [
+    {"nombre": "Rodrigo", "cargo": "Gerente propietario", "area": "Gerencia", "rol": "responsable"},
+    {"nombre": "Fabián", "cargo": "Jefe de bodega y compras", "area": "Compras", "rol": "responsable"},
+    {"nombre": "Gustavo", "cargo": "Asesor técnico de ventas", "area": "Ventas", "rol": "colaborador"},
+    {"nombre": "Mónica", "cargo": "Encargada de caja y cartera", "area": "Administración", "rol": "colaborador"},
+    {"nombre": "Brayan", "cargo": "Operario tintométrico", "area": "Pinturas", "rol": "colaborador"},
+    {"nombre": "Yulieth", "cargo": "Auxiliar de inventario", "area": "Bodega", "rol": "colaborador"},
+    {"nombre": "Jhon", "cargo": "Conductor y despachos", "area": "Logística", "rol": "colaborador"},
+    {"nombre": "Tatiana", "cargo": "Vendedora de mostrador", "area": "Ventas", "rol": "colaborador"}
+  ],
+  "saberes": [
+    {"codigo": "SAB-001", "nombre": "Formular y preparar colores en la máquina tintométrica de pinturas", "area": "Pinturas", "componente": "humano", "criticidad": 5, "horas_aprendizaje": 90, "dias_parada": 5, "nivel_doc": 0, "dominio": [{"persona": "Brayan", "nivel": 4}]},
+    {"codigo": "SAB-002", "nombre": "Negociar descuentos y cupos de crédito con distribuidores mayoristas", "area": "Compras", "componente": "relacional", "criticidad": 5, "horas_aprendizaje": 150, "dias_parada": 6, "nivel_doc": 0, "dominio": [{"persona": "Rodrigo", "nivel": 4}]},
+    {"codigo": "SAB-003", "nombre": "Asesorar equivalencias de tubería, electricidad y tornillería para obra", "area": "Ventas", "componente": "humano", "criticidad": 4, "horas_aprendizaje": 120, "dias_parada": 4, "nivel_doc": 1, "dominio": [{"persona": "Gustavo", "nivel": 4}, {"persona": "Fabián", "nivel": 2}]},
+    {"codigo": "SAB-004", "nombre": "Ejecutar cuadre diario de caja, datáfonos y facturación POS", "area": "Administración", "componente": "estructural", "criticidad": 4, "horas_aprendizaje": 40, "dias_parada": 3, "nivel_doc": 2, "dominio": [{"persona": "Mónica", "nivel": 4}, {"persona": "Rodrigo", "nivel": 2}]},
+    {"codigo": "SAB-005", "nombre": "Programar reposición de referencias críticas y conteo cíclico", "area": "Bodega", "componente": "estructural", "criticidad": 4, "horas_aprendizaje": 50, "dias_parada": 3, "nivel_doc": 1, "dominio": [{"persona": "Fabián", "nivel": 3}, {"persona": "Yulieth", "nivel": 2}]},
+    {"codigo": "SAB-006", "nombre": "Gestionar cartera y cupos de crédito de contratistas", "area": "Administración", "componente": "relacional", "criticidad": 4, "horas_aprendizaje": 60, "dias_parada": 4, "nivel_doc": 1, "dominio": [{"persona": "Mónica", "nivel": 3}]},
+    {"codigo": "SAB-007", "nombre": "Planear rutas y cargue seguro de materiales pesados a obra", "area": "Logística", "componente": "estructural", "criticidad": 3, "horas_aprendizaje": 30, "dias_parada": 2, "nivel_doc": 1, "dominio": [{"persona": "Jhon", "nivel": 3}, {"persona": "Fabián", "nivel": 2}]},
+    {"codigo": "SAB-008", "nombre": "Tramitar garantías de herramientas eléctricas con centros de servicio", "area": "Ventas", "componente": "relacional", "criticidad": 3, "horas_aprendizaje": 25, "dias_parada": 2, "nivel_doc": 1, "dominio": [{"persona": "Gustavo", "nivel": 3}]},
+    {"codigo": "SAB-009", "nombre": "Recibir mercancía y actualizar precios de lista en el POS", "area": "Bodega", "componente": "estructural", "criticidad": 3, "horas_aprendizaje": 24, "dias_parada": 1, "nivel_doc": 2, "dominio": [{"persona": "Yulieth", "nivel": 3}, {"persona": "Tatiana", "nivel": 2}]},
+    {"codigo": "SAB-010", "nombre": "Atender cotizaciones rápidas por WhatsApp para maestros de obra", "area": "Ventas", "componente": "relacional", "criticidad": 3, "horas_aprendizaje": 20, "dias_parada": 1, "nivel_doc": 2, "dominio": [{"persona": "Tatiana", "nivel": 3}, {"persona": "Gustavo", "nivel": 3}]}
+  ],
+  "procesos": [
+    {
+      "nombre": "Compras y control de inventario",
+      "descripcion": "Reposición de referencias críticas, negociación con mayoristas y actualización en el POS.",
+      "area": "Bodega",
+      "responsable": "Fabián",
+      "actividades": [
+        {"orden": 1, "nombre": "Revisar existencias mínimas y conteo cíclico", "descripcion": "Detectar faltantes en referencias de alta rotación.", "saberes": ["SAB-005"]},
+        {"orden": 2, "nombre": "Negociar pedido con mayoristas", "descripcion": "Confirmar descuentos por volumen y plazo de pago.", "saberes": ["SAB-002"]},
+        {"orden": 3, "nombre": "Recibir mercancía y cargar precios al POS", "descripcion": "Verificar cantidades contra factura y etiquetar estantería.", "saberes": ["SAB-009"]},
+        {"orden": 4, "nombre": "Auditar inventario de bases de pintura", "descripcion": "Confirmar stock de bases pastel, medias y profundas.", "saberes": ["SAB-001", "SAB-005"]}
+      ]
+    },
+    {
+      "nombre": "Venta asesorada y preparación de pinturas",
+      "descripcion": "Asesoría técnica en mostrador y WhatsApp, preparación de colores y garantías.",
+      "area": "Ventas",
+      "responsable": "Rodrigo",
+      "actividades": [
+        {"orden": 1, "nombre": "Recibir pedido o cotización de obra", "descripcion": "Atender lista de materiales en mostrador o por WhatsApp.", "saberes": ["SAB-010"]},
+        {"orden": 2, "nombre": "Asesorar equivalencias técnicas", "descripcion": "Recomendar calibres, diámetros y fijaciones adecuadas.", "saberes": ["SAB-003"]},
+        {"orden": 3, "nombre": "Preparar color en máquina tintométrica", "descripcion": "Dosificar colorantes, agitar y validar tono con muestra.", "saberes": ["SAB-001"]},
+        {"orden": 4, "nombre": "Gestionar garantía si hay falla de fábrica", "descripcion": "Radicar herramienta ante centro autorizado con factura.", "saberes": ["SAB-008"]}
+      ]
+    },
+    {
+      "nombre": "Despacho a obra, caja y cartera",
+      "descripcion": "Facturación POS, control de crédito de contratistas, cargue y cierre de caja.",
+      "area": "Administración",
+      "responsable": "Rodrigo",
+      "actividades": [
+        {"orden": 1, "nombre": "Verificar cupo de crédito del contratista", "descripcion": "Consultar saldo vencido antes de autorizar despacho.", "saberes": ["SAB-006"]},
+        {"orden": 2, "nombre": "Facturar y programar ruta de entrega", "descripcion": "Generar factura POS y agrupar entregas por zona.", "saberes": ["SAB-004", "SAB-007"]},
+        {"orden": 3, "nombre": "Cargar vehículo y entregar con firma", "descripcion": "Asegurar carga pesada y recoger constancia de recibido.", "saberes": ["SAB-007"]},
+        {"orden": 4, "nombre": "Realizar cierre y cuadre diario de caja", "descripcion": "Conciliar efectivo, transferencias y datáfonos.", "saberes": ["SAB-004"]}
+      ]
+    }
+  ],
+  "demo": {
+    "relevo_pasado": {"saber": "SAB-005", "mentor": "Fabián", "aprendiz": "Tatiana"},
+    "relevo_en_vivo": {"saber": "SAB-001", "mentor": "Brayan", "aprendiz": "Yulieth"},
+    "laguna": "¿Cómo se purgan las boquillas de la tintométrica cuando se seca el colorante ocre?",
+    "cafe_respuestas": [
+      "Antes de preparar un color verifico que la máquina tenga niveles suficientes de colorantes y confirmo si el cliente necesita base pastel, media o profunda.",
+      "Busco el código de la carta en el software tintométrico, pongo el galón destapado bajo la boquilla, dispenso la fórmula, cierro con prensa y agito tres minutos en el mezclador.",
+      "El error más común es usar base pastel para un tono oscuro; el color nunca cubre bien y se pierde el galón completo.",
+      "Al final aplico una gota sobre la tapa, la seco con secador para validar el tono frente a la carta y pego la etiqueta con la fórmula por si el cliente pide repetición."
+    ]
+  }
+}

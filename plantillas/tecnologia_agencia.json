@@ -1,0 +1,85 @@
+{
+  "id": "tecnologia_agencia",
+  "nombre_plantilla": "Agencia de desarrollo de software",
+  "sector": "Tecnología y desarrollo de software",
+  "descripcion": "Pyme tecnológica que diseña, desarrolla, despliega y da soporte a aplicaciones web y móviles para clientes empresariales.",
+  "empresa": {
+    "nombre": "NubeAndes Software S.A.S.",
+    "sector": "Desarrollo de software y servicios digitales",
+    "num_empleados": 9,
+    "valor_hora": 55000,
+    "costo_dia_parada": 2200000
+  },
+  "personas": [
+    {"nombre": "Mariana", "cargo": "Directora técnica (CTO)", "area": "Ingeniería", "rol": "responsable"},
+    {"nombre": "Tomás", "cargo": "Ingeniero DevOps", "area": "Infraestructura", "rol": "colaborador"},
+    {"nombre": "Alejandro", "cargo": "Líder de proyectos", "area": "Gestión", "rol": "responsable"},
+    {"nombre": "Valentina", "cargo": "Desarrolladora backend", "area": "Ingeniería", "rol": "colaborador"},
+    {"nombre": "Nicolás", "cargo": "Desarrollador frontend", "area": "Ingeniería", "rol": "colaborador"},
+    {"nombre": "Isabel", "cargo": "Analista QA", "area": "Calidad", "rol": "colaborador"},
+    {"nombre": "Samuel", "cargo": "Diseñador UX/UI", "area": "Diseño", "rol": "colaborador"},
+    {"nombre": "Lucía", "cargo": "Ejecutiva de cuentas", "area": "Comercial", "rol": "colaborador"},
+    {"nombre": "Daniel", "cargo": "Desarrollador junior", "area": "Ingeniería", "rol": "colaborador"}
+  ],
+  "saberes": [
+    {"codigo": "SAB-001", "nombre": "Desplegar aplicaciones en producción y ejecutar rollback seguro", "area": "Infraestructura", "componente": "estructural", "criticidad": 5, "horas_aprendizaje": 120, "dias_parada": 6, "nivel_doc": 1, "dominio": [{"persona": "Tomás", "nivel": 4}]},
+    {"codigo": "SAB-002", "nombre": "Restaurar respaldos de bases de datos ante incidentes críticos", "area": "Infraestructura", "componente": "estructural", "criticidad": 5, "horas_aprendizaje": 80, "dias_parada": 5, "nivel_doc": 1, "dominio": [{"persona": "Tomás", "nivel": 4}, {"persona": "Mariana", "nivel": 1}]},
+    {"codigo": "SAB-003", "nombre": "Estimar alcance técnico y negociar cambios con clientes", "area": "Comercial", "componente": "relacional", "criticidad": 5, "horas_aprendizaje": 140, "dias_parada": 5, "nivel_doc": 0, "dominio": [{"persona": "Alejandro", "nivel": 4}, {"persona": "Lucía", "nivel": 2}]},
+    {"codigo": "SAB-004", "nombre": "Diseñar integraciones seguras con pasarelas de pago y APIs", "area": "Ingeniería", "componente": "humano", "criticidad": 4, "horas_aprendizaje": 100, "dias_parada": 4, "nivel_doc": 1, "dominio": [{"persona": "Valentina", "nivel": 4}]},
+    {"codigo": "SAB-005", "nombre": "Ejecutar pruebas automatizadas de regresión antes de publicar", "area": "Calidad", "componente": "estructural", "criticidad": 4, "horas_aprendizaje": 50, "dias_parada": 2, "nivel_doc": 2, "dominio": [{"persona": "Isabel", "nivel": 4}, {"persona": "Nicolás", "nivel": 2}]},
+    {"codigo": "SAB-006", "nombre": "Configurar certificados SSL, dominios y reglas de firewall", "area": "Infraestructura", "componente": "estructural", "criticidad": 4, "horas_aprendizaje": 45, "dias_parada": 3, "nivel_doc": 1, "dominio": [{"persona": "Tomás", "nivel": 3}]},
+    {"codigo": "SAB-007", "nombre": "Mantener el sistema de diseño y componentes reutilizables", "area": "Diseño", "componente": "estructural", "criticidad": 3, "horas_aprendizaje": 60, "dias_parada": 2, "nivel_doc": 2, "dominio": [{"persona": "Samuel", "nivel": 4}, {"persona": "Nicolás", "nivel": 2}]},
+    {"codigo": "SAB-008", "nombre": "Atender mesa de soporte y escalar incidentes con acuerdos SLA", "area": "Gestión", "componente": "relacional", "criticidad": 4, "horas_aprendizaje": 40, "dias_parada": 3, "nivel_doc": 2, "dominio": [{"persona": "Alejandro", "nivel": 3}, {"persona": "Isabel", "nivel": 2}]},
+    {"codigo": "SAB-009", "nombre": "Revisar código y aprobar pull requests según estándares", "area": "Ingeniería", "componente": "humano", "criticidad": 3, "horas_aprendizaje": 60, "dias_parada": 2, "nivel_doc": 2, "dominio": [{"persona": "Mariana", "nivel": 4}, {"persona": "Valentina", "nivel": 3}]},
+    {"codigo": "SAB-010", "nombre": "Preparar actas de entrega y facturación por hitos", "area": "Comercial", "componente": "estructural", "criticidad": 3, "horas_aprendizaje": 20, "dias_parada": 1, "nivel_doc": 3, "dominio": [{"persona": "Lucía", "nivel": 4}, {"persona": "Alejandro", "nivel": 2}]}
+  ],
+  "procesos": [
+    {
+      "nombre": "Descubrimiento, diseño y estimación",
+      "descripcion": "Levantamiento de requerimientos, prototipado UX/UI y aprobación de alcance.",
+      "area": "Gestión",
+      "responsable": "Alejandro",
+      "actividades": [
+        {"orden": 1, "nombre": "Levantar requerimientos y estimar alcance", "descripcion": "Definir historias, riesgos y cronograma con el cliente.", "saberes": ["SAB-003"]},
+        {"orden": 2, "nombre": "Diseñar prototipos con el sistema de diseño", "descripcion": "Crear pantallas reutilizando componentes estándar.", "saberes": ["SAB-007"]},
+        {"orden": 3, "nombre": "Definir arquitectura e integraciones externas", "descripcion": "Documentar endpoints, autenticación y pasarelas.", "saberes": ["SAB-004"]},
+        {"orden": 4, "nombre": "Formalizar propuesta y hitos de cobro", "descripcion": "Cerrar contrato y criterios de aceptación.", "saberes": ["SAB-010"]}
+      ]
+    },
+    {
+      "nombre": "Desarrollo, calidad y despliegue a producción",
+      "descripcion": "Revisión de código, pruebas automatizadas y publicación segura.",
+      "area": "Ingeniería",
+      "responsable": "Mariana",
+      "actividades": [
+        {"orden": 1, "nombre": "Revisar código y aprobar pull requests", "descripcion": "Verificar seguridad, pruebas unitarias y convenciones.", "saberes": ["SAB-009"]},
+        {"orden": 2, "nombre": "Ejecutar suite de regresión QA", "descripcion": "Validar flujos críticos en ambiente de pruebas.", "saberes": ["SAB-005"]},
+        {"orden": 3, "nombre": "Verificar dominios, SSL y variables", "descripcion": "Comprobar certificados y secretos antes de publicar.", "saberes": ["SAB-006"]},
+        {"orden": 4, "nombre": "Desplegar versión y validar rollback", "descripcion": "Publicar en producción y monitorear métricas de error.", "saberes": ["SAB-001"]}
+      ]
+    },
+    {
+      "nombre": "Soporte, continuidad y cierre de hitos",
+      "descripcion": "Atención SLA, recuperación ante fallas y facturación de entregas.",
+      "area": "Infraestructura",
+      "responsable": "Mariana",
+      "actividades": [
+        {"orden": 1, "nombre": "Clasificar y atender ticket según SLA", "descripcion": "Priorizar incidentes y comunicar tiempos al cliente.", "saberes": ["SAB-008"]},
+        {"orden": 2, "nombre": "Restaurar respaldo si hay incidente de datos", "descripcion": "Recuperar snapshot verificado sin pérdida de integridad.", "saberes": ["SAB-002"]},
+        {"orden": 3, "nombre": "Aplicar parche y verificar con QA", "descripcion": "Confirmar corrección sin afectar otros módulos.", "saberes": ["SAB-005", "SAB-001"]},
+        {"orden": 4, "nombre": "Firmar acta de entrega y facturar hito", "descripcion": "Cerrar conformidad del cliente y emitir factura.", "saberes": ["SAB-010"]}
+      ]
+    }
+  ],
+  "demo": {
+    "relevo_pasado": {"saber": "SAB-005", "mentor": "Isabel", "aprendiz": "Daniel"},
+    "relevo_en_vivo": {"saber": "SAB-001", "mentor": "Tomás", "aprendiz": "Valentina"},
+    "laguna": "¿Cómo rotar las llaves de acceso del clúster cuando un cliente cambia de proveedor DNS?",
+    "cafe_respuestas": [
+      "Antes de desplegar a producción confirmo que QA haya aprobado el release, reviso las migraciones de base de datos y tomo un snapshot preventivo.",
+      "Creo el tag de la versión en el repositorio, corro el pipeline de despliegue en staging primero, luego paso a producción y reviso logs de error durante diez minutos.",
+      "El error más común es desplegar una migración destructiva sin probar el script de reversión o sin actualizar una variable de entorno nueva.",
+      "Si aparece un error 500 sostenido ejecuto el comando de rollback al tag anterior, verifico salud del servicio y aviso en el canal de soporte."
+    ]
+  }
+}
