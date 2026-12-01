@@ -90,8 +90,10 @@ def test_pantallas_de_balance_e_inventario_en_menos_de_2_segundos(base_grande):
     auth.limpiar_fallos()
     at = _entrar_como_laura()
     assert not at.exception
-    t_balance = _cronometrar(lambda: at.run(), repeticiones=2)          # Balance es la página inicial
-    assert [t.value for t in at.title] == ["📊 Balance"] and len(at.metric) >= 4
+    at.switch_page("pages/0_Panel.py").run()
+    assert not at.exception
+    t_balance = _cronometrar(lambda: at.run(), repeticiones=2)          # Balance es la primera pestaña del Panel
+    assert [t.value for t in at.title] == ["📊 Balance"] and len(at.metric) >= 3
     at.switch_page("pages/5_Inventario.py").run()
     assert not at.exception and len(at.dataframe[0].value) == N_SABERES
     t_inventario = _cronometrar(lambda: at.run(), repeticiones=2)

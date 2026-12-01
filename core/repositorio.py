@@ -1094,3 +1094,58 @@ def datos_cobertura(conn: sqlite3.Connection) -> dict[str, Any]:
         "saberes_con_relevo_completo": completados,
         "capital_por_saber": {e["id"]: e["capital_riesgo"] for e in evaluaciones(conn)},
     }
+
+
+# ---------------------------------------------------------------------------
+# Chat: estado de la conversación e historial de cada persona
+# (memoria de la interfaz: NO va a la bitácora; las acciones que el chat dispara
+# —consultas, relevos, validaciones, bonos— sí quedan registradas por sus funciones)
+# ---------------------------------------------------------------------------
+
+def obtener_conversacion(conn: sqlite3.Connection, persona_id: int) -> dict[str, Any]:
+    """{modo, datos} de la conversación de una persona (modo 'libre' si no hay)."""
+    import json
+
+    r = conn.execute("SELECT modo, datos_json FROM conversacion WHERE persona_id = ?", (persona_id,)).fetchone()
+    if r is None:
+        return {"modo": "libre", "datos": {}}
+    return {"modo": r["modo"], "datos": json.loads(r["datos_json"] or "{}")}
+
+
+def guardar_conversacion(conn: sqlite3.Connection, persona_id: int, modo: str, datos: dict[str, Any]) -> None:
+    """Guarda el estado de la conversación de una persona."""
+    import json
+
+    with conn:
+        conn.execute(
+            "INSERT INTO conversacion (persona_id, modo, datos_json, actualizado_en) VALUES (?, ?, ?, CURRENT_TIMESTAMP) "
+            "ON CONFLICT(persona_id) DO UPDATE SET modo = excluded.modo, datos_json = excluded.datos_json, "
+            "actualizado_en = CURRENT_TIMESTAMP",
+            (persona_id, modo, json.dumps(datos, ensure_ascii=False)))
+
+
+def agregar_chat(conn: sqlite3.Connection, persona_id: int, autor: str, texto: str,
+                 botones: list[dict[str, str]] | None = None, extra: dict[str, Any] | None = None) -> int:
+    """Agrega un mensaje al historial del chat de una persona."""
+    import json
+
+    with conn:
+        cur = conn.execute(
+            "INSERT INTO chat (persona_id, autor, texto, botones_json, extra_json) VALUES (?, ?, ?, ?, ?)",
+            (persona_id, autor, texto, json.dumps(botones or [], ensure_ascii=False),
+             json.dumps(extra or {}, ensure_ascii=False)))
+    return cur.lastrowid
+
+
+def listar_chat(conn: sqlite3.Connection, persona_id: int, limite: int = 80) -> list[dict[str, Any]]:
+    """Últimos mensajes del chat de una persona, en orden cronológico."""
+    import json
+
+    filas = conn.execute("SELECT * FROM chat WHERE persona_id = ? ORDER BY id DESC LIMIT ?", (persona_id, limite)).fetchall()
+    resultado = []
+    for r in reversed(filas):
+        d = dict(r)
+        d["botones"] = json.loads(d.pop("botones_json") or "[]")
+        d["extra"] = json.loads(d.pop("extra_json") or "{}")
+        resultado.append(d)
+    return resultado

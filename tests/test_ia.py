@@ -169,3 +169,49 @@ def test_sugerir_procesos_y_saberes_para_distintos_sectores():
         assert s["componente"] in ("humano", "estructural", "relacional")
         assert 1 <= s["criticidad"] <= 5
         assert len(s["actividades"]) >= 1
+
+
+def test_relacionar_saber_sin_internet():
+    saberes = [
+        {"id": 1, "codigo": "SAB-001", "nombre": "Tramitar la exportación (DEX y certificado de origen)", "area": "Comercio exterior"},
+        {"id": 2, "codigo": "SAB-002", "nombre": "Ejecutar esterilización y control biológico en autoclave", "area": "Bioseguridad"},
+    ]
+
+    por_cod = ia.relacionar_saber("Quiero revisar SAB-001 por favor", saberes)
+    assert por_cod["saber_id"] == 1
+    assert por_cod["confianza"] >= 0.9
+    assert por_cod["modo"] == "sin_internet"
+
+    por_palabras = ia.relacionar_saber("Tengo duda con la esterilizacion en autoclave y control biologico", saberes)
+    assert por_palabras["saber_id"] == 2
+    assert por_palabras["confianza"] >= 0.4
+
+    ninguno = ia.relacionar_saber("¿A qué hora sirven el almuerzo hoy?", saberes)
+    assert ninguno["saber_id"] is None
+    assert ninguno["confianza"] == 0.0
+
+
+def test_responder_gerencia_5_plantillas_y_respuestas_cortas():
+    datos = {
+        "balance": {"capital_riesgo_total": 95_000_000, "icc_verificado": 14.5, "dependencias_verificadas": 6},
+        "relevo": {"relevos_activos": 2, "relevos_completados": 1, "riesgo_eliminado_cop": 12_000_000, "bonos_pendientes_cop": 600_000, "bonos_pagados_cop": 150_000, "lagunas_abiertas": 1},
+        "pendientes": 2,
+        "saberes": [
+            {"codigo": "SAB-001", "nombre": "Programar CNC", "criticidad": 5, "n_verificado": 1, "dependencia_verificada": True, "capital_riesgo": 20_000_000},
+        ],
+        "procesos": [
+            {"nombre": "Mecanizado", "porcentaje_documentado": 50.0, "porcentaje_probado": 25.0, "paso_mas_debil": {"nombre": "Soldadura TIG"}},
+        ],
+    }
+
+    for preg in (
+        "¿Cuál es nuestro capital en riesgo?",
+        "¿Qué dependencias críticas tenemos si falta alguien?",
+        "¿Cómo van los relevos y bonos?",
+        "¿Cómo está la cobertura de los procesos?",
+        "¿Qué debo atender hoy?",
+    ):
+        res = ia.responder_gerencia(preg, datos)
+        assert res["modo"] == "sin_internet"
+        assert res["respuesta"].strip()
+        assert len(res["respuesta"].splitlines()) <= 8

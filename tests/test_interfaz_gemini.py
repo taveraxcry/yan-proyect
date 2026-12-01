@@ -1,15 +1,19 @@
-"""Pruebas de interfaz de las páginas de Gemini con streamlit.testing.v1.AppTest.
+"""Pruebas de interfaz de los módulos de Gemini con streamlit.testing.v1.AppTest.
 
 Todas las pruebas usan una carpeta temporal (nunca la carpeta data/ real).
 """
 from __future__ import annotations
 
+import io
+
 import pytest
 import streamlit as st
+from PIL import Image
 from streamlit.testing.v1 import AppTest
 
 from core import acciones, config, db, evidencias, repositorio
 from seed.piloto_cafe import cargar_piloto
+from ui import asistente
 
 
 @pytest.fixture
@@ -18,6 +22,7 @@ def entorno_ui(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "DATA_DIR", tmp_path)
     monkeypatch.setattr(config, "DB_PATH", tmp_path / "sigci.db")
     monkeypatch.setattr(config, "EVIDENCIAS_DIR", tmp_path / "evidencias")
+    monkeypatch.setenv("RELEVO_SIN_INTERNET", "1")
     st.cache_resource.clear()
 
     conn = db.conectar()
@@ -41,37 +46,33 @@ def _ruta_pagina(nombre: str) -> str:
 
 def test_ayuda_visible_para_colaborador_y_responsable(entorno_ui):
     # Colaborador: ve Ayuda sin jerga académica
-    at_col = AppTest.from_file(_ruta_pagina("6_Ayuda.py"), default_timeout=15)
+    at_col = AppTest.from_file(_ruta_pagina("9_Ayuda.py"), default_timeout=15)
     _configurar_sesion(at_col, entorno_ui["personas"]["Andrés"])
     at_col.run()
     assert not at_col.exception
-    assert any("Ayuda" in t.value for t in at_col.title)
     texto_col = " ".join(
         [m.value for m in at_col.markdown]
-        + [h.value for h in at_col.header]
         + [s.value for s in at_col.subheader]
         + [str(df.value.to_dict()) for df in at_col.dataframe]
     ).lower()
     assert "capital estructural" not in texto_col
-    assert "capital humano" not in texto_col
-    assert "icc" not in texto_col
+    assert "seci" not in texto_col
 
-    # Responsable: ve también la sección del modelo teórico y números con coma decimal
-    at_resp = AppTest.from_file(_ruta_pagina("6_Ayuda.py"), default_timeout=15)
+    # Responsable: ve también el modelo teórico (SECI) y números con coma decimal
+    at_resp = AppTest.from_file(_ruta_pagina("9_Ayuda.py"), default_timeout=15)
     _configurar_sesion(at_resp, entorno_ui["personas"]["Laura"])
     at_resp.run()
     assert not at_resp.exception
     texto_resp = " ".join(
         [m.value for m in at_resp.markdown]
-        + [h.value for h in at_resp.header]
         + [str(df.value.to_dict()) for df in at_resp.dataframe]
     )
-    assert "Capital estructural" in texto_resp
+    assert "SECI" in texto_resp
     assert "3,42" in texto_resp
     assert "3.42" not in texto_resp
 
 
-def test_balance_renderiza_metricas_y_componentes(entorno_ui):
+def test_balance_renderiza_3_cifras_y_que_atender_hoy(entorno_ui):
     def _vista_balance():
         from core import auth
         from ui.balance import mostrar_balance
@@ -83,20 +84,17 @@ def test_balance_renderiza_metricas_y_componentes(entorno_ui):
     at.run()
 
     assert not at.exception
-    assert len(at.metric) >= 4
     etiquetas = [m.label for m in at.metric]
-    assert "Conocimiento respaldado" in etiquetas
-    assert "Dependencias críticas" in etiquetas
     assert "Capital en riesgo total" in etiquetas
-    assert "Ahorro comprobado" in etiquetas
-    assert "Relevos completados" in etiquetas
-    assert "Riesgo eliminado" in etiquetas
+    assert "Relevos activos" in etiquetas
+    assert "Cobertura de procesos" in etiquetas
+    assert any("Qué atender hoy" in m.value for m in at.markdown)
 
 
 def test_colaborador_no_puede_entrar_a_acciones_ni_reporte(entorno_ui):
     andres = entorno_ui["personas"]["Andrés"]
 
-    for archivo in ("4_Acciones.py", "5_Reporte_y_configuracion.py"):
+    for archivo in ("4_Acciones.py", "8_Reporte_y_configuracion.py"):
         at = AppTest.from_file(_ruta_pagina(archivo), default_timeout=15)
         _configurar_sesion(at, andres)
         at.run()
@@ -107,19 +105,17 @@ def test_colaborador_no_puede_entrar_a_acciones_ni_reporte(entorno_ui):
 
 def test_reporte_genera_pdf_y_zip_en_interfaz(entorno_ui):
     laura = entorno_ui["personas"]["Laura"]
-    at = AppTest.from_file(_ruta_pagina("5_Reporte_y_configuracion.py"), default_timeout=20)
+    at = AppTest.from_file(_ruta_pagina("8_Reporte_y_configuracion.py"), default_timeout=20)
     _configurar_sesion(at, laura)
     at.run()
     assert not at.exception
 
-    # Pulsa "Generar PDF"
     btn_pdf = next(b for b in at.button if b.label == "Generar PDF")
     btn_pdf.click().run()
     assert not at.exception
     assert "ultimo_pdf_sigci" in at.session_state
     assert at.session_state["ultimo_pdf_sigci"].startswith(b"%PDF-")
 
-    # Pulsa "Preparar copia de seguridad (.zip)"
     btn_zip = next(b for b in at.button if "copia de seguridad" in b.label.lower())
     btn_zip.click().run()
     assert not at.exception
@@ -132,7 +128,6 @@ def test_acciones_crear_y_cerrar_en_interfaz(entorno_ui):
     conn = entorno_ui["conn"]
     sab004 = entorno_ui["saberes"]["SAB-004"]
 
-    # 1. Crear acción desde el formulario de la página 4
     at = AppTest.from_file(_ruta_pagina("4_Acciones.py"), default_timeout=15)
     _configurar_sesion(at, laura)
     at.run()
@@ -153,10 +148,6 @@ def test_acciones_crear_y_cerrar_en_interfaz(entorno_ui):
     ac_id = lista[0]["id"]
     assert lista[0]["estado"] == "pendiente"
 
-    # Adjunta una evidencia de soporte real a la acción (AppTest no tiene setter para file_uploader)
-    import io
-    from PIL import Image
-
     buf = io.BytesIO()
     Image.new("RGB", (24, 24), color=(0, 128, 128)).save(buf, format="PNG")
 
@@ -171,7 +162,6 @@ def test_acciones_crear_y_cerrar_en_interfaz(entorno_ui):
     with conn:
         conn.execute("UPDATE accion_mejora SET evidencia_id = ? WHERE id = ?", (ev_id, ac_id))
 
-    # 2. Cambia estado a 'cerrada' y cierra la acción desde la interfaz
     at2 = AppTest.from_file(_ruta_pagina("4_Acciones.py"), default_timeout=15)
     _configurar_sesion(at2, laura)
     at2.run()
@@ -193,50 +183,10 @@ def test_acciones_crear_y_cerrar_en_interfaz(entorno_ui):
     assert ac_final["valor_despues"] == pytest.approx(2.0)
 
 
-def test_asistente_y_paginas_relevo_sin_errores(entorno_ui, monkeypatch):
-    monkeypatch.setenv("RELEVO_SIN_INTERNET", "1")
-    andres = entorno_ui["personas"]["Andrés"]
-    laura = entorno_ui["personas"]["Laura"]
-
-    # Asistente abre para colaborador sin errores
-    at_asist = AppTest.from_file(_ruta_pagina("3_Asistente.py"), default_timeout=15)
-    _configurar_sesion(at_asist, andres)
-    at_asist.run()
-    assert not at_asist.exception
-
-    # Página 8 (Reporte y configuración Relevo): bloqueada para colaborador, abre para responsable
-    at_rep_col = AppTest.from_file(_ruta_pagina("8_Reporte_y_configuracion.py"), default_timeout=15)
-    _configurar_sesion(at_rep_col, andres)
-    at_rep_col.run()
-    assert not at_rep_col.exception
-    assert len(at_rep_col.error) >= 1
-
-    at_rep = AppTest.from_file(_ruta_pagina("8_Reporte_y_configuracion.py"), default_timeout=20)
-    _configurar_sesion(at_rep, laura)
-    at_rep.run()
-    assert not at_rep.exception
-
-    # Página 9 (Ayuda Relevo): sin jerga académica para colaborador, con SECI para responsable
-    at_ay_col = AppTest.from_file(_ruta_pagina("9_Ayuda.py"), default_timeout=15)
-    _configurar_sesion(at_ay_col, andres)
-    at_ay_col.run()
-    assert not at_ay_col.exception
-    txt_col = " ".join(
-        [m.value for m in at_ay_col.markdown]
-        + [h.value for h in at_ay_col.header]
-        + [str(df.value.to_dict()) for df in at_ay_col.dataframe]
-    ).lower()
-    assert "capital estructural" not in txt_col
-    assert "seci" not in txt_col
-
-    at_ay_resp = AppTest.from_file(_ruta_pagina("9_Ayuda.py"), default_timeout=15)
-    _configurar_sesion(at_ay_resp, laura)
-    at_ay_resp.run()
-    assert not at_ay_resp.exception
-    txt_resp = " ".join(
-        [m.value for m in at_ay_resp.markdown]
-        + [h.value for h in at_ay_resp.header]
-        + [str(df.value.to_dict()) for df in at_ay_resp.dataframe]
-    )
-    assert "SECI" in txt_resp
-    assert "3,42" in txt_resp
+def test_ui_asistente_helper_registra_laguna(entorno_ui):
+    conn = entorno_ui["conn"]
+    felipe = entorno_ui["personas"]["Felipe"]
+    res = asistente.consultar_conocimiento(conn, felipe["id"], "¿Cómo configuro un equipo inexistente?")
+    assert res["es_laguna"] is True
+    assert res["modo"] == "sin_internet"
+    assert res["respuesta"].strip()

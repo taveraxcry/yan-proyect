@@ -195,3 +195,30 @@ El código de `app.py`, `pages/1_Aportar.py`, `pages/2_Inventario.py` y `pages/3
 - `ui/balance.py` y `core/reporte_pdf.py`: sección **Cobertura de procesos** / **Procesos y cobertura de conocimiento** consumiendo `calculos.cobertura_procesos(conn)` con manejo seguro si aún no existe.
 - Textos genéricos en `pages/3_Asistente.py`, `pages/6_Ayuda.py`, `pages/9_Ayuda.py`, `README.md`, `docs/manual_usuario.md`.
 - Documentación (`documento_academico.md/.docx`, `guion_sustentacion.md`, `presentacion_sigci.pptx` y `resumen_relevo_gemini.md`) actualizada con `[EMPRESA DEMO]`, plantillas sectoriales y mapa de procesos como Capital Estructural.
+
+---
+
+## 13. Relevo conversacional (UN CHAT) y corrección de páginas duplicadas — LISTO ✅
+
+- **Páginas duplicadas retiradas (urgente):** eliminadas `pages/5_Reporte_y_configuracion.py`, `pages/6_Ayuda.py` y `pages/3_Asistente.py`. Quedan únicamente `pages/4_Acciones.py` (fuera del menú), `pages/8_Reporte_y_configuracion.py` y `pages/9_Ayuda.py` (nombres únicos en `pages/`).
+- **`ui/asistente.py`:** lógica reutilizable del Asistente (`consultar_conocimiento`, `marcar_utilidad`) disponible para `core/conversacion.py`.
+- **`ui/ayuda.py`:** `mostrar_ayuda()` reutilizable desde el botón/popover **«❓ ¿Cómo funciona?»** del Panel (y desde `pages/9_Ayuda.py`).
+- **`core/ia.py` + `tests/test_ia.py`:**
+  - Respuestas cortas (máximo 6–8 líneas), cálidas y sin términos técnicos (`_acortar_respuesta`).
+  - `ia.relacionar_saber(texto, saberes) -> {"saber_id", "confianza", "modo"}`.
+  - `ia.responder_gerencia(pregunta, datos) -> {"respuesta", "modo"}` (5 plantillas offline para riesgo, dependencias, relevos/bonos, cobertura de procesos y prioridades del día).
+- **`ui/balance.py`:** rediseñado como primera pestaña del Panel: arriba 3 cifras (*Capital en riesgo*, *Relevos activos*, *Cobertura de procesos*), botón *«❓ ¿Cómo funciona?»*, bloque *«Qué atender hoy»*, y todo el detalle (indicadores completos, procesos, Top 5, componentes, participación) plegado en expanders.
+- **Documentación:** `documento_academico.md/.docx`, `guion_sustentacion.md`, `presentacion_sigci.pptx`, `README.md` y `manual_usuario.md` actualizados explicando la interfaz conversacional y cómo el ciclo SECI ocurre dentro del chat.
+
+---
+
+## 14. Cierre e integración final (toma de relevo de Claude Code) — LISTO ✅
+
+- **Auditoría y verificación de `core/conversacion.py`, `app.py`, `pages/0_Chat.py`, `pages/0_Panel.py`:**
+  - Confirmado que `core/conversacion.py` ya consume `ia.responder_gerencia` y `ia.relacionar_saber` de `core/ia.py`.
+  - Confirmado que `pages/0_Panel.py` abre `📊 Balance` (`ui/balance.py`) como primera pestaña y que el botón **«❓ ¿Cómo funciona?»** (`ui/ayuda.py`) vive dentro del Panel.
+- **Corrección crítica en `pages/8_Reporte_y_configuracion.py`:** retirada la llamada duplicada `st.set_page_config(...)` que habría lanzado `StreamlitSetPageConfigMustBeFirstCommandError` al ejecutarla dentro de la pestaña **«📄 Reporte y configuración»** de `pages/0_Panel.py`.
+- **Actualización de pruebas al flujo conversacional:**
+  - `tests/test_interfaz_claude.py`: adaptadas las aserciones de pantalla inicial (`🤝 Relevo` en lugar de `📊 Balance` / `🤝 Mis relevos`), menú mínimo, y añadida la prueba `test_panel_abre_todas_las_pestanas_sin_errores` que recorre las 6 pestañas del Panel (`Balance`, `Relevos`, `Procesos`, `Inventario`, `Reporte y configuración`, `Configurar empresa`).
+  - `tests/test_rendimiento_claude.py`: adaptada la navegación al Panel (`pages/0_Panel.py`) y al diseño compacto de 3 métricas principales en `ui/balance.py`.
+- **Suite completa:** 100 % en verde sin tocar `data/`.

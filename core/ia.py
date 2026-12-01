@@ -137,6 +137,14 @@ def _tokens_clave(texto: str) -> set[str]:
     return {p for p in palabras if p not in _STOPWORDS}
 
 
+def _acortar_respuesta(texto: str, max_lineas: int = 7) -> str:
+    """Garantiza respuestas breves (máximo 6-8 líneas) aptas para una interfaz de chat."""
+    lineas = [ln.rstrip() for ln in (texto or "").strip().splitlines() if ln.strip()]
+    if len(lineas) <= max_lineas:
+        return "\n".join(lineas)
+    return "\n".join(lineas[:max_lineas])
+
+
 def _extraer_oraciones(contenido_md: str) -> list[str]:
     lineas_limpias: list[str] = []
     for linea in (contenido_md or "").splitlines():
@@ -521,10 +529,10 @@ def responder_consulta(
             for p in relevantes
         )
         sistema = (
-            "Eres el asistente de conocimiento de una pyme. Responde en español sencillo SOLO con la "
-            "información de los procedimientos entregados. Cita siempre el nombre del autor (mentor) "
-            "y el saber. Si los procedimientos NO responden la pregunta, marca es_laguna=true. "
-            'Devuelve SOLO JSON válido: {"respuesta": "...", "es_laguna": false, "ids_usados": [1]}.'
+            "Eres el asistente de conocimiento de una empresa. Responde en máximo 6 líneas cortas, "
+            "en tono cálido y español sencillo, sin términos técnicos, usando SOLO los procedimientos entregados. "
+            "Cita siempre el nombre del autor (mentor) y el saber. Si los procedimientos NO responden la pregunta, "
+            'marca es_laguna=true. Devuelve SOLO JSON válido: {"respuesta": "...", "es_laguna": false, "ids_usados": [1]}.'
         )
         usuario = f"Pregunta del aprendiz: {pregunta_limpia}\n\nProcedimientos validados:\n{contexto}"
         parsed = _extraer_json(
@@ -546,7 +554,7 @@ def responder_consulta(
                 if not es_laguna and (not ids_usados or p["id"] in ids_usados)
             ]
             return {
-                "respuesta": parsed["respuesta"].strip(),
+                "respuesta": _acortar_respuesta(parsed["respuesta"].strip(), max_lineas=7),
                 "fuentes": fuentes_ia,
                 "es_laguna": es_laguna,
                 "modo": "ia",
@@ -1000,3 +1008,207 @@ def sugerir_saberes(proceso: dict[str, Any]) -> dict[str, Any]:
         ],
         "modo": "sin_internet",
     }
+
+
+# ---------------------------------------------------------------------------
+# 6. Orquestación del chat: relacionar_saber y responder_gerencia
+# ---------------------------------------------------------------------------
+
+def relacionar_saber(
+    texto: str,
+    saberes: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Identifica de qué saber habla un mensaje del chat.
+
+    Devuelve `{"saber_id": int | None, "confianza": float, "modo": "ia" | "sin_internet"}`.
+    """
+    limpio = (texto or "").strip()
+    if not limpio or not saberes:
+        return {"saber_id": None, "confianza": 0.0, "modo": "sin_internet"}
+
+    ids_validos = {s["id"] for s in saberes if "id" in s}
+
+    # Intento con Groq si está configurado
+    if _obtener_api_key():
+        catalogo = "\n".join(
+            f"- ID={s.get('id')} | {s.get('codigo', '')} — {s.get('nombre', '')} ({s.get('area') or ''})"
+            for s in saberes
+        )
+        sistema = (
+            "Identifica a cuál de los saberes listados se refiere el mensaje del usuario. "
+            "Si el mensaje no corresponde claramente a ninguno, devuelve saber_id=null y confianza=0.0. "
+            'Responde SOLO JSON válido: {"saber_id": 1, "confianza": 0.85}.'
+        )
+        usuario = f"Mensaje: {limpio}\n\nSaberes:\n{catalogo}"
+        parsed = _extraer_json(
+            _llamar_groq(
+                [{"role": "system", "content": sistema}, {"role": "user", "content": usuario}],
+                esperar_json=True,
+            )
+        )
+        if parsed is not None:
+            sid = parsed.get("saber_id")
+            conf = float(parsed.get("confianza") or 0.0)
+            conf = max(0.0, min(1.0, round(conf, 2)))
+            if sid in ids_validos and conf >= 0.3:
+                return {"saber_id": int(sid), "confianza": conf, "modo": "ia"}
+            if sid is None:
+                return {"saber_id": None, "confianza": 0.0, "modo": "ia"}
+
+    # Respaldo sin internet: código exacto o palabras clave sin tildes
+    norm_texto = _normalizar(limpio)
+    for s in saberes:
+        cod = _normalizar(s.get("codigo") or "")
+        if cod and cod in norm_texto:
+            return {"saber_id": int(s["id"]), "confianza": 0.98, "modo": "sin_internet"}
+
+    tokens_t = _tokens_clave(limpio)
+    if not tokens_t:
+        return {"saber_id": None, "confianza": 0.0, "modo": "sin_internet"}
+
+    mejor_id = None
+    mejor_score = 0.0
+    mejor_comunes = 0
+    for s in saberes:
+        txt_s = f"{s.get('nombre', '')} {s.get('area', '')} {s.get('descripcion', '')}"
+        tokens_s = _tokens_clave(txt_s)
+        if not tokens_s:
+            continue
+        comunes = tokens_t & tokens_s
+        if not comunes:
+            continue
+        bono_nombre = len(tokens_t & _tokens_clave(s.get("nombre", "")))
+        denom = max(2, min(len(tokens_t), len(tokens_s)))
+        score = min(0.95, (len(comunes) + 0.5 * bono_nombre) / denom)
+        if (len(comunes), score) > (mejor_comunes, mejor_score):
+            mejor_comunes = len(comunes)
+            mejor_score = score
+            mejor_id = int(s["id"])
+
+    if mejor_id is None or mejor_score < 0.25:
+        return {"saber_id": None, "confianza": 0.0, "modo": "sin_internet"}
+
+    return {"saber_id": mejor_id, "confianza": round(mejor_score, 2), "modo": "sin_internet"}
+
+
+def _fmt_cop(valor: float) -> str:
+    entero = round(float(valor or 0))
+    signo = "-" if entero < 0 else ""
+    return f"{signo}${abs(entero):,}".replace(",", ".")
+
+
+def _fmt_pct(valor: float) -> str:
+    return f"{float(valor or 0):.1f}".replace(".", ",") + " %"
+
+
+def responder_gerencia(
+    pregunta: str,
+    datos: dict[str, Any],
+) -> dict[str, Any]:
+    """Responde preguntas del gerente sobre riesgos, dependencias, relevos y procesos.
+
+    Usa exclusivamente los datos recibidos, con tono cálido, sin jerga técnica y en máximo 6-8 líneas.
+    """
+    preg = (pregunta or "").strip()
+    datos = datos or {}
+
+    if _obtener_api_key() and preg:
+        sistema = (
+            "Eres el asistente ejecutivo de Relevo para el gerente de una pyme. "
+            "Responde en máximo 6 líneas cortas, en tono cálido, español sencillo y sin términos técnicos "
+            "(no digas 'ICC' ni 'capital estructural': di 'conocimiento respaldado', 'riesgo', 'dependencias'). "
+            "Usa ÚNICAMENTE las cifras presentes en los datos entregados; si un dato no está, dilo con claridad."
+        )
+        usuario = f"Pregunta del gerente: {preg}\n\nDatos reales de la empresa:\n{json.dumps(datos, ensure_ascii=False, default=str)[:3500]}"
+        salida = _llamar_groq(
+            [{"role": "system", "content": sistema}, {"role": "user", "content": usuario}],
+            esperar_json=False,
+        )
+        if salida:
+            return {"respuesta": _acortar_respuesta(salida, max_lineas=7), "modo": "ia"}
+
+    # Modo sin internet: 5 plantillas cálidas para las preguntas más comunes del gerente
+    norm = _normalizar(preg)
+    bal = datos.get("balance") or datos.get("indicadores") or datos
+    rel = datos.get("relevo") or datos.get("indicadores_relevo") or {}
+    saberes = datos.get("saberes") or datos.get("top_riesgo") or []
+    procesos = datos.get("procesos") or datos.get("cobertura_procesos") or []
+    pendientes = datos.get("pendientes")
+
+    cr_total = bal.get("capital_riesgo_total", 0)
+    icc_ver = bal.get("icc_verificado", 0)
+    dep_ver = bal.get("dependencias_verificadas", 0)
+    rel_act = rel.get("relevos_activos", 0)
+    rel_comp = rel.get("relevos_completados", 0)
+    riesgo_elim = rel.get("riesgo_eliminado_cop", 0)
+    bonos_pend = rel.get("bonos_pendientes_cop", 0)
+    bonos_pag = rel.get("bonos_pagados_cop", 0)
+    lagunas = rel.get("lagunas_abiertas", len(datos.get("lagunas") or []))
+
+    # 1. Preguntas sobre dependencias / cuello de botella / si falta alguien
+    if any(k in norm for k in ("dependenc", "falta", "renunci", "cuello", "una sola persona", "solo")):
+        criticos = [s for s in saberes if s.get("dependencia_verificada") or (s.get("criticidad", 0) >= 4 and s.get("n_verificado", 0) <= 1)]
+        criticos.sort(key=lambda s: float(s.get("capital_riesgo", 0)), reverse=True)
+        lineas = [
+            f"Hoy tienes **{dep_ver}** saberes críticos que dependen de una sola persona (o sin respaldo comprobado).",
+            f"En conjunto representan un riesgo total de **{_fmt_cop(cr_total)}**.",
+        ]
+        for s in criticos[:3]:
+            lineas.append(f"- **{s.get('codigo', '')} {s.get('nombre', '')}**: {_fmt_cop(s.get('capital_riesgo', 0))} en riesgo.")
+        lineas.append("Te sugiero abrir un relevo empezando por el primero de la lista.")
+        return {"respuesta": _acortar_respuesta("\n".join(lineas), 7), "modo": "sin_internet"}
+
+    # 2. Preguntas sobre relevos o bonos
+    if any(k in norm for k in ("relevo", "bono", "mentor", "pago", "pagar")):
+        lineas = [
+            f"Así van tus relevos: **{rel_act}** activos y **{rel_comp}** completados.",
+            f"Con los relevos terminados ya eliminaste **{_fmt_cop(riesgo_elim)}** de riesgo.",
+            f"En bonos para mentores: **{_fmt_cop(bonos_pend)}** por pagar y **{_fmt_cop(bonos_pag)}** ya pagados.",
+        ]
+        if bonos_pend > 0:
+            lineas.append("Puedes marcar los bonos como pagados desde la pestaña de Relevos en el Panel.")
+        return {"respuesta": _acortar_respuesta("\n".join(lineas), 7), "modo": "sin_internet"}
+
+    # 3. Preguntas sobre procesos o cobertura
+    if any(k in norm for k in ("proceso", "cobertura", "paso", "debil", "mapa")):
+        if not procesos:
+            return {
+                "respuesta": "Todavía no hay procesos registrados en el mapa. Cuando los crees, aquí verás su cobertura y el paso más débil.",
+                "modo": "sin_internet",
+            }
+        lineas = [f"Tienes **{len(procesos)}** procesos en seguimiento:"]
+        for p in procesos[:4]:
+            doc = p.get("porcentaje_documentado", p.get("pct_documentado", 0))
+            prob = p.get("porcentaje_probado", p.get("pct_probado", 0))
+            debil = p.get("paso_mas_debil")
+            debil_txt = debil.get("nombre") if isinstance(debil, dict) else (debil or "sin datos")
+            lineas.append(f"- **{p.get('nombre', 'Proceso')}**: {_fmt_pct(doc)} documentado, {_fmt_pct(prob)} probado (paso más débil: {debil_txt}).")
+        return {"respuesta": _acortar_respuesta("\n".join(lineas), 7), "modo": "sin_internet"}
+
+    # 4. Preguntas sobre qué atender hoy / prioridades / pendientes / lagunas
+    if any(k in norm for k in ("hoy", "prioridad", "pendiente", "atender", "laguna", "hacer", "empiezo")):
+        lineas = ["Esto es lo más importante para atender hoy:"]
+        if pendientes:
+            lineas.append(f"- Tienes **{pendientes}** elementos esperando tu validación.")
+        if lagunas:
+            lineas.append(f"- Hay **{lagunas}** duda(s) del equipo sin procedimiento que la responda.")
+        if bonos_pend > 0:
+            lineas.append(f"- Tienes **{_fmt_cop(bonos_pend)}** en bonos de mentores pendientes de pago.")
+        top = sorted(saberes, key=lambda s: float(s.get("capital_riesgo", 0)), reverse=True)
+        if top:
+            lineas.append(f"- Mayor riesgo actual: **{top[0].get('nombre', '')}** ({_fmt_cop(top[0].get('capital_riesgo', 0))}).")
+        if len(lineas) == 1:
+            lineas.append("- Todo está al día: puedes iniciar un nuevo relevo sobre el saber de mayor riesgo.")
+        return {"respuesta": _acortar_respuesta("\n".join(lineas), 7), "modo": "sin_internet"}
+
+    # 5. Preguntas sobre riesgo / dinero / resumen general
+    top = sorted(saberes, key=lambda s: float(s.get("capital_riesgo", 0)), reverse=True)
+    lineas = [
+        f"Hoy el riesgo por pérdida de conocimiento está en **{_fmt_cop(cr_total)}** (respaldo comprobado: **{_fmt_pct(icc_ver)}**).",
+        f"Hay **{dep_ver}** dependencias críticas y **{rel_act}** relevos en curso.",
+    ]
+    if top:
+        lineas.append("Los saberes con mayor riesgo son:")
+        for s in top[:3]:
+            lineas.append(f"- **{s.get('codigo', '')} {s.get('nombre', '')}**: {_fmt_cop(s.get('capital_riesgo', 0))}.")
+    return {"respuesta": _acortar_respuesta("\n".join(lineas), 7), "modo": "sin_internet"}

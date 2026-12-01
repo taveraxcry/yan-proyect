@@ -73,7 +73,10 @@ Cuando un mentor completa un *Café* y un responsable valida el procedimiento re
 3. **`documentado`:** existe un procedimiento validado con autoría y huella SHA-256 que cubre ese paso.
 4. **`probado`:** además del procedimiento validado, un aprendiz aprobó el simulacro práctico ($\ge 80\,\%$) y el mentor confirmó la ejecución en campo.
 
-De este modo, la transferencia mentor → aprendiz recorre el ciclo completo de conversión de conocimiento (socialización en el acompañamiento, exteriorización en el *Café*, combinación en el mapa de procesos y el *Asistente*, e interiorización en el *Simulacro*), convirtiendo el saber tácito individual en **Capital Estructural** medible y auditable.
+De este modo, la transferencia mentor → aprendiz recorre el ciclo completo de conversión de conocimiento (**modelo SECI**: socialización en el acompañamiento práctico, exteriorización en el *Café*, combinación en el mapa de procesos y el *Asistente*, e interiorización en el *Simulacro*), convirtiendo el saber tácito individual en **Capital Estructural** medible y auditable.
+
+### 4.5 Interfaz conversacional: reducción de la barrera de adopción
+Uno de los hallazgos recurrentes sobre gestión del conocimiento en pymes (Ferreira, Fernandes y Veiga, 2021; Na-Nan et al., 2021; Giampaoli et al., 2024) es que los formularios extensos y los sistemas burocráticos fracasan en la práctica cotidiana. Por ello, la interfaz principal de **Relevo** es **un chat unificado**: las personas no llenan formularios, sino que conversan en lenguaje natural con respuestas breves y cálidas (máximo 6 a 8 líneas). Dentro de esa misma conversación ocurre todo el ciclo SECI: el mentor cuenta cómo hace su tarea (*exteriorización*), el aprendiz pregunta y recibe respuestas citando al mentor (*combinación*), presenta su simulacro práctico (*interiorización*) y el mentor confirma la práctica en campo (*socialización*), mientras el gerente consulta en el chat riesgos, dependencias o prioridades (`responder_gerencia`) y accede al **Panel** ejecutivo (con 3 cifras clave, *Qué atender hoy* y el detalle plegable).
 
 ---
 

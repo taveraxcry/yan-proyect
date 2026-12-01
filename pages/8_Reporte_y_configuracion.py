@@ -22,7 +22,6 @@ from core import (  # noqa: E402
 )
 
 nombre_app = getattr(config, "NOMBRE_APP", "Relevo")
-st.set_page_config(page_title=f"Reporte y configuración — {nombre_app}", page_icon="📄", layout="wide")
 
 auth.requerir_sesion("responsable")
 conn = auth.conexion()

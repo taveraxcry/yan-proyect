@@ -1,7 +1,8 @@
 """Relevo (antes SIGCI): punto de entrada.
 
-Entrar → pacto (la primera vez) → inicio según el rol: el responsable va al Balance y el
-colaborador a «Mis relevos». El menú se arma con st.navigation según el rol.
+Entrar → pacto (la primera vez) → Chat (pantalla única para todos). Los responsables tienen además el
+Panel (Balance, Relevos, Procesos, Inventario y Reporte y configuración). La barra lateral solo muestra
+el nombre, el Panel (si es responsable) y Salir.
 
 Ejecutar:  streamlit run app.py
 """
@@ -15,7 +16,7 @@ sys.path.insert(0, str(RAIZ))
 
 import streamlit as st  # noqa: E402
 
-from core import auth, config, relevo, repositorio  # noqa: E402
+from core import auth, config, conversacion, repositorio  # noqa: E402
 
 st.set_page_config(page_title=config.NOMBRE_APP, page_icon="🤝", layout="wide")
 
@@ -64,6 +65,8 @@ def pagina_entrar() -> None:
                 if encontrada:
                     auth.limpiar_fallos(persona_id)
                     auth.iniciar_sesion(encontrada)
+                    conversacion.al_entrar(conn, encontrada["id"])
+                    st.session_state.pop("chat_abierto", None)
                     st.rerun()
                 quedan = auth.registrar_fallo(persona_id)
                 if quedan:
@@ -101,86 +104,30 @@ def pagina_pacto() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Balance (responsable)
+# Menú: Chat para todos y Panel para responsables
 # ---------------------------------------------------------------------------
-
-def pagina_balance() -> None:
-    """Balance del conocimiento (lo dibuja ui/balance.py)."""
-    auth.requerir_sesion("responsable")
-    from ui.balance import mostrar_balance
-
-    st.title("📊 Balance")
-    auth.mostrar_aviso()
-    mostrar_balance(auth.conexion())
-
-
-# ---------------------------------------------------------------------------
-# Menú
-# ---------------------------------------------------------------------------
-
-def pagina_si_existe(archivo: str, titulo: str, icono: str, **kwargs):
-    """st.Page para un archivo de pages/, o None si aún no existe."""
-    ruta = RAIZ / "pages" / archivo
-    return st.Page(str(ruta), title=titulo, icon=icono, **kwargs) if ruta.exists() else None
-
-
-def barra_lateral(conn, responsable: bool, por_validar: dict) -> None:
-    with st.sidebar:
-        st.markdown(f"### 🤝 {config.NOMBRE_APP}")
-        st.markdown(f"**{st.session_state['nombre']}**")
-        st.caption("Responsable" if responsable else "Colaborador")
-        if responsable:
-            if por_validar["total"]:
-                partes = []
-                for clave, singular, plural in (("aportes", "aporte", "aportes"),
-                                                ("procedimientos", "procedimiento", "procedimientos"),
-                                                ("evidencias", "evidencia de acciones", "evidencias de acciones")):
-                    n = por_validar.get(clave, 0)
-                    if n:
-                        partes.append(f"**{n}** {singular if n == 1 else plural}")
-                st.warning(f"📥 {' y '.join(partes)} por validar")
-            else:
-                st.success("📥 Nada pendiente por validar")
-        ia = relevo.estado_ia()
-        st.caption("🧠 IA conectada" if ia.get("modo") == "ia" else "🧠 IA en modo sin internet (guion local)")
-        if repositorio.es_piloto(conn):
-            st.caption(f"🏷️ {config.ETIQUETA_PILOTO}")
-        if st.button("Salir", icon="🚪", width="stretch", key="salir"):
-            auth.cerrar_sesion()
-            st.rerun()
+CHAT = RAIZ / "pages" / "0_Chat.py"
+PANEL = RAIZ / "pages" / "0_Panel.py"
 
 
 def menu() -> list:
-    """Páginas visibles según el rol de quien entró."""
-    conn = auth.conexion()
+    """Chat (para todos) y Panel (solo responsables), con la barra lateral mínima."""
     responsable = auth.es_responsable()
-    por_validar = repositorio.contar_por_validar(conn)
-    pendientes = por_validar["total"]
-    barra_lateral(conn, responsable, por_validar)
-
-    comunes = [
-        pagina_si_existe("1_Mis_relevos.py", "Mis relevos", "🤝", default=not responsable),
-        pagina_si_existe("2_Cafe.py", "Café", "☕"),
-        pagina_si_existe("3_Asistente.py", "Asistente", "💬"),
-        pagina_si_existe("4_Simulacro.py", "Simulacro", "🎯"),
-        pagina_si_existe("5_Inventario.py", "Inventario", "📚"),
-    ]
-    if responsable:
-        # La primera vez (sin procesos), el responsable entra al asistente «Configurar empresa».
-        primera_vez = repositorio.contar_procesos(conn) == 0 and (RAIZ / "pages" / "11_Configurar_empresa.py").exists()
-        paginas = [
-            st.Page(pagina_balance, title="Balance", icon="📊", url_path="balance", default=not primera_vez),
-            *comunes,
-            pagina_si_existe("6_Validar.py", f"Validar ({pendientes})" if pendientes else "Validar", "✅"),
-            pagina_si_existe("7_Relevos.py", "Relevos", "🔁"),
-            pagina_si_existe("10_Procesos.py", "Procesos", "🗺️"),
-            pagina_si_existe("8_Reporte_y_configuracion.py", "Reporte y configuración", "📄"),
-            pagina_si_existe("11_Configurar_empresa.py", "Configurar empresa", "⚙️", default=primera_vez),
-            pagina_si_existe("9_Ayuda.py", "Ayuda", "❓"),
-        ]
-    else:
-        paginas = [*comunes, pagina_si_existe("9_Ayuda.py", "Ayuda", "❓")]
-    return [p for p in paginas if p is not None]
+    chat = st.Page(str(CHAT), title="Chat", icon="💬", default=True)
+    panel = st.Page(str(PANEL), title="Panel", icon="📊") if responsable else None
+    with st.sidebar:
+        st.markdown(f"### 🤝 {config.NOMBRE_APP}")
+        st.markdown(f"**{st.session_state['nombre']}**")
+        if panel is not None:
+            if st.button("📊 Panel", width="stretch", key="ir_panel"):
+                st.switch_page(panel)
+            if st.button("💬 Chat", width="stretch", key="ir_chat"):
+                st.switch_page(chat)
+        if st.button("Salir", icon="🚪", width="stretch", key="salir"):
+            auth.cerrar_sesion()
+            st.session_state.pop("chat_abierto", None)
+            st.rerun()
+    return [p for p in (chat, panel) if p is not None]
 
 
 def acepto_pacto() -> bool:
@@ -196,6 +143,6 @@ try:
         st.navigation([st.Page(pagina_pacto, title="Pacto", icon="🤝", url_path="pacto")],
                       position="hidden").run()
     else:
-        st.navigation(menu()).run()
+        st.navigation(menu(), position="hidden").run()
 except Exception as exc:  # noqa: BLE001 — ninguna traza técnica llega a la pantalla
     auth.mostrar_error_inesperado(exc)

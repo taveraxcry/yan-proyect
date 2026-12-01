@@ -71,6 +71,19 @@ def entrar(persona_id: int, pin: str = "1234") -> AppTest:
     return at
 
 
+def _abrir_pagina(conn, ruta: str, persona_id: int, **extra) -> AppTest:
+    persona = repositorio.obtener_persona(conn, persona_id)
+    at = AppTest.from_file(str(Path(__file__).resolve().parent.parent / ruta), default_timeout=60)
+    at.session_state["persona_id"] = persona["id"]
+    at.session_state["nombre"] = persona["nombre"]
+    at.session_state["rol"] = persona["rol"]
+    for k, v in extra.items():
+        at.session_state[k] = v
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    return at
+
+
 def _hasta_aprobado(conn, ids) -> tuple[int, int]:
     """Relevo SAB-001 Andrés → Felipe con el procedimiento aprobado por Andrés (sin validar)."""
     rid = relevo.crear_relevo(conn, ids["Laura"], _saber(conn, "SAB-001")["id"], ids["Andrés"], ids["Felipe"])
@@ -92,9 +105,10 @@ def test_entrar_con_pin_correcto_e_incorrecto(base):
     at = entrar(ids["Laura"], "12a")
     assert "exactamente 4 números" in _textos(at)
     at = entrar(ids["Laura"])
-    assert at.session_state["rol"] == "responsable" and [t.value for t in at.title] == ["📊 Balance"]
-    assert at.title  # el nombre de la app sale de config.NOMBRE_APP
+    assert at.session_state["rol"] == "responsable" and [t.value for t in at.title] == [f"🤝 {config.NOMBRE_APP}"]
     assert config.NOMBRE_APP == "Relevo"
+    at.switch_page("pages/0_Panel.py").run()
+    assert not at.exception and [t.value for t in at.title] == ["📊 Balance"]
 
 
 def test_bloqueo_tras_cinco_pin_errados(base):
@@ -118,16 +132,16 @@ def test_pacto_la_primera_vez(base):
     assert not at.exception
     p = repositorio.obtener_persona(base, ids["Luis"])
     assert p["acepta_pacto"] == 1 and p["fecha_pacto"]
-    assert [t.value for t in at.title] == ["🤝 Mis relevos"]
+    assert [t.value for t in at.title] == [f"🤝 {config.NOMBRE_APP}"]
 
 
 # --- Menú por rol -----------------------------------------------------------------------------
 
-def test_colaborador_va_a_mis_relevos_y_no_ve_paginas_de_responsable(base):
+def test_colaborador_va_al_chat_y_no_ve_paginas_de_responsable(base):
     at = entrar(_ids(base)["Andrés"])
-    assert [t.value for t in at.title] == ["🤝 Mis relevos"]
-    assert "Todavía no tienes relevos como mentor" in _textos(at)
-    for pagina in (VALIDAR, RELEVOS, "pages/8_Reporte_y_configuracion.py", "pages/4_Acciones.py"):
+    assert [t.value for t in at.title] == [f"🤝 {config.NOMBRE_APP}"]
+    assert "ir_panel" not in [b.key for b in at.sidebar.button]
+    for pagina in ("pages/0_Panel.py", VALIDAR, RELEVOS, "pages/8_Reporte_y_configuracion.py", "pages/4_Acciones.py"):
         # No está en su menú; y aunque alguien llegue a la página, esta se detiene con el aviso de rol.
         try:
             at.switch_page(pagina).run()
@@ -149,9 +163,9 @@ def test_responsable_ve_validar_y_relevos(base):
 def test_cafe_completo_desde_la_pantalla(base):
     ids = _ids(base)
     rid = relevo.crear_relevo(base, ids["Laura"], _saber(base, "SAB-001")["id"], ids["Andrés"], ids["Felipe"])
-    at = entrar(ids["Andrés"])
-    assert at.button(key=f"continuar_{rid}_1").label == "Continuar: Tener el café con la IA"
-    at.button(key=f"continuar_{rid}_1").click().run()
+    at_mr = _abrir_pagina(base, MIS_RELEVOS, ids["Andrés"])
+    assert at_mr.button(key=f"continuar_{rid}_1").label == "Continuar: Tener el café con la IA"
+    at = _abrir_pagina(base, CAFE, ids["Andrés"], relevo_id=rid)
     assert [t.value for t in at.title] == ["☕ Café con la IA"]
     at.button(key="empezar_cafe").click().run()
     assert at.chat_message and at.chat_message[0].avatar == "🤖"
@@ -209,8 +223,9 @@ def test_simulacro_y_confirmacion_desde_la_pantalla(base):
     rid, proc = _hasta_aprobado(base, ids)
     relevo.validar_procedimiento(base, ids["Laura"], proc)
 
-    at = entrar(ids["Felipe"])
-    at.button(key=f"continuar_{rid}_0").click().run()
+    at_mr = _abrir_pagina(base, MIS_RELEVOS, ids["Felipe"])
+    assert at_mr.button(key=f"continuar_{rid}_0") is not None
+    at = _abrir_pagina(base, SIMULACRO, ids["Felipe"], relevo_id=rid)
     assert [t.value for t in at.title] == ["🎯 Simulacro"]
     at.button(key=f"pedir_sim_{rid}").click().run()
     sim = repositorio.listar_simulacros(base, rid)[0]
@@ -226,16 +241,15 @@ def test_simulacro_y_confirmacion_desde_la_pantalla(base):
     assert "Aprobaste el simulacro" in _textos(at)
     assert len(repositorio.listar_simulacros(base, rid)) == 2
 
-    at = entrar(ids["Andrés"])
-    at.switch_page(SIMULACRO).run()
+    at = _abrir_pagina(base, SIMULACRO, ids["Andrés"], relevo_id=rid)
     at.button(key=f"confirmar_{rid}").click().run()
     assert not at.exception
     assert repositorio.obtener_relevo(base, rid)["estado"] == "completado"
     tarjetas = {m.label: m.value for m in at.metric}
     assert tarjetas["Riesgo eliminado"].startswith("$") and tarjetas["Bono para Andrés"].startswith("$")
     assert "Relevo completado" in _textos(at)
-    at.switch_page(MIS_RELEVOS).run()
-    assert {m.label: m.value for m in at.metric}["🏅 Títulos de mentor"] == "1"
+    at_logros = _abrir_pagina(base, MIS_RELEVOS, ids["Andrés"])
+    assert {m.label: m.value for m in at_logros.metric}["🏅 Títulos de mentor"] == "1"
 
 
 # --- Relevos (responsable) -------------------------------------------------------------------------
@@ -295,14 +309,32 @@ def test_validar_aporte_y_rechazo_siguen_funcionando(base):
     assert repositorio.obtener_aporte(base, a1)["estado"] == "rechazado"
 
 
-def test_barra_lateral_cuenta_lo_que_espera_validacion(base):
+def test_chat_muestra_validacion_pendiente_y_barra_lateral_minima(base):
     ids = _ids(base)
     _hasta_aprobado(base, ids)
-    repositorio.registrar_aporte(base, ids["Luis"], "solucion", "Cambié la correa de la trilladora",
-                                 _saber(base, "SAB-012")["id"])
-    at = entrar(ids["Laura"])   # Balance: página de función, AppTest sí muestra la barra lateral
-    aviso = " ".join(str(w.value) for w in at.sidebar.warning)
-    assert "**1** aporte y **1** procedimiento por validar" in aviso
+    at = entrar(ids["Laura"])
+    textos_bot = " ".join(str(m.children[0].value) for m in at.chat_message if m.avatar == "🤝")
+    assert "Andrés documentó" in textos_bot
+    assert {"Aprobar", "Ver", "Rechazar"}.issubset({b.label for b in at.button})
+    at.switch_page("pages/0_Panel.py").run()
+    assert not at.exception and [t.value for t in at.title] == ["📊 Balance"]
+
+
+def test_panel_abre_todas_las_pestanas_sin_errores(base):
+    at = entrar(_ids(base)["Laura"])
+    at.switch_page("pages/0_Panel.py").run()
+    assert not at.exception
+    for pestana in (
+        "📊 Balance",
+        "🔁 Relevos",
+        "🗺️ Procesos",
+        "📚 Inventario",
+        "📄 Reporte y configuración",
+        "⚙️ Configurar empresa",
+    ):
+        at.session_state["panel_pestana"] = pestana
+        at.run()
+        assert not at.exception, (pestana, [e.value for e in at.exception])
 
 
 # --- Procesos, coberturas y configuración de empresa --------------------------------------------
@@ -369,6 +401,7 @@ def test_primera_vez_sin_procesos_abre_el_asistente_y_carga_una_plantilla(tmp_pa
         repositorio.aceptar_pacto(conn, p["id"])
     laura = _ids(conn)["Laura"]
     at = entrar(laura)
+    at.switch_page("pages/11_Configurar_empresa.py").run()
     assert [t.value for t in at.title] == ["⚙️ Configurar empresa"]
     at.text_area(key="cfg_descripcion").input("Pyme que atiende pacientes con citas programadas.")
     next(b for b in at.button if b.label == "Guardar y seguir").click().run()
@@ -395,6 +428,7 @@ def test_mis_relevos_muestra_los_pasos_respaldados(base):
     rid = relevo.crear_relevo(base, ids["Laura"], _saber(base, "SAB-001")["id"], ids["Andrés"], ids["Felipe"])
     completar_relevo(base, rid, ["Reviso los documentos del trámite antes de transmitir."], ids["Laura"])
     at = entrar(ids["Andrés"])
+    at.switch_page(MIS_RELEVOS).run()
     pasos = repositorio.listar_coberturas(base, persona_id=ids["Andrés"], confirmada=True)
     assert pasos
     texto = " ".join(str(m.value) for m in at.markdown)

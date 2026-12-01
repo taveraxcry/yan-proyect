@@ -18,7 +18,7 @@
 | 5 | **Metodología y cobertura de procesos** | 0:55 | Solidez $S$, Riesgo, Capital en Riesgo $CR$ en COP, bono del mentor y 4 niveles de cobertura por paso (`sin_respaldo`, `declarado`, `documentado`, `probado`). |
 | 6 | **Arquitectura y 5 plantillas sectoriales** | 0:45 | Python + Streamlit + SQLite + Groq/sin internet; bitácora inmutable, SHA-256 y 5 plantillas listas (exportadora, taller CNC, odontología, ferretería, software). |
 | 7 | **Escenario [EMPRESA DEMO] (*Datos ilustrativos*)** | 0:45 | Balance inicial: brecha declarado vs. verificado, análisis por componente y mapa de procesos mostrando el paso más débil. |
-| 8 | **Demostración en vivo del relevo** | 3:00 | Café con mentor → Procedimiento validado → Consulta en Asistente citando al mentor → Simulacro ≥ 80 % → Confirmación → Baja riesgo + Bono + Certificado. |
+| 8 | **Demostración en vivo (una conversación)** | 3:00 | Todo ocurre en el chat: Café del mentor → validación → pregunta del aprendiz citando al mentor → simulacro → confirmación → gerente pregunta al chat y revisa el Panel. |
 | 9 | **Pruebas y verificación** | 0:45 | Suite automatizada en `pytest` (CP-01 a CP-10, 5 plantillas sectoriales, IA offline, certificado PDF, AppTest de interfaz). |
 | 10 | **Conclusiones y trabajo futuro** | 0:50 | Herramienta aplicable a cualquier pyme, transparente y auditable; próximo paso: piloto real de 3–6 meses. |
 

@@ -480,6 +480,72 @@ def cubrir_a_mano(conn: sqlite3.Connection, actor: int, procedimiento_id: int, a
     return cid
 
 
+def devolver_procedimiento(conn: sqlite3.Connection, validador: int, procedimiento_id: int, comentario: str) -> None:
+    """Un responsable (distinto del autor) devuelve un procedimiento aprobado por su autor, con un comentario.
+    Vuelve a 'borrador' para que el autor lo corrija (versión nueva); queda en la bitácora como 'rechazar'."""
+    proc = _procedimiento_vigente(conn, procedimiento_id)
+    _exigir(proc["estado"] == "aprobado_autor", "Ese procedimiento no está esperando aprobación.")
+    repositorio._exigir_validador(conn, validador, {proc["autor_id"]})
+    comentario = (comentario or "").strip()
+    _exigir(len(comentario) >= 5, "Cuéntale al autor qué debe ajustar (mínimo 5 letras).")
+    with conn:
+        _actualizar(conn, "procedimiento", proc["id"], {"estado": "borrador"})
+        _log(conn, validador, "rechazar", "procedimiento", proc["id"], {"estado": "aprobado_autor"},
+             {"estado": "borrador", "comentario": comentario})
+
+
+def ultimo_comentario_devolucion(conn: sqlite3.Connection, procedimiento_id: int) -> dict[str, Any] | None:
+    """El último comentario con que un responsable devolvió este procedimiento: {comentario, quien}, o None."""
+    from core import bitacora
+
+    for e in bitacora.listar(conn, "procedimiento", procedimiento_id):
+        if e["accion"] == "rechazar":
+            return {"comentario": (e["detalle"].get("despues") or {}).get("comentario"), "quien": e["persona_nombre"]}
+    return None
+
+
+def corregir_con_ia(conn: sqlite3.Connection, actor: int, procedimiento_id: int, correccion: str) -> int:
+    """El autor dice con sus palabras qué cambiar; la IA reescribe el procedimiento con el café y esa corrección,
+    y se guarda como versión nueva. Devuelve el id de la versión nueva."""
+    proc = _procedimiento_vigente(conn, procedimiento_id)
+    _exigir(actor == proc["autor_id"], "Solo el autor puede corregir su procedimiento.")
+    correccion = (correccion or "").strip()
+    _exigir(len(correccion) >= 3, "Cuéntame qué quieres cambiar.")
+    entrevista = repositorio.entrevista_de_relevo(conn, proc["relevo_id"]) if proc["relevo_id"] else None
+    mensajes = _mensajes_para_ia(conn, entrevista["id"]) if entrevista else []
+    mensajes = mensajes + [{"autor": "ia", "texto": "¿Qué quieres corregir del procedimiento?"},
+                           {"autor": "persona", "texto": correccion}]
+    resp = _llamar_ia("generar_procedimiento", _saber_para_ia(conn, proc["saber_id"]), proc["autor_nombre"], mensajes)
+    contenido = (resp.get("contenido_md") or "").strip()
+    if not contenido or contenido == proc["contenido_md"].strip():
+        contenido = proc["contenido_md"].rstrip() + "\n\n**Ajuste del autor:** " + correccion + "\n"
+    return editar_procedimiento(conn, actor, proc["id"], contenido)
+
+
+def crear_relevo_por_pregunta(conn: sqlite3.Connection, persona_id: int, saber_id: int, mentor_id: int) -> int | None:
+    """Cuando alguien pregunta algo que nadie ha documentado, el asistente le pide al experto que lo cuente:
+    crea un relevo (experto → quien preguntó) si no hay uno abierto en ese saber. Devuelve su id, o None
+    si ya había uno abierto (la pregunta alimentará ese café)."""
+    abierto = conn.execute("SELECT id FROM relevo WHERE saber_id = ? AND estado <> 'completado' ORDER BY id LIMIT 1",
+                           (saber_id,)).fetchone()
+    if abierto or persona_id == mentor_id:
+        return None
+    dom = repositorio.obtener_dominio(conn, saber_id, mentor_id)
+    if not dom or dom["nivel"] < config.NIVEL_MINIMO_MENTOR:
+        return None
+    saber = repositorio.obtener_saber(conn, saber_id)
+    mentor = repositorio.obtener_persona(conn, mentor_id)
+    aprendiz = repositorio.obtener_persona(conn, persona_id)
+    datos = {"saber_id": saber_id, "mentor_id": mentor_id, "aprendiz_id": persona_id, "estado": "cafe", "creado_por": None}
+    with conn:
+        id_ = _insertar(conn, "relevo", datos)
+        _log(conn, None, "crear", "relevo", id_, None,
+             {**datos, "saber": saber["codigo"], "mentor": mentor["nombre"], "aprendiz": aprendiz["nombre"],
+              "capital_riesgo_inicial": capital_riesgo_saber(conn, saber_id)},
+             f"Creado por el asistente: {aprendiz['nombre']} preguntó algo que solo {mentor['nombre']} sabe")
+    return id_
+
+
 def procedimientos_por_validar(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     """Procedimientos aprobados por su autor que esperan la validación de un responsable."""
     return [p for p in repositorio.listar_procedimientos(conn, estado="aprobado_autor")

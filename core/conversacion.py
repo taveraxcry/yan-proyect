@@ -1,0 +1,625 @@
+"""Orquestador del chat de Relevo: una máquina de estados por persona (guardada en la base).
+
+Recibe lo que escribe la persona o el botón que pulsa y devuelve los mensajes del bot con sus botones.
+Toda la lógica de negocio vive en core/relevo.py, core/repositorio.py y core/calculos.py; aquí solo se
+conversa. Modos: libre, cafe (oferta, entrevista, revisión, corrección), aprobacion (y rechazo),
+confirmacion, lectura y simulacro; además, mensajes de celebración.
+
+Prioridad al abrir el chat: aprobaciones pendientes > café pendiente > confirmación de simulacro >
+simulacro disponible > saludo libre. Nunca más de un tema a la vez; al cerrar uno, se ofrece el siguiente.
+
+Tono: cálido, corto, en español colombiano neutro y sin términos técnicos.
+"""
+from __future__ import annotations
+
+import sqlite3
+from typing import Any
+
+from core import calculos, config, relevo, repositorio
+from core.repositorio import ErrorSIGCI
+
+Boton = dict[str, str]
+
+
+def _b(accion: str, texto: str) -> Boton:
+    return {"accion": accion, "texto": texto}
+
+
+# ---------------------------------------------------------------------------
+# Estado y mensajes
+# ---------------------------------------------------------------------------
+
+class _Charla:
+    """Acumula los mensajes del bot de un turno y el estado de la conversación."""
+
+    def __init__(self, conn: sqlite3.Connection, persona_id: int) -> None:
+        self.conn, self.yo = conn, persona_id
+        self.persona = repositorio.obtener_persona(conn, persona_id)
+        estado = repositorio.obtener_conversacion(conn, persona_id)
+        self.modo, self.datos = estado["modo"], estado["datos"]
+        self.salida: list[dict[str, Any]] = []
+
+    @property
+    def nombre(self) -> str:
+        return (self.persona or {}).get("nombre", "")
+
+    @property
+    def responsable(self) -> bool:
+        return bool(self.persona and self.persona["rol"] == "responsable")
+
+    def lista(self, clave: str) -> list:
+        return self.datos.setdefault(clave, [])
+
+    def tema(self, modo: str, **datos: Any) -> None:
+        self.modo = modo
+        self.datos["tema"] = datos
+
+    def decir(self, texto: str, botones: list[Boton] | None = None, **extra: Any) -> None:
+        self.salida.append({"autor": "bot", "texto": texto, "botones": botones or [], "extra": extra})
+
+    def guardar(self) -> list[dict[str, Any]]:
+        for m in self.salida:
+            repositorio.agregar_chat(self.conn, self.yo, "bot", m["texto"], m["botones"], m["extra"])
+        repositorio.guardar_conversacion(self.conn, self.yo, self.modo, self.datos)
+        return self.salida
+
+
+def historial(conn: sqlite3.Connection, persona_id: int, limite: int = 80) -> list[dict[str, Any]]:
+    """Mensajes del chat (bot y persona) en orden, con los botones del último mensaje del bot."""
+    return repositorio.listar_chat(conn, persona_id, limite)
+
+
+# ---------------------------------------------------------------------------
+# Temas pendientes y prioridad
+# ---------------------------------------------------------------------------
+
+def _items_aprobacion(c: _Charla) -> list[dict[str, Any]]:
+    """Lo que este responsable puede aprobar (nunca lo propio): procedimientos y pasos de procesos."""
+    if not c.responsable:
+        return []
+    items = [{"tipo": "procedimiento", "id": p["id"]} for p in relevo.procedimientos_por_validar(c.conn)
+             if p["autor_id"] != c.yo]
+    descartadas = set(c.lista("descartadas"))
+    items += [{"tipo": "cobertura", "id": cob["id"]}
+              for cob in repositorio.listar_coberturas(c.conn, confirmada=False)
+              if cob["persona_id"] != c.yo and cob["id"] not in descartadas
+              and cob["procedimiento_estado"] == "validado"]
+    return items
+
+
+def _relevos(c: _Charla) -> list[dict[str, Any]]:
+    return [r for r in repositorio.listar_relevos(c.conn, persona_id=c.yo) if r["id"] not in c.lista("pospuestos")]
+
+
+def _cafe_pendiente(c: _Charla) -> dict[str, Any] | None:
+    for r in reversed(_relevos(c)):
+        if r["mentor_id"] != c.yo:
+            continue
+        if r["estado"] == "cafe":
+            return r
+        if r["estado"] == "procedimiento":
+            ultimo = repositorio.ultimo_procedimiento(c.conn, r["id"])
+            if ultimo and ultimo["estado"] == "borrador":
+                return r
+    return None
+
+
+def _confirmacion_pendiente(c: _Charla) -> dict[str, Any] | None:
+    for r in reversed(_relevos(c)):
+        if r["mentor_id"] == c.yo and r["estado"] == "simulacro":
+            intentos = repositorio.listar_simulacros(c.conn, r["id"])
+            if intentos and intentos[0]["aprobado_prueba"] and not intentos[0]["confirmado_mentor"]:
+                return r
+    return None
+
+
+def _simulacro_disponible(c: _Charla) -> dict[str, Any] | None:
+    for r in reversed(_relevos(c)):
+        if r["aprendiz_id"] == c.yo and r["estado"] in ("aprendizaje", "simulacro"):
+            intentos = repositorio.listar_simulacros(c.conn, r["id"])
+            if not (intentos and intentos[0]["aprobado_prueba"]):
+                return r
+    return None
+
+
+def _siguiente_tema(c: _Charla) -> tuple[str, Any] | None:
+    """El tema pendiente de mayor prioridad, o None."""
+    items = _items_aprobacion(c)
+    if items:
+        return "aprobacion", items[0]
+    for tipo, buscar in (("cafe", _cafe_pendiente), ("confirmacion", _confirmacion_pendiente),
+                         ("simulacro", _simulacro_disponible)):
+        r = buscar(c)
+        if r:
+            return tipo, r
+    return None
+
+
+ETIQUETAS_TEMA = {
+    "aprobacion": "📥 Ver lo que falta aprobar",
+    "cafe": "☕ Tomarnos el café",
+    "confirmacion": "✅ Confirmar a mi aprendiz",
+    "simulacro": "🎯 Seguir con mi aprendizaje",
+}
+
+
+def _ofrecer(c: _Charla, tema: tuple[str, Any]) -> None:
+    """Abre un tema: dice la propuesta y muestra sus botones."""
+    tipo, carga = tema
+    if tipo == "aprobacion":
+        _mostrar_item(c, carga)
+    elif tipo == "cafe":
+        _ofrecer_cafe(c, carga)
+    elif tipo == "confirmacion":
+        c.tema("confirmacion", relevo_id=carga["id"])
+        c.decir(f"{carga['aprendiz_nombre']} aprobó la prueba de «{carga['saber_nombre']}». 🎯 "
+                f"¿Viste a {carga['aprendiz_nombre']} hacer la tarea de verdad?",
+                [_b("confirmar_si", "Sí"), _b("confirmar_no", "Todavía no")])
+    elif tipo == "simulacro":
+        _ofrecer_aprendizaje(c, carga)
+
+
+def _cerrar_tema(c: _Charla, despedida: str | None = None) -> None:
+    """Cierra el tema actual y, si hay otro pendiente, lo ofrece con un botón."""
+    c.tema("libre")
+    siguiente = _siguiente_tema(c)
+    if siguiente:
+        c.decir((despedida + " " if despedida else "") + "Hay algo más pendiente. ¿Seguimos?",
+                [_b("siguiente", ETIQUETAS_TEMA[siguiente[0]]), _b("libre", "Ahora no")])
+    else:
+        c.decir((despedida + " " if despedida else "") + "Si necesitas saber algo del trabajo, pregúntame. 🙂")
+
+
+# ---------------------------------------------------------------------------
+# Abrir el chat
+# ---------------------------------------------------------------------------
+
+def al_entrar(conn: sqlite3.Connection, persona_id: int) -> None:
+    """Al iniciar sesión: los temas pospuestos con «Ahora no» se vuelven a proponer."""
+    estado = repositorio.obtener_conversacion(conn, persona_id)
+    datos = estado["datos"]
+    datos["pospuestos"] = []
+    repositorio.guardar_conversacion(conn, persona_id, estado["modo"], datos)
+
+
+def abrir(conn: sqlite3.Connection, persona_id: int) -> list[dict[str, Any]]:
+    """Al abrir el chat: celebraciones nuevas y, si no hay un tema en curso, el tema de mayor prioridad
+    (o un saludo). Devuelve los mensajes nuevos del bot."""
+    c = _Charla(conn, persona_id)
+    _celebraciones(c)
+    tema = c.datos.get("tema") or {}
+    if c.modo == "aprobacion" and {"tipo": tema.get("tipo"), "id": tema.get("id")} not in _items_aprobacion(c):
+        c.tema("libre")   # otro responsable ya lo resolvió: el tema quedó viejo
+    if c.modo == "libre":
+        tema = _siguiente_tema(c)
+        if tema:
+            _ofrecer(c, tema)
+        elif not repositorio.listar_chat(conn, persona_id, 1):
+            c.decir(f"¡Hola, {c.nombre}! 👋 Soy el asistente de {config.NOMBRE_APP}. Pregúntame cómo se hace "
+                    "cualquier tarea de la empresa y te respondo con lo que ya enseñaron tus compañeros.")
+    return c.guardar()
+
+
+def _celebraciones(c: _Charla) -> None:
+    """Logros que aún no se le han celebrado a esta persona (relevos completados)."""
+    celebrados = c.lista("celebrados")
+    for r in repositorio.listar_relevos(c.conn, persona_id=c.yo, estado="completado"):
+        if r["id"] in celebrados:
+            continue
+        celebrados.append(r["id"])
+        if r["aprendiz_id"] == c.yo:
+            c.decir(f"🎉 ¡Felicitaciones, {c.nombre}! Ya sabes «{r['saber_nombre']}». "
+                    f"{r['mentor_nombre']} confirmó que lo haces bien.")
+        else:
+            _celebrar_mentor(c, r)
+
+
+def _celebrar_mentor(c: _Charla, r: dict[str, Any]) -> None:
+    bono = next((b for b in repositorio.listar_reconocimientos(c.conn, persona_id=c.yo, tipo="bono")
+                 if b["relevo_id"] == r["id"]), None)
+    texto = f"🏅 ¡Ahora eres **Mentor** de «{r['saber_nombre']}»! Gracias a ti, {r['aprendiz_nombre']} ya sabe hacerlo"
+    if bono:
+        texto += (f" y la empresa dejó de arriesgar **{calculos.formato_pesos(bono['reduccion_riesgo_cop'])}**. "
+                  f"Tu bono: **{calculos.formato_pesos(bono['monto_cop'])}** 💰")
+    c.decir(texto + ".", certificado_relevo=r["id"])
+
+
+# ---------------------------------------------------------------------------
+# Responder
+# ---------------------------------------------------------------------------
+
+def responder(conn: sqlite3.Connection, persona_id: int, texto: str | None = None, accion: str | None = None,
+              etiqueta: str | None = None, audio: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    """Procesa lo que la persona escribió (`texto`), el botón que pulsó (`accion`, `etiqueta`) o el audio
+    que adjuntó (`audio`, ya guardado por core/evidencias.py). Devuelve los mensajes nuevos del bot."""
+    c = _Charla(conn, persona_id)
+    visible = etiqueta or texto or ("🎙️ (audio)" if audio else "")
+    if visible:
+        repositorio.agregar_chat(conn, persona_id, "persona", visible)
+    try:
+        if accion:
+            _boton(c, accion)
+        else:
+            _texto(c, (texto or "").strip(), audio)
+    except ErrorSIGCI as e:
+        c.decir(f"Uy, no pude hacerlo: {e}")
+    return c.guardar()
+
+
+def _boton(c: _Charla, accion: str) -> None:
+    tema = c.datos.get("tema") or {}
+    nombre, _, arg = accion.partition(":")
+    if nombre == "siguiente":
+        siguiente = _siguiente_tema(c)
+        if siguiente:
+            _ofrecer(c, siguiente)
+        else:
+            _cerrar_tema(c, "Ya no tienes nada pendiente. 🙌")
+    elif nombre == "libre":
+        c.tema("libre")
+        c.decir("Listo. Aquí estoy si me necesitas.")
+    elif nombre in ("util_si", "util_no"):
+        repositorio.marcar_utilidad_consulta(c.conn, c.yo, int(arg), nombre == "util_si")
+        c.decir("¡Qué bueno! 🙌" if nombre == "util_si" else
+                "Gracias por decirme. Lo anoto para que alguien que sabe lo explique mejor.")
+    elif nombre.startswith("cafe"):
+        _boton_cafe(c, nombre, tema)
+    elif nombre in ("aprobar", "ver", "rechazar", "cob_si", "cob_no"):
+        _boton_aprobacion(c, nombre, tema)
+    elif nombre in ("confirmar_si", "confirmar_no"):
+        _boton_confirmacion(c, nombre, tema)
+    elif nombre in ("leer", "prueba", "mas_tarde") or nombre.startswith("op"):
+        _boton_simulacro(c, nombre, arg, tema)
+    else:
+        c.decir("No entendí ese botón. Escríbeme lo que necesitas.")
+
+
+def _texto(c: _Charla, texto: str, audio: dict[str, Any] | None) -> None:
+    tema = c.datos.get("tema") or {}
+    if c.modo == "cafe" and (texto or audio):
+        _responder_en_cafe(c, tema, texto, audio)
+    elif c.modo == "cafe_corrigiendo" and texto:
+        nuevo = relevo.corregir_con_ia(c.conn, c.yo, tema["proc_id"], texto)
+        c.tema("cafe_revision", relevo_id=tema["relevo_id"], proc_id=nuevo)
+        _mostrar_procedimiento(c, nuevo, "Listo, lo ajusté. Así quedó:")
+    elif c.modo == "aprobacion_rechazo" and texto:
+        proc = repositorio.obtener_procedimiento(c.conn, tema["proc_id"])
+        relevo.devolver_procedimiento(c.conn, c.yo, tema["proc_id"], texto)
+        _siguiente_aprobacion(c, f"Listo, le pedí a {proc['autor_nombre']} que lo ajuste. 👍")
+    elif texto:
+        pendiente = c.modo != "libre"
+        _pregunta_libre(c, texto)
+        if pendiente:
+            c.decir("Cuando quieras, seguimos con lo que teníamos pendiente.",
+                    [_b("siguiente", "Seguir"), _b("libre", "Ahora no")])
+    elif audio:
+        c.decir("Recibí tu audio. 🎙️ Los audios me sirven cuando me cuentas cómo haces una tarea en un café.")
+
+
+# ---------------------------------------------------------------------------
+# Modo libre: preguntas al asistente y preguntas del responsable sobre la empresa
+# ---------------------------------------------------------------------------
+
+_INTENCIONES = {
+    "riesgo": ("riesgo", "arriesg", "perder", "perdida", "plata"),
+    "dependencias": ("indispensable", "imprescindible", "depend", "si se va", "solo sabe", "solo uno"),
+    "bonos": ("bono", "pagar", "pago"),
+    "procesos": ("proceso", "cobertura", "paso mas debil", "pasos"),
+    "relevos": ("relevo", "ensenando", "aprendiendo", "como vamos"),
+}
+
+
+def _intencion_gerencia(texto: str) -> str | None:
+    t = calculos.normalizar_texto(texto)
+    for intencion, claves in _INTENCIONES.items():
+        if any(k in t for k in claves):
+            return intencion
+    return None
+
+
+def _datos_gerencia(conn: sqlite3.Connection) -> dict[str, Any]:
+    b = calculos.indicadores_empresa(conn)
+    ev = repositorio.evaluaciones(conn)
+    quienes: dict[int, list[str]] = {}
+    for d in repositorio.listar_dominios(conn):
+        if d["nivel"] >= config.NIVEL_MINIMO_DOMINIO:
+            quienes.setdefault(d["saber_id"], []).append(d["persona_nombre"])
+    return {
+        "balance": b, "relevo": calculos.indicadores_relevo(conn),
+        # Formato que espera ia.responder_gerencia (Gemini):
+        "saberes": ev, "cobertura_procesos": calculos.cobertura_procesos(conn),
+        "pendientes": repositorio.contar_por_validar(conn)["total"],
+        "top_riesgo": [{"saber": e["nombre"], "capital_riesgo": e["capital_riesgo"]}
+                       for e in calculos.top_capital_riesgo(ev, 3)],
+        "indispensables": [{"saber": e["nombre"], "persona": quienes.get(e["id"], ["nadie"])[0],
+                            "capital_riesgo": e["capital_riesgo"]}
+                           for e in sorted(ev, key=lambda e: -e["capital_riesgo"])
+                           if e["dependencia_verificada"] and len(quienes.get(e["id"], [])) <= 1][:3],
+        "procesos": [{"proceso": p["nombre"], "documentado_pct": round(p["porcentaje_documentado"]),
+                      "paso_mas_debil": (p["paso_mas_debil"] or {}).get("nombre")}
+                     for p in calculos.cobertura_procesos(conn)],
+    }
+
+
+def _respuesta_gerencia(c: _Charla, intencion: str, pregunta: str) -> str:
+    datos = _datos_gerencia(c.conn)
+    if intencion != "dependencias":   # «¿quién es indispensable?» se responde nombrando a las personas (abajo)
+        try:
+            resp = getattr(relevo.ia(), "responder_gerencia")(pregunta, datos)
+            texto = (resp or {}).get("respuesta") or (resp or {}).get("texto")
+            if texto:
+                return texto
+        except Exception:  # noqa: BLE001 — sin la función o sin IA: respuesta corta propia
+            pass
+    fp, b = calculos.formato_pesos, datos["balance"]
+    if intencion == "riesgo":
+        top = datos["top_riesgo"][0] if datos["top_riesgo"] else None
+        return (f"Hoy la empresa tiene **{fp(b['capital_riesgo_total'])}** en riesgo si se pierde lo que sabe la gente."
+                + (f" Lo más expuesto: «{top['saber']}» ({fp(top['capital_riesgo'])})." if top else ""))
+    if intencion == "dependencias":
+        if not datos["indispensables"]:
+            return "Buenas noticias: ningún saber crítico depende de una sola persona. 🙌"
+        lineas = [f"- Si se va **{i['persona']}**, nadie más sabe «{i['saber']}» ({fp(i['capital_riesgo'])} en riesgo)."
+                  for i in datos["indispensables"]]
+        return f"Hay {b['dependencias_verificadas']} saberes críticos que dependen de una sola persona. Los más delicados:\n" + "\n".join(lineas)
+    if intencion == "bonos":
+        r = datos["relevo"]
+        return (f"Bonos por pagar: **{fp(r['bonos_pendientes_cop'])}**. Ya pagados: {fp(r['bonos_pagados_cop'])}. "
+                f"Gracias a los relevos, la empresa dejó de arriesgar {fp(r['riesgo_eliminado_cop'])}.")
+    if intencion == "procesos":
+        if not datos["procesos"]:
+            return "Todavía no hay procesos registrados."
+        debil = min(datos["procesos"], key=lambda p: p["documentado_pct"])
+        return (f"El proceso más desprotegido es «{debil['proceso']}»: {debil['documentado_pct']} % de sus pasos están "
+                f"escritos" + (f"; el paso más débil es «{debil['paso_mas_debil']}»." if debil["paso_mas_debil"] else "."))
+    r = datos["relevo"]
+    return (f"Hay {r['relevos_activos']} relevo(s) en curso y {r['relevos_completados']} completado(s). "
+            f"Preguntas sin respuesta: {r['lagunas_abiertas']}.")
+
+
+def _saber_relacionado(c: _Charla, pregunta: str) -> int | None:
+    """El saber más relacionado con una pregunta (IA si está; si no, coincidencia de palabras)."""
+    saberes = repositorio.listar_saberes(c.conn)
+    try:
+        resp = getattr(relevo.ia(), "relacionar_saber")(pregunta, saberes)
+        if resp and resp.get("saber_id"):
+            return int(resp["saber_id"])
+    except Exception:  # noqa: BLE001
+        pass
+    palabras = {p for p in calculos.normalizar_texto(pregunta).split() if len(p) >= 4}
+    mejor, puntos = None, 0
+    for s in saberes:
+        pasos = " ".join(a["nombre"] for a in repositorio.actividades_de_saber(c.conn, s["id"]))
+        bolsa = set(calculos.normalizar_texto(f"{s['nombre']} {s['descripcion'] or ''} {pasos}").split())
+        comunes = len(palabras & bolsa)
+        if comunes > puntos:
+            mejor, puntos = s["id"], comunes
+    return mejor
+
+
+def _experto(c: _Charla, saber_id: int) -> dict[str, Any] | None:
+    """Quien más sabe de un saber (el nivel más alto; a igualdad, quien está comprobado)."""
+    candidatos = [d for d in repositorio.listar_dominios(c.conn, saber_id)
+                  if d["persona_id"] != c.yo and d["nivel"] >= config.NIVEL_MINIMO_MENTOR]
+    return max(candidatos, key=lambda d: (d["nivel"], d["verificado"]), default=None)
+
+
+def _pregunta_libre(c: _Charla, pregunta: str) -> None:
+    c.tema("libre")
+    intencion = _intencion_gerencia(pregunta) if c.responsable else None
+    if intencion:
+        c.decir(_respuesta_gerencia(c, intencion, pregunta), [_b("panel", "Ver en el Panel")])
+        return
+    resp = relevo._llamar_ia("responder_consulta", pregunta, repositorio.procedimientos_validados(c.conn))
+    fuentes = resp.get("fuentes") or []
+    if not resp.get("es_laguna") and fuentes:
+        validados = {p["id"]: p for p in repositorio.procedimientos_validados(c.conn)}
+        saber_id = (validados.get(fuentes[0].get("procedimiento_id")) or {}).get("saber_id")
+        cid = repositorio.registrar_consulta(c.conn, c.yo, pregunta, resp.get("respuesta"), fuentes, False, saber_id)
+        autores = sorted({f["autor"] for f in fuentes if f.get("autor")})
+        c.decir(f"{resp.get('respuesta', '').strip()}\n\n_Esto lo explicó {' y '.join(autores)}._",
+                [_b(f"util_si:{cid}", "👍 Me sirvió"), _b(f"util_no:{cid}", "👎 No me sirvió")])
+        return
+    saber_id = _saber_relacionado(c, pregunta)
+    repositorio.registrar_consulta(c.conn, c.yo, pregunta, resp.get("respuesta"), [], True, saber_id)
+    experto = _experto(c, saber_id) if saber_id else None
+    if experto is None:
+        c.decir("Todavía no lo tengo y no encuentro a alguien que lo tenga registrado. Se lo cuento al "
+                "responsable para que lo averigüe. 🙏")
+        return
+    relevo.crear_relevo_por_pregunta(c.conn, c.yo, saber_id, experto["persona_id"])
+    c.decir(f"Todavía no lo tengo, pero **{experto['persona_nombre']}** sí lo sabe. Le voy a preguntar y te aviso "
+            "cuando lo tenga. 🙌")
+
+
+# ---------------------------------------------------------------------------
+# Café (mentor)
+# ---------------------------------------------------------------------------
+
+def _ofrecer_cafe(c: _Charla, r: dict[str, Any]) -> None:
+    proc = repositorio.ultimo_procedimiento(c.conn, r["id"])
+    if r["estado"] == "procedimiento" and proc and proc["estado"] == "borrador":
+        c.tema("cafe_revision", relevo_id=r["id"], proc_id=proc["id"])
+        devuelto = relevo.ultimo_comentario_devolucion(c.conn, proc["id"])
+        intro = (f"{devuelto['quien']} revisó tu procedimiento de «{r['saber_nombre']}» y te pide esto: "
+                 f"«{devuelto['comentario']}». ¿Lo ajustamos?" if devuelto else
+                 f"Tienes pendiente revisar tu procedimiento de «{r['saber_nombre']}».")
+        _mostrar_procedimiento(c, proc["id"], intro)
+        return
+    c.tema("cafe_oferta", relevo_id=r["id"])
+    c.decir(f"¡Hola, {c.nombre}! ☕ {r['aprendiz_nombre']} necesita aprender «{r['saber_nombre']}» y tú eres "
+            "quien más sabe de eso. ¿Me regalas 5 minutos para contarme cómo lo haces?",
+            [_b("cafe_si", "Dale"), _b("cafe_no", "Ahora no")])
+
+
+def _ultima_pregunta(c: _Charla, entrevista_id: int) -> str:
+    preguntas = [m for m in repositorio.listar_mensajes(c.conn, entrevista_id) if m["autor"] == "ia"]
+    return preguntas[-1]["texto"] if preguntas else "Cuéntame cómo lo haces."
+
+
+def _boton_cafe(c: _Charla, accion: str, tema: dict[str, Any]) -> None:
+    if accion == "cafe_si":
+        entrevista = relevo.iniciar_entrevista(c.conn, c.yo, tema["relevo_id"])
+        c.tema("cafe", relevo_id=tema["relevo_id"], entrevista_id=entrevista["id"])
+        c.decir(_ultima_pregunta(c, entrevista["id"]) +
+                "\n\n_Puedes escribirme o mandarme un audio._")
+    elif accion == "cafe_no":
+        c.lista("pospuestos").append(tema.get("relevo_id"))
+        _cerrar_tema(c, "Listo, te lo vuelvo a proponer después. 👍")
+    elif accion == "cafe_terminar":
+        proc_id = relevo.terminar_entrevista(c.conn, c.yo, tema["entrevista_id"])
+        c.tema("cafe_revision", relevo_id=tema["relevo_id"], proc_id=proc_id)
+        _mostrar_procedimiento(c, proc_id, "¡Gracias por el café! ☕ Esto es lo que entendí:")
+    elif accion == "cafe_bien":
+        relevo.aprobar_procedimiento(c.conn, c.yo, tema["proc_id"])
+        r = repositorio.obtener_relevo(c.conn, tema["relevo_id"])
+        _cerrar_tema(c, f"¡Gracias, {c.nombre}! 🙌 Quedó con tu nombre. Se lo paso a un responsable para que lo "
+                        f"revise y después {r['aprendiz_nombre']} podrá estudiarlo.")
+    elif accion == "cafe_corregir":
+        c.tema("cafe_corrigiendo", relevo_id=tema["relevo_id"], proc_id=tema["proc_id"])
+        c.decir("Claro. Escríbeme qué cambio y lo ajusto.")
+
+
+def _responder_en_cafe(c: _Charla, tema: dict[str, Any], texto: str, audio: dict[str, Any] | None) -> None:
+    resp = relevo.agregar_mensaje(c.conn, c.yo, tema["entrevista_id"], texto or "(respondió con un audio)", audio)
+    c.decir(resp["pregunta"], [_b("cafe_terminar", "Ya terminé, arma el procedimiento")])
+
+
+def _mostrar_procedimiento(c: _Charla, proc_id: int, intro: str) -> None:
+    proc = repositorio.obtener_procedimiento(c.conn, proc_id)
+    c.decir(f"{intro}\n\n---\n\n{proc['contenido_md']}\n\n---\n\n¿Quedó bien?",
+            [_b("cafe_bien", "Quedó bien"), _b("cafe_corregir", "Corregir")])
+
+
+# ---------------------------------------------------------------------------
+# Aprobaciones (responsables)
+# ---------------------------------------------------------------------------
+
+def _mostrar_item(c: _Charla, item: dict[str, Any]) -> None:
+    if item["tipo"] == "procedimiento":
+        proc = repositorio.obtener_procedimiento(c.conn, item["id"])
+        c.tema("aprobacion", tipo="procedimiento", id=item["id"])
+        c.decir(f"📥 {proc['autor_nombre']} documentó «{proc['saber_nombre']}». ¿Lo apruebas?",
+                [_b("aprobar", "Aprobar"), _b("ver", "Ver"), _b("rechazar", "Rechazar")])
+    else:
+        cob = next(x for x in repositorio.listar_coberturas(c.conn) if x["id"] == item["id"])
+        c.tema("aprobacion", tipo="cobertura", id=item["id"])
+        texto = (f"📍 Lo que explicó {cob['persona_nombre']} cubre el paso «{cob['actividad_nombre']}» del proceso "
+                 f"«{cob['proceso_nombre']}». ¿Lo confirmas?")
+        if cob["fragmento"]:
+            texto += f"\n\n> {cob['fragmento']}"
+        c.decir(texto, [_b("cob_si", "Sí, lo explica"), _b("cob_no", "No")])
+
+
+def _siguiente_aprobacion(c: _Charla, intro: str) -> None:
+    items = _items_aprobacion(c)
+    if items:
+        c.decir(intro)
+        _mostrar_item(c, items[0])
+    else:
+        _cerrar_tema(c, intro + " Ya no tienes nada pendiente por aprobar. 🙌")
+
+
+def _boton_aprobacion(c: _Charla, accion: str, tema: dict[str, Any]) -> None:
+    if accion == "ver":
+        proc = repositorio.obtener_procedimiento(c.conn, tema["id"])
+        c.decir(f"Esto escribió {proc['autor_nombre']}:\n\n---\n\n{proc['contenido_md']}\n\n---\n\n¿Lo apruebas?",
+                [_b("aprobar", "Aprobar"), _b("rechazar", "Rechazar")])
+    elif accion == "aprobar":
+        proc = repositorio.obtener_procedimiento(c.conn, tema["id"])
+        res = relevo.validar_procedimiento(c.conn, c.yo, tema["id"])
+        antes, despues = res["antes"]["capital_riesgo_total"], res["despues"]["capital_riesgo_total"]
+        _siguiente_aprobacion(c, f"✅ Aprobado. «{proc['saber_nombre']}» ya quedó escrito y {proc['autor_nombre']} "
+                                 f"recibió el crédito. El riesgo de la empresa bajó de {calculos.formato_pesos(antes)} "
+                                 f"a {calculos.formato_pesos(despues)}.")
+    elif accion == "rechazar":
+        proc = repositorio.obtener_procedimiento(c.conn, tema["id"])
+        c.tema("aprobacion_rechazo", proc_id=tema["id"])
+        c.decir(f"¿Qué le digo a {proc['autor_nombre']} que ajuste?")
+    elif accion == "cob_si":
+        repositorio.confirmar_cobertura(c.conn, c.yo, tema["id"])
+        _siguiente_aprobacion(c, "📍 Listo, ese paso del proceso ya quedó respaldado.")
+    elif accion == "cob_no":
+        c.lista("descartadas").append(tema["id"])
+        _siguiente_aprobacion(c, "Entendido, no lo cuento.")
+
+
+# ---------------------------------------------------------------------------
+# Confirmación del mentor
+# ---------------------------------------------------------------------------
+
+def _boton_confirmacion(c: _Charla, accion: str, tema: dict[str, Any]) -> None:
+    r = repositorio.obtener_relevo(c.conn, tema["relevo_id"])
+    if accion == "confirmar_no":
+        c.lista("pospuestos").append(r["id"])
+        _cerrar_tema(c, f"Listo. Cuando veas a {r['aprendiz_nombre']} hacerlo, me cuentas.")
+        return
+    relevo.confirmar_mentor(c.conn, c.yo, r["id"])
+    r = repositorio.obtener_relevo(c.conn, r["id"])
+    c.lista("celebrados").append(r["id"])
+    _celebrar_mentor(c, r)
+    _cerrar_tema(c)
+
+
+# ---------------------------------------------------------------------------
+# Aprendizaje y simulacro (aprendiz)
+# ---------------------------------------------------------------------------
+
+def _ofrecer_aprendizaje(c: _Charla, r: dict[str, Any]) -> None:
+    proc = next(iter(repositorio.listar_procedimientos(c.conn, relevo_id=r["id"], estado="validado")), None)
+    if proc and proc["id"] not in c.lista("leidos"):
+        c.tema("lectura", relevo_id=r["id"], proc_id=proc["id"])
+        c.decir(f"¡Hola, {c.nombre}! 📘 Ya está listo lo que {r['mentor_nombre']} explicó sobre «{r['saber_nombre']}». "
+                "¿Lo leemos?", [_b("leer", "Leer"), _b("mas_tarde", "Más tarde")])
+        return
+    intentos = repositorio.listar_simulacros(c.conn, r["id"])
+    c.tema("simulacro_oferta", relevo_id=r["id"])
+    otra = " otra vez" if intentos and intentos[0]["respuestas"] is not None else ""
+    c.decir(f"¿Te hago 5 preguntas rápidas{otra} sobre «{r['saber_nombre']}»? 🎯",
+            [_b("prueba", "Dale"), _b("leer", "Leer primero"), _b("mas_tarde", "Más tarde")])
+
+
+def _mostrar_pregunta(c: _Charla, sim: dict[str, Any], indice: int) -> None:
+    p = sim["preguntas"][indice]
+    c.decir(f"**Pregunta {indice + 1} de {len(sim['preguntas'])}.** {p['pregunta']}",
+            [_b(f"op:{i}", op) for i, op in enumerate(p["opciones"])])
+
+
+def _boton_simulacro(c: _Charla, accion: str, arg: str, tema: dict[str, Any]) -> None:
+    r = repositorio.obtener_relevo(c.conn, tema["relevo_id"]) if tema.get("relevo_id") else None
+    if r is None:
+        c.decir("Ese tema ya se cerró. Escríbeme si necesitas algo.")
+        return
+    if accion == "mas_tarde":
+        c.lista("pospuestos").append(r["id"])
+        _cerrar_tema(c, "Listo, seguimos después. 📘")
+    elif accion == "leer":
+        proc = next(iter(repositorio.listar_procedimientos(c.conn, relevo_id=r["id"], estado="validado")), None)
+        if proc and proc["id"] not in c.lista("leidos"):
+            c.lista("leidos").append(proc["id"])
+        c.tema("simulacro_oferta", relevo_id=r["id"])
+        c.decir(f"Esto explicó {r['mentor_nombre']}:\n\n---\n\n{proc['contenido_md'] if proc else ''}\n\n---\n\n"
+                "Cuando te sientas listo, ¿te hago 5 preguntas rápidas? 🎯",
+                [_b("prueba", "Dale"), _b("mas_tarde", "Más tarde")])
+    elif accion == "prueba":
+        sim_id = relevo.pedir_simulacro(c.conn, c.yo, r["id"])
+        sim = repositorio.listar_simulacros(c.conn, r["id"])[0]
+        c.tema("simulacro", relevo_id=r["id"], simulacro_id=sim_id, respuestas=[])
+        _mostrar_pregunta(c, sim, 0)
+    elif accion == "op":
+        respuestas = list(tema.get("respuestas") or []) + [int(arg)]
+        sim = repositorio.listar_simulacros(c.conn, r["id"])[0]
+        if len(respuestas) < len(sim["preguntas"]):
+            c.tema("simulacro", relevo_id=r["id"], simulacro_id=tema["simulacro_id"], respuestas=respuestas)
+            _mostrar_pregunta(c, sim, len(respuestas))
+            return
+        res = relevo.responder_simulacro(c.conn, c.yo, tema["simulacro_id"], respuestas)
+        pct = calculos.formato_porcentaje(res["puntaje"] * 100, 0)
+        if res["aprobado"]:
+            _cerrar_tema(c, f"🎉 ¡Aprobaste con {pct}! Le voy a pedir a {r['mentor_nombre']} que confirme que te vio "
+                            "hacerlo.")
+        else:
+            c.tema("simulacro_oferta", relevo_id=r["id"])
+            c.decir(f"Sacaste {pct} y se necesita {round(config.UMBRAL_SIMULACRO * 100)} %. No pasa nada: ¿lo "
+                    "repasamos y lo intentas otra vez?",
+                    [_b("leer", "Leer otra vez"), _b("prueba", "Intentar de nuevo"), _b("mas_tarde", "Más tarde")])

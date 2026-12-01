@@ -146,6 +146,11 @@ CREATE TABLE IF NOT EXISTS cobertura (id INTEGER PRIMARY KEY,
   persona_id INTEGER REFERENCES persona(id), fragmento TEXT,
   modo TEXT NOT NULL DEFAULT 'manual' CHECK (modo IN ('ia','sin_internet','manual')),
   confirmada INTEGER NOT NULL DEFAULT 0, creado_en TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS conversacion (persona_id INTEGER PRIMARY KEY REFERENCES persona(id),
+  modo TEXT NOT NULL DEFAULT 'libre', datos_json TEXT, actualizado_en TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS chat (id INTEGER PRIMARY KEY, persona_id INTEGER NOT NULL REFERENCES persona(id),
+  autor TEXT NOT NULL CHECK (autor IN ('bot','persona')), texto TEXT, botones_json TEXT, extra_json TEXT,
+  creado_en TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TRIGGER IF NOT EXISTS cobertura_sin_borrado BEFORE DELETE ON cobertura
 BEGIN SELECT RAISE(ABORT, 'La cobertura no se puede borrar'); END;
 CREATE TRIGGER IF NOT EXISTS procedimiento_contenido_inmutable BEFORE UPDATE OF contenido_md, version ON procedimiento

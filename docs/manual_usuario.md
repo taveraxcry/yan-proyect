@@ -14,9 +14,9 @@
    ```
 2. En la pantalla **Entrar**, elige tu nombre en la lista y escribe tu **PIN de 4 dígitos** (en las plantillas de ejemplo *Datos ilustrativos*, el PIN es **`1234`**).
 3. La primera vez que entres verás el **Pacto de confianza (Ley 1581 de 2012)**: lo que compartes queda con tu nombre, se usa para formar al equipo y no para reemplazarte, y recibes un bono cuando alguien aprende de ti. Acéptalo para continuar.
-4. Según tu rol:
-   - **Colaborador:** entra a **Mis relevos** (y tiene acceso a **Café**, **Asistente**, **Simulacro**, **Inventario** y **Ayuda**).
-   - **Responsable:** entra al **Balance** (con indicadores globales, por componente, **Cobertura de procesos**, relevos y bonos).
+4. **Interfaz conversacional:** al entrar llegas al **chat de Relevo**, donde todo ocurre conversando (sin llenar formularios largos):
+   - **Colaboradores:** continúan sus relevos como mentor o aprendiz, preguntan dudas (recibiendo respuestas que citan al mentor autor) y presentan su simulacro.
+   - **Responsables:** además de conversar en el chat sobre riesgos, dependencias o prioridades del día, cuentan con el **Panel** (cuya primera pestaña es el **Balance** con 3 cifras clave, *Qué atender hoy*, el botón *¿Cómo funciona?* y el análisis detallado plegado).
 5. Para cambiar de usuario, pulsa **Salir** en la barra lateral izquierda.
 
 > **Seguridad:** Si te equivocas 5 veces seguidas al escribir el PIN, el acceso se bloquea temporalmente por unos segundos para proteger tu cuenta.

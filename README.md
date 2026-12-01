@@ -6,6 +6,12 @@ Aplicación web construida en **Python 3.11+**, **Streamlit** y **SQLite** para 
 
 ---
 
+## Interfaz conversacional + Panel ejecutivo
+
+Relevo está diseñado como **un chat** para eliminar la barrera de los formularios:
+- **En el chat:** el mentor conversa en el *Café* para documentar su saber, el aprendiz pregunta dudas (citando al mentor autor o registrando una laguna) y realiza su simulacro, y el gerente pregunta por riesgos, dependencias, relevos o prioridades del día (`ia.responder_gerencia`).
+- **En el Panel (responsables):** la primera pestaña es el **Balance** resumido (3 cifras arriba: *Capital en riesgo*, *Relevos activos*, *Cobertura de procesos* + *Qué atender hoy* + botón *¿Cómo funciona?* + todo el detalle plegable).
+
 ## Plantillas sectoriales incluidas (`plantillas/`)
 
 El sistema no está amarrado a ningún sector: incluye 5 plantillas listas para demostración o adaptación (y configuración asistida por IA para cualquier otra empresa):
