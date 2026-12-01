@@ -16,6 +16,7 @@ CARPETA = Path(__file__).resolve().parent
 
 PESTANAS = {
     "📊 Balance": None,
+    "🕸️ Mapa de Conocimiento": "12_Mapa_conocimiento.py",
     "🔁 Relevos": "7_Relevos.py",
     "🗺️ Procesos": "10_Procesos.py",
     "📚 Inventario": "5_Inventario.py",

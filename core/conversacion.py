@@ -922,7 +922,8 @@ def conversar_con_especialista(
         if saber_id is None and saberes_exp:
             saber_id = saberes_exp[0]["id"]
         repositorio.registrar_consulta(
-            conn, persona_id, limpio, texto_bot, fuentes, not uso_interno, saber_id
+            conn, persona_id, limpio, texto_bot[:500], fuentes, not uso_interno, saber_id,
+            especialista_id=contacto_id,
         )
 
     extra = {

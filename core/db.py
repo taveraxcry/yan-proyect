@@ -94,6 +94,7 @@ COLUMNAS_RELEVO = [
     ("empresa", "porcentaje_bono", "REAL NOT NULL DEFAULT 0.05"),
     ("empresa", "descripcion", "TEXT"),
     ("empresa", "groq_api_key", "TEXT"),
+    ("consulta", "especialista_id", "INTEGER REFERENCES persona(id)"),
 ]
 
 TABLAS_RELEVO = """
@@ -160,10 +161,10 @@ BEGIN SELECT RAISE(ABORT, 'Un procedimiento no se edita: se crea una version nue
 
 
 def migrar_relevo(conn: sqlite3.Connection) -> None:
-    """Agrega a una base existente las columnas y tablas de Relevo, sin tocar los datos."""
+    """Agrega a una base existente las tablas y columnas de Relevo, sin tocar los datos."""
+    conn.executescript(TABLAS_RELEVO)
     for tabla, columna, tipo in COLUMNAS_RELEVO:
         existentes = {r[1] for r in conn.execute(f"PRAGMA table_info({tabla})").fetchall()}
         if columna not in existentes:
             conn.execute(f"ALTER TABLE {tabla} ADD COLUMN {columna} {tipo}")
-    conn.executescript(TABLAS_RELEVO)
     conn.commit()

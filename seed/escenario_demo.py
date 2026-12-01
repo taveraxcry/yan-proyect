@@ -122,8 +122,17 @@ def cargar_escenario(conn: sqlite3.Connection, plantilla_id: str | None = None) 
         if en_vivo and demo.get("laguna"):
             repositorio.registrar_consulta(
                 conn, personas[en_vivo["aprendiz"]], demo["laguna"],
-                "Todavía no hay un procedimiento que responda esto. Lo anoté como laguna.", [], True,
-                saberes[en_vivo["saber"]])
+                "Guía general de referencia. Pendiente documentar el procedimiento interno de origen y TLC.", [], True,
+                saberes[en_vivo["saber"]], especialista_id=personas[en_vivo["mentor"]])
+        for q in demo.get("consultas_iniciales") or []:
+            esp_id = personas.get(q.get("especialista"))
+            sab_id = saberes.get(q.get("saber"))
+            if not esp_id:
+                continue
+            repositorio.registrar_consulta(
+                conn, esp_id, q["pregunta"], q.get("respuesta") or "", [],
+                bool(q.get("es_laguna", False)), sab_id, especialista_id=esp_id,
+            )
         if en_vivo:
             mentor, aprendiz = personas[en_vivo["mentor"]], personas[en_vivo["aprendiz"]]
             relevo.crear_relevo(conn, _responsable_distinto(conn, mentor, aprendiz), saberes[en_vivo["saber"]],

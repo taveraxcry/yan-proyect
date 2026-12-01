@@ -699,8 +699,9 @@ def aceptar_pacto(conn: sqlite3.Connection, persona_id: int) -> None:
 def registrar_consulta(
     conn: sqlite3.Connection, persona_id: int, pregunta: str, respuesta: str | None,
     fuentes: list[dict[str, Any]] | None, es_laguna: bool, saber_id: int | None,
+    especialista_id: int | None = None,
 ) -> int:
-    """Guarda una pregunta al Asistente con su respuesta y fuentes. Devuelve el id de la consulta."""
+    """Guarda una pregunta al Asistente con su respuesta, fuentes y especialista consultado."""
     import json
 
     if not pregunta or not pregunta.strip():
@@ -708,12 +709,13 @@ def registrar_consulta(
     datos = {
         "persona_id": persona_id, "pregunta": pregunta.strip(), "respuesta": respuesta,
         "fuentes_json": json.dumps(fuentes or [], ensure_ascii=False), "es_laguna": int(bool(es_laguna)),
-        "saber_id": saber_id,
+        "saber_id": saber_id, "especialista_id": especialista_id,
     }
     with conn:
         id_ = _insertar(conn, "consulta", datos)
         _log(conn, persona_id, "crear", "consulta", id_, None,
-             {"pregunta": datos["pregunta"], "es_laguna": datos["es_laguna"], "saber_id": saber_id})
+             {"pregunta": datos["pregunta"], "es_laguna": datos["es_laguna"],
+              "saber_id": saber_id, "especialista_id": especialista_id})
     return id_
 
 
@@ -754,6 +756,27 @@ def listar_consultas(conn: sqlite3.Connection, persona_id: int | None = None) ->
     else:
         filas = conn.execute("SELECT * FROM consulta WHERE persona_id = ? ORDER BY id DESC", (persona_id,)).fetchall()
     return [dict(r) for r in filas]
+
+
+def listar_consultas_detalladas(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+    """Consultas con nombre/cargo del especialista, saber relacionado y estado de respaldo."""
+    sql = (
+        "SELECT c.*, "
+        "p.nombre AS persona_nombre, "
+        "pe.nombre AS especialista_nombre, pe.cargo AS especialista_cargo, pe.area AS especialista_area, "
+        "s.codigo AS saber_codigo, s.nombre AS saber_nombre "
+        "FROM consulta c "
+        "LEFT JOIN persona p ON p.id = c.persona_id "
+        "LEFT JOIN persona pe ON pe.id = c.especialista_id "
+        "LEFT JOIN saber s ON s.id = c.saber_id "
+        "ORDER BY c.id DESC"
+    )
+    salida = []
+    for r in conn.execute(sql).fetchall():
+        d = dict(r)
+        d["estado_respaldo"] = "Sin documentar" if d.get("es_laguna") else "Respaldado"
+        salida.append(d)
+    return salida
 
 
 _SQL_RELEVO = (

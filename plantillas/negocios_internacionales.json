@@ -129,6 +129,57 @@
     "relevo_pasado": {"saber": "SAB-001", "mentor": "Andrés Gómez", "aprendiz": "Camila Restrepo"},
     "relevo_en_vivo": {"saber": "SAB-002", "mentor": "Camila Restrepo", "aprendiz": "Andrés Gómez"},
     "laguna": "¿Cómo acreditar el criterio de origen de un producto con insumos importados bajo el TLC con Estados Unidos?",
+    "consultas_iniciales": [
+      {
+        "especialista": "Andrés Gómez",
+        "saber": "SAB-001",
+        "pregunta": "¿Con cuántas horas de anticipación se envía la factura y lista de empaque a la agencia de aduanas?",
+        "respuesta": "Se envía el paquete documental completo al menos 48 horas antes del cierre documental en puerto para validar el borrador de la SAE en MUISCA.",
+        "es_laguna": false
+      },
+      {
+        "especialista": "Andrés Gómez",
+        "saber": "SAB-001",
+        "pregunta": "¿Qué errores bloquean la aceptación de la SAE en la DIAN?",
+        "respuesta": "Confundir peso bruto con peso neto o dejar diferencias de decimales entre la factura comercial y la SAE.",
+        "es_laguna": false
+      },
+      {
+        "especialista": "Mateo Vargas",
+        "saber": "SAB-003",
+        "pregunta": "¿Cuál es la diferencia clave entre vender FOB y vender CIF en Incoterms 2020?",
+        "respuesta": "En FOB la responsabilidad termina al subir la carga al buque en puerto colombiano; en CIF debemos contratar además flete internacional y seguro mínimo.",
+        "es_laguna": false
+      },
+      {
+        "especialista": "Mateo Vargas",
+        "saber": "SAB-003",
+        "pregunta": "¿Cuándo se autoriza la liberación del Bill of Lading (BL) al comprador?",
+        "respuesta": "Solo después de revisar el borrador del BL y confirmar con Finanzas el estado del pago acordado.",
+        "es_laguna": false
+      },
+      {
+        "especialista": "Sofía Mendoza",
+        "saber": "SAB-004",
+        "pregunta": "¿Qué numeral cambiario se usa en el Formulario 2 para el reintegro de divisas de exportación?",
+        "respuesta": "Se diligencia la Declaración de Cambio (Formulario 2) por el banco intermediario usando el numeral cambiario 1040 y relacionando el número del DEX.",
+        "es_laguna": false
+      },
+      {
+        "especialista": "Julián Ortiz",
+        "saber": "SAB-005",
+        "pregunta": "¿Dónde verifico si mi subpartida requiere visto bueno del INVIMA o del ICA antes de exportar?",
+        "respuesta": "Se consulta la subpartida arancelaria en la Ventanilla Única de Comercio Exterior (VUCE) antes de radicar la SAE.",
+        "es_laguna": false
+      },
+      {
+        "especialista": "Valentina Cruz",
+        "saber": "SAB-006",
+        "pregunta": "¿Qué datos obligatorios lleva una cotización formal de exportación?",
+        "respuesta": "Moneda (USD/EUR), Incoterm 2020 con puerto exacto, vigencia de la oferta, tiempo de producción y forma de pago acordada.",
+        "es_laguna": false
+      }
+    ],
     "procedimientos_iniciales": [
       {
         "saber": "SAB-003",

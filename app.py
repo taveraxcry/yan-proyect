@@ -164,6 +164,7 @@ _CSS_EJECUTIVO = """
 
 CHAT = RAIZ / "pages" / "0_Chat.py"
 PANEL = RAIZ / "pages" / "0_Panel.py"
+MAPA = RAIZ / "pages" / "12_Mapa_conocimiento.py"
 
 
 def _inicializar_sesion_directa(conn) -> list[dict]:
@@ -182,9 +183,10 @@ def _inicializar_sesion_directa(conn) -> list[dict]:
 
 
 def menu(conn) -> list:
-    """Barra lateral tipo WhatsApp corporativo con los 6 especialistas, Documentar y Panel de Gerencia."""
+    """Barra lateral tipo WhatsApp corporativo con los 6 especialistas, Documentar, Mapa y Panel."""
     lista_esp = _inicializar_sesion_directa(conn)
     chat = st.Page(str(CHAT), title="Chat", icon="💬", default=True)
+    mapa = st.Page(str(MAPA), title="Mapa de Conocimiento", icon="🕸️")
     panel = st.Page(str(PANEL), title="Panel de Gerencia", icon="📊")
 
     contacto_activo_id = st.session_state.get("contacto_activo_id")
@@ -213,7 +215,7 @@ def menu(conn) -> list:
 
         st.divider()
 
-        # Solo dos botones discretos al pie de la barra lateral
+        # Botones discretos al pie de la barra lateral
         if st.button(
             "✨ Documentar un proceso",
             width="stretch",
@@ -223,6 +225,10 @@ def menu(conn) -> list:
             st.session_state["modo_documentar"] = True
             st.switch_page(chat)
 
+        if st.button("🕸️ Mapa de Conocimiento", width="stretch", key="ir_mapa"):
+            st.session_state["modo_documentar"] = False
+            st.switch_page(mapa)
+
         if st.button("📊 Panel de Gerencia", width="stretch", key="ir_panel"):
             resp = especialistas.obtener_responsable_panel(conn)
             if resp is not None:
@@ -230,7 +236,7 @@ def menu(conn) -> list:
             st.session_state["modo_documentar"] = False
             st.switch_page(panel)
 
-    return [chat, panel]
+    return [chat, mapa, panel]
 
 
 try:
