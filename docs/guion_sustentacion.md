@@ -1,8 +1,9 @@
-# Guion de sustentación — SIGCI (10 minutos)
+# Guion de sustentación — Relevo (10 minutos)
 
+> *Que el conocimiento no se vaya con la persona*  
 > **Expositor:** Federico Tavera Toro  
-> **Duración total:** 10 minutos (6 min presentación + 3 min demostración en vivo + 1 min cierre)  
-> **Nota:** Todas las cifras del piloto **Café Altura S.A.S.** son **Datos ilustrativos**.
+> **Empresa de demostración:** [EMPRESA DEMO] (*Datos ilustrativos* — seleccionable entre las 5 plantillas sectoriales en `plantillas/`)  
+> **Duración total:** 10 minutos (6 min presentación + 3 min demostración en vivo + 1 min cierre)
 
 ---
 
@@ -10,16 +11,16 @@
 
 | # | Título de la diapositiva | Tiempo | Mensaje clave |
 | :---: | --- | :---: | --- |
-| 1 | **Portada: SIGCI** | 0:30 | Sistema de Gestión y Cuantificación del Capital Intelectual para Pymes. Autor: Federico Tavera Toro. |
-| 2 | **El problema en las pymes** | 0:50 | El conocimiento crítico vive en la cabeza de pocas personas; si alguien falta, la operación se detiene y nadie sabe cuánto cuesta. |
-| 3 | **Objetivos de SIGCI** | 0:40 | Inventariar saberes, respaldarlos con evidencias verificables (SHA-256), separar *declarado* vs. *verificado* y cuantificar el riesgo en COP. |
-| 4 | **Marco teórico aplicado** | 0:50 | **Intellectus** (humano, estructural, relacional en lenguaje sencillo), **Skandia** (balance financiero/intelectual) y **Sveiby** (estabilidad y riesgo de dependencia). |
-| 5 | **Metodología y fórmulas** | 1:00 | Escalas (dominio 0–4, documentación 0–3), Respaldo $R(n)$, Solidez $S$, Riesgo con semáforo, Exposición $E$ y Capital en Riesgo $CR$ en COP. |
-| 6 | **Arquitectura y controles** | 0:45 | 100 % local (Python + Streamlit + SQLite), PIN con hash, bitácora inmutable con triggers, sin autovalidación, conversión HEIC→JPG y Ley 1581 de 2012. |
-| 7 | **Piloto: Café Altura S.A.S. (*Datos ilustrativos*)** | 0:45 | 9 personas, 12 saberes. Brecha inicial: **44,4 % declarado** vs. **0,0 % verificado** (\$123.400.000). Con 5 avances previos (escenario demo): **8,3 % verificado** y **\$117.425.000** en riesgo. |
-| 8 | **Demostración en vivo** | 3:00 | Flujo real en la aplicación: **Andrés → Felipe → Laura** sobre `SAB-001` + generación de Reporte PDF. |
-| 9 | **Pruebas y verificación (CP-01 a CP-10)** | 0:45 | Batería automatizada con `pytest`: cálculos exactos, inmutabilidad de bitácora, HEIC→JPG, M4A y detección de archivos alterados (`HUELLA NO COINCIDE`). |
-| 10 | **Conclusiones, limitaciones y trabajo futuro** | 0:55 | Herramienta lista para operar sin internet ni licencias; próximo paso: piloto real de 3–6 meses con cortes mensuales. |
+| 1 | **Portada: Relevo** | 0:30 | Gestión de Capital Intelectual, Mapa de Procesos y Transferencia de Conocimiento para cualquier pyme. |
+| 2 | **El problema en las pymes** | 0:50 | El conocimiento crítico vive en pocas personas (en manufactura, salud, comercio, tecnología o agroindustria); si alguien falta, la operación se detiene. |
+| 3 | **Propuesta de Relevo** | 0:45 | Pacto de confianza (Ley 1581), ciclo mentor→aprendiz asistido por IA o sin internet, mapa de procesos con cobertura y bono por riesgo eliminado. |
+| 4 | **Marco teórico aplicado** | 0:45 | **Intellectus** (mapa de procesos como Capital Estructural), **Skandia** (balance económico), **Sveiby** (estabilidad/riesgo) y **SECI** (Nonaka y Takeuchi). |
+| 5 | **Metodología y cobertura de procesos** | 0:55 | Solidez $S$, Riesgo, Capital en Riesgo $CR$ en COP, bono del mentor y 4 niveles de cobertura por paso (`sin_respaldo`, `declarado`, `documentado`, `probado`). |
+| 6 | **Arquitectura y 5 plantillas sectoriales** | 0:45 | Python + Streamlit + SQLite + Groq/sin internet; bitácora inmutable, SHA-256 y 5 plantillas listas (exportadora, taller CNC, odontología, ferretería, software). |
+| 7 | **Escenario [EMPRESA DEMO] (*Datos ilustrativos*)** | 0:45 | Balance inicial: brecha declarado vs. verificado, análisis por componente y mapa de procesos mostrando el paso más débil. |
+| 8 | **Demostración en vivo del relevo** | 3:00 | Café con mentor → Procedimiento validado → Consulta en Asistente citando al mentor → Simulacro ≥ 80 % → Confirmación → Baja riesgo + Bono + Certificado. |
+| 9 | **Pruebas y verificación** | 0:45 | Suite automatizada en `pytest` (CP-01 a CP-10, 5 plantillas sectoriales, IA offline, certificado PDF, AppTest de interfaz). |
+| 10 | **Conclusiones y trabajo futuro** | 0:50 | Herramienta aplicable a cualquier pyme, transparente y auditable; próximo paso: piloto real de 3–6 meses. |
 
 ---
 

@@ -185,3 +185,13 @@ El código de `app.py`, `pages/1_Aportar.py`, `pages/2_Inventario.py` y `pages/3
 - `pages/8_Reporte_y_configuracion.py`: agrega `porcentaje_bono` en Empresa, estado de pacto en Personas y descarga de Certificado de Mentoría PDF por relevo completado.
 - `pages/9_Ayuda.py`: guía de Relevo (Pacto Ley 1581, ciclo Café → Procedimiento → Asistente → Simulacro → Reconocimiento) en lenguaje sencillo para colaboradores, y sección exclusiva para responsables con Intellectus, Sveiby, SECI (Nonaka y Takeuchi) y fórmulas con coma decimal.
 - `tests/test_interfaz_gemini.py`: ampliado con pruebas `AppTest` para `3_Asistente.py`, `8_Reporte_y_configuracion.py` y `9_Ayuda.py`.
+
+---
+
+## 12. Relevo — Mapa de procesos y 5 plantillas sectoriales — LISTO ✅
+
+- `core/ia.py` + `tests/test_ia.py`: agregadas `mapear_procedimiento`, `sugerir_procesos`, `sugerir_saberes` y soporte de `actividades_pendientes` en `siguiente_pregunta`, con prompts 100 % genéricos y modo `"sin_internet"` respaldado en `plantillas/`.
+- `plantillas/` + `tests/test_plantillas.py`: 5 plantillas sectoriales JSON validadas (`cafe_exportadora.json`, `manufactura_taller.json`, `salud_consultorio.json`, `comercio_ferreteria.json`, `tecnologia_agencia.json`).
+- `ui/balance.py` y `core/reporte_pdf.py`: sección **Cobertura de procesos** / **Procesos y cobertura de conocimiento** consumiendo `calculos.cobertura_procesos(conn)` con manejo seguro si aún no existe.
+- Textos genéricos en `pages/3_Asistente.py`, `pages/6_Ayuda.py`, `pages/9_Ayuda.py`, `README.md`, `docs/manual_usuario.md`.
+- Documentación (`documento_academico.md/.docx`, `guion_sustentacion.md`, `presentacion_sigci.pptx` y `resumen_relevo_gemini.md`) actualizada con `[EMPRESA DEMO]`, plantillas sectoriales y mapa de procesos como Capital Estructural.

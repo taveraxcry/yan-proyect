@@ -30,6 +30,8 @@ def base_grande(tmp_path_factory):
     cargar_piloto(conn)
     azar = random.Random(2026)
     personas = repositorio.listar_personas(conn)
+    for p in personas:
+        repositorio.aceptar_pacto(conn, p["id"])
     ids = {p["nombre"]: p["id"] for p in personas}
     areas = ["Producción", "Calidad", "Bodega", "Comercial", "Contabilidad", "Compras"]
     for i in range(N_SABERES - 12):
@@ -78,6 +80,7 @@ def _entrar_como_laura() -> AppTest:
     at.selectbox(key="entrar_persona").set_value(laura["id"])
     at.text_input(key="entrar_pin").input("1234")
     next(b for b in at.button if b.label == "Entrar").click().run()
+    at.run()  # sincroniza la página tras el cambio de navegación
     return at
 
 

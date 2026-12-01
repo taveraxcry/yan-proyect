@@ -243,8 +243,29 @@ horas_txt = f"{saber['horas_aprendizaje']:g}".replace(".", ",")
 dias_txt = f"{saber['dias_parada']:g}".replace(".", ",")
 d3.markdown(f"**Aprenderlo toma** {horas_txt} h · **sin él se frena** {dias_txt} días")
 
-tab_personas, tab_evid, tab_evol, tab_hist = st.tabs(
-    ["👥 Quién lo sabe", "📎 Evidencias", "📈 Evolución", "🕒 Línea de tiempo"])
+tab_personas, tab_proc, tab_relevos, tab_evid, tab_evol, tab_hist = st.tabs(
+    ["👥 Quién lo sabe", "📄 Procedimientos", "🤝 Relevos", "📎 Evidencias", "📈 Evolución", "🕒 Línea de tiempo"])
+
+with tab_proc:
+    procedimientos = repositorio.listar_procedimientos(conn, saber_id=saber["id"])
+    if not procedimientos:
+        st.info("Este saber todavía no tiene procedimiento. Se escribe en el café de un relevo.")
+    for pr in procedimientos:
+        icono = {"borrador": "📝", "aprobado_autor": "⏳", "validado": "✅"}[pr["estado"]]
+        with st.expander(f"{icono} Versión {pr['version']} · de {pr['autor_nombre'] or '—'} · "
+                         f"{config.ESTADOS_PROCEDIMIENTO[pr['estado']]} · {calculos.formato_fecha(pr['creado_en'])}",
+                         expanded=pr is procedimientos[0] and pr["estado"] == "validado"):
+            st.markdown(pr["contenido_md"])
+
+with tab_relevos:
+    relevos_saber = repositorio.listar_relevos(conn, saber_id=saber["id"])
+    if not relevos_saber:
+        st.info("Este saber todavía no tiene relevos."
+                + (" Puedes crear uno en «Relevos»." if responsable else ""))
+    for rv in relevos_saber:
+        cierre = f" · completado el {calculos.formato_fecha(rv['completado_en'])}" if rv["completado_en"] else ""
+        st.markdown(f"- 🧑‍🏫 **{rv['mentor_nombre']}** → 🎓 **{rv['aprendiz_nombre']}** · "
+                    f"{config.ESTADOS_RELEVO[rv['estado']]}{cierre}")
 
 with tab_personas:
     dominios = repositorio.listar_dominios(conn, saber["id"])

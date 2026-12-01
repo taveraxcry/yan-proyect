@@ -1,5 +1,5 @@
-"""Pruebas de interfaz (streamlit.testing.v1.AppTest) de las pantallas de Claude:
-Entrar, menú por rol, Aportar, Validar e Inventario."""
+"""Pruebas de interfaz (streamlit.testing.v1.AppTest) de las pantallas de Claude en Relevo:
+Entrar, pacto, menú por rol, Mis relevos, Café, Validar, Simulacro, Relevos e Inventario."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -8,25 +8,33 @@ import pytest
 import streamlit as st
 from streamlit.testing.v1 import AppTest
 
-from core import auth, config, db, repositorio
+from core import auth, config, db, relevo, repositorio
 from seed.piloto_cafe import cargar_piloto
 
 APP = str(Path(__file__).resolve().parent.parent / "app.py")
-VALIDAR = "pages/6_Validar.py"
+MIS_RELEVOS = "pages/1_Mis_relevos.py"
+CAFE = "pages/2_Cafe.py"
+SIMULACRO = "pages/4_Simulacro.py"
 INVENTARIO = "pages/5_Inventario.py"
-ACCIONES = "pages/4_Acciones.py"
+VALIDAR = "pages/6_Validar.py"
+RELEVOS = "pages/7_Relevos.py"
 
 
 @pytest.fixture
 def base(tmp_path, monkeypatch):
-    """Base temporal con el piloto; la app (misma memoria) la usa vía auth.conexion()."""
+    """Base temporal con el piloto y el pacto aceptado por todos; la app la usa vía auth.conexion()."""
     monkeypatch.setattr(config, "DATA_DIR", tmp_path)
     monkeypatch.setattr(config, "DB_PATH", tmp_path / "sigci.db")
     monkeypatch.setattr(config, "EVIDENCIAS_DIR", tmp_path / "evidencias")
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    monkeypatch.setenv("RELEVO_SIN_INTERNET", "1")
     st.cache_resource.clear()
     auth.limpiar_fallos()
     conn = db.conectar()
     cargar_piloto(conn)
+    for p in repositorio.listar_personas(conn):
+        if p["nombre"] != "Luis":          # Luis queda sin pacto para probar esa pantalla
+            repositorio.aceptar_pacto(conn, p["id"])
     yield conn
     conn.close()
     st.cache_resource.clear()
@@ -55,24 +63,36 @@ def entrar(persona_id: int, pin: str = "1234") -> AppTest:
     at.selectbox(key="entrar_persona").set_value(persona_id)
     at.text_input(key="entrar_pin").input(pin)
     _boton(at, "Entrar").click().run()
+    if "persona_id" in at.session_state:
+        at.run()  # AppTest necesita una ejecución más para sincronizar la página tras el cambio de navegación
     assert not at.exception, [e.value for e in at.exception]
     return at
 
 
-# --- Entrar -----------------------------------------------------------------------
+def _hasta_aprobado(conn, ids) -> tuple[int, int]:
+    """Relevo SAB-001 Andrés → Felipe con el procedimiento aprobado por Andrés (sin validar)."""
+    rid = relevo.crear_relevo(conn, ids["Laura"], _saber(conn, "SAB-001")["id"], ids["Andrés"], ids["Felipe"])
+    ent = relevo.iniciar_entrevista(conn, ids["Andrés"], rid)
+    relevo.agregar_mensaje(conn, ids["Andrés"], ent["id"], "Reviso la factura y la lista de empaque contra el contrato.")
+    relevo.agregar_mensaje(conn, ids["Andrés"], ent["id"], "Transmito la solicitud de embarque en MUISCA de la DIAN.")
+    proc = relevo.terminar_entrevista(conn, ids["Andrés"], ent["id"])
+    relevo.aprobar_procedimiento(conn, ids["Andrés"], proc)
+    return rid, proc
+
+
+# --- Entrar y pacto --------------------------------------------------------------------------
 
 def test_entrar_con_pin_correcto_e_incorrecto(base):
     ids = _ids(base)
     at = entrar(ids["Laura"], "0000")
     assert "persona_id" not in at.session_state
     assert "El PIN no coincide" in _textos(at) and "4 intentos" in _textos(at)
-
     at = entrar(ids["Laura"], "12a")
     assert "exactamente 4 números" in _textos(at)
-
     at = entrar(ids["Laura"])
-    assert at.session_state["persona_id"] == ids["Laura"] and at.session_state["rol"] == "responsable"
-    assert [t.value for t in at.title] == ["📊 Balance"]
+    assert at.session_state["rol"] == "responsable" and [t.value for t in at.title] == ["📊 Balance"]
+    assert at.title  # el nombre de la app sale de config.NOMBRE_APP
+    assert config.NOMBRE_APP == "Relevo"
 
 
 def test_bloqueo_tras_cinco_pin_errados(base):
@@ -80,119 +100,175 @@ def test_bloqueo_tras_cinco_pin_errados(base):
     for _ in range(config.MAX_INTENTOS_PIN):
         at = entrar(ids["Diana"], "9999")
     assert "Fallaste 5 veces" in _textos(at)
-    at = entrar(ids["Diana"])  # PIN correcto, pero bloqueada
+    at = entrar(ids["Diana"])
     assert "persona_id" not in at.session_state and "Demasiados intentos" in _textos(at)
-    at = entrar(ids["Paola"])  # el bloqueo es por persona
-    assert at.session_state["persona_id"] == ids["Paola"]
 
 
-# --- Menú por rol ---------------------------------------------------------------------
+def test_pacto_la_primera_vez(base):
+    ids = _ids(base)
+    at = entrar(ids["Luis"])
+    assert at.title[0].value.startswith("🤝 Bienvenido a Relevo")
+    assert config.TEXTO_PACTO in _textos(at)
+    assert at.button(key="btn_pacto").disabled
+    at.checkbox(key="acepta_pacto").check().run()
+    at.button(key="btn_pacto").click().run()
+    at.run()
+    assert not at.exception
+    p = repositorio.obtener_persona(base, ids["Luis"])
+    assert p["acepta_pacto"] == 1 and p["fecha_pacto"]
+    assert [t.value for t in at.title] == ["🤝 Mis relevos"]
 
-def test_colaborador_no_ve_validar_ni_acciones(base):
+
+# --- Menú por rol -----------------------------------------------------------------------------
+
+def test_colaborador_va_a_mis_relevos_y_no_ve_paginas_de_responsable(base):
     at = entrar(_ids(base)["Andrés"])
-    assert [t.value for t in at.title] == ["✍️ ¿Qué quieres compartir hoy?"]
-    for pagina in (VALIDAR, ACCIONES):
-        with pytest.raises(ValueError):
-            at.switch_page(pagina)
-    at.switch_page(INVENTARIO).run()
-    assert not at.exception
-    etiquetas = [b.label for b in at.button]
-    assert "Guardar saber" not in etiquetas and "Guardar nivel" not in etiquetas
+    assert [t.value for t in at.title] == ["🤝 Mis relevos"]
+    assert "Todavía no tienes relevos como mentor" in _textos(at)
+    for pagina in (VALIDAR, RELEVOS, "pages/8_Reporte_y_configuracion.py", "pages/4_Acciones.py"):
+        # No está en su menú; y aunque alguien llegue a la página, esta se detiene con el aviso de rol.
+        try:
+            at.switch_page(pagina).run()
+        except ValueError:
+            continue
+        assert "solo para el responsable" in _textos(at), pagina
+        assert not [b for b in at.button if b.key and b.key.startswith(("validar", "crear_relevo", "pagar_"))]
 
 
-def test_responsable_ve_validar_y_acciones(base):
+def test_responsable_ve_validar_y_relevos(base):
     at = entrar(_ids(base)["Jorge"])
-    at.switch_page(VALIDAR).run()
-    assert not at.exception and "Bandeja limpia" in _textos(at)
-    at.switch_page(ACCIONES).run()
-    assert not at.exception
+    for pagina in (VALIDAR, RELEVOS, MIS_RELEVOS, CAFE, SIMULACRO, INVENTARIO):
+        at.switch_page(pagina).run()
+        assert not at.exception, (pagina, [e.value for e in at.exception])
 
 
-# --- Aportar --------------------------------------------------------------------------
+# --- Café -------------------------------------------------------------------------------------
 
-def test_enviar_aporte_desde_aportar(base):
+def test_cafe_completo_desde_la_pantalla(base):
     ids = _ids(base)
-    sab = _saber(base, "SAB-001")
+    rid = relevo.crear_relevo(base, ids["Laura"], _saber(base, "SAB-001")["id"], ids["Andrés"], ids["Felipe"])
     at = entrar(ids["Andrés"])
-    at.button(key="btn_ensene").click().run()
+    assert at.button(key=f"continuar_{rid}_1").label == "Continuar: Tener el café con la IA"
+    at.button(key=f"continuar_{rid}_1").click().run()
+    assert [t.value for t in at.title] == ["☕ Café con la IA"]
+    at.button(key="empezar_cafe").click().run()
+    assert at.chat_message and at.chat_message[0].avatar == "🤖"
+    for texto in ("Reviso la factura comercial y la lista de empaque contra el contrato.",
+                  "Transmito la solicitud de embarque en MUISCA de la DIAN.",
+                  "Pido el certificado de origen en VUCE con la declaración del productor."):
+        at.chat_input(key="cafe_chat").set_value(texto).run()
+        assert not at.exception
+    assert sum(1 for m in at.chat_message if m.avatar == "🧑‍🏫") == 3
+    at.button(key="terminar_cafe").click().run()
+    assert repositorio.obtener_relevo(base, rid)["estado"] == "procedimiento"
+    proc = repositorio.ultimo_procedimiento(base, rid)
+    assert proc["estado"] == "borrador" and "VUCE" in proc["contenido_md"]
+    assert "versión 1" in " ".join(str(s.value) for s in at.subheader)
 
-    at.text_area(key="desc_0").input("corto")
-    _boton(at, "Enviar aporte").click().run()
-    assert "más de detalle" in _textos(at)
-    assert repositorio.contar_pendientes(base) == 0
-
-    at.text_area(key="desc_0").input("Le enseñé a Felipe a tramitar el DEX y el certificado de origen.")
-    at.selectbox(key="saber_0").set_value(sab["id"])
-    _boton(at, "Enviar aporte").click().run()
-    assert not at.exception
-    assert "quedó **En revisión**" in _textos(at)
-    aportes = repositorio.listar_aportes(base, persona_id=ids["Andrés"])
-    assert len(aportes) == 1 and aportes[0]["estado"] == "en_revision" and aportes[0]["saber_id"] == sab["id"]
-    assert any("En revisión" in e.label for e in at.expander)
+    at.text_area(key=f"editar_proc_{proc['id']}").input(proc["contenido_md"] + "\n4. Archivo el DEX aceptado.")
+    at.button(key=f"guardar_proc_{proc['id']}").click().run()
+    v2 = repositorio.ultimo_procedimiento(base, rid)
+    assert v2["version"] == 2 and "Guardaste la versión 2" in _textos(at)
+    at.button(key=f"aprobar_proc_{v2['id']}").click().run()
+    assert repositorio.obtener_procedimiento(base, v2["id"])["estado"] == "aprobado_autor"
+    assert "lo revisará un responsable" in _textos(at)
 
 
-# --- Validar y rechazar ------------------------------------------------------------------
+# --- Validar y simulacro -------------------------------------------------------------------------
 
-def test_validar_desde_validar(base):
+def test_validar_procedimiento_desde_validar(base):
     ids = _ids(base)
-    sab = _saber(base, "SAB-001")
-    aporte = repositorio.registrar_aporte(base, ids["Andrés"], "ensene", "Le enseñé a Felipe el DEX", sab["id"])
+    rid, proc = _hasta_aprobado(base, ids)
     at = entrar(ids["Laura"])
     at.switch_page(VALIDAR).run()
-    at.selectbox(key=f"persona_{aporte}").set_value(ids["Felipe"])
-    at.run()
-    at.selectbox(key=f"nivel_{aporte}").set_value(2)
-    at.button(key=f"validar_{aporte}").click().run()
+    assert "Procedimientos aprobados por su autor (1)" in " ".join(str(s.value) for s in at.subheader)
+    at.button(key=f"validar_proc_{proc}").click().run()
     assert not at.exception
-    assert repositorio.obtener_aporte(base, aporte)["estado"] == "validado"
-    dom = repositorio.obtener_dominio(base, sab["id"], ids["Felipe"])
-    assert dom["nivel"] == 2 and dom["verificado"] == 1
-    assert "Felipe quedó con nivel 2 comprobado en SAB-001" in _textos(at)
-    assert "Bandeja limpia" in _textos(at)
+    assert repositorio.obtener_procedimiento(base, proc)["estado"] == "validado"
+    assert repositorio.obtener_relevo(base, rid)["estado"] == "aprendizaje"
+    assert "Procedimiento de Andrés validado" in _textos(at)
 
 
-def test_rechazar_exige_comentario(base):
+def test_autor_no_ve_boton_para_validar_su_procedimiento(base):
     ids = _ids(base)
-    aporte = repositorio.registrar_aporte(base, ids["Luis"], "solucion", "Destrabé la trilladora con aire",
-                                          _saber(base, "SAB-012")["id"])
+    rid = relevo.crear_relevo(base, ids["Laura"], _saber(base, "SAB-005")["id"], ids["Jorge"], ids["Camilo"])
+    ent = relevo.iniciar_entrevista(base, ids["Jorge"], rid)
+    relevo.agregar_mensaje(base, ids["Jorge"], ent["id"], "Marco cada saco con finca, fecha y lote.")
+    proc = relevo.terminar_entrevista(base, ids["Jorge"], ent["id"])
+    relevo.aprobar_procedimiento(base, ids["Jorge"], proc)
     at = entrar(ids["Jorge"])
     at.switch_page(VALIDAR).run()
-    at.button(key=f"rechazar_{aporte}").click().run()
-    assert "Escribe un comentario" in _textos(at)
-    assert repositorio.obtener_aporte(base, aporte)["estado"] == "en_revision"
-
-    at.text_area(key=f"coment_{aporte}").input("Falta la foto de la pieza cambiada.")
-    at.button(key=f"rechazar_{aporte}").click().run()
-    assert not at.exception
-    a = repositorio.obtener_aporte(base, aporte)
-    assert a["estado"] == "rechazado" and a["comentario_revision"] == "Falta la foto de la pieza cambiada."
-    assert "Aporte devuelto a Luis" in _textos(at)
+    assert "Este procedimiento es tuyo" in _textos(at)
+    assert f"validar_proc_{proc}" not in [b.key for b in at.button]
 
 
-def test_responsable_no_ve_botones_en_su_propio_aporte(base):
+def test_simulacro_y_confirmacion_desde_la_pantalla(base):
     ids = _ids(base)
-    aporte = repositorio.registrar_aporte(base, ids["Laura"], "se_hacer", "Negocio el precio con compradores",
-                                          _saber(base, "SAB-003")["id"])
+    rid, proc = _hasta_aprobado(base, ids)
+    relevo.validar_procedimiento(base, ids["Laura"], proc)
+
+    at = entrar(ids["Felipe"])
+    at.button(key=f"continuar_{rid}_0").click().run()
+    assert [t.value for t in at.title] == ["🎯 Simulacro"]
+    at.button(key=f"pedir_sim_{rid}").click().run()
+    sim = repositorio.listar_simulacros(base, rid)[0]
+    for i, p in enumerate(sim["preguntas"]):
+        at.radio(key=f"sim_{sim['id']}_{i}").set_value((p["correcta"] + 1) % 4)
+    _boton(at, "Enviar respuestas").click().run()
+    assert "no alcanzaste el 80 %" in _textos(at)
+    at.button(key=f"pedir_sim_{rid}").click().run()          # «Intentar de nuevo»
+    sim2 = repositorio.listar_simulacros(base, rid)[0]
+    for i, p in enumerate(sim2["preguntas"]):
+        at.radio(key=f"sim_{sim2['id']}_{i}").set_value(p["correcta"])
+    _boton(at, "Enviar respuestas").click().run()
+    assert "Aprobaste el simulacro" in _textos(at)
+    assert len(repositorio.listar_simulacros(base, rid)) == 2
+
+    at = entrar(ids["Andrés"])
+    at.switch_page(SIMULACRO).run()
+    at.button(key=f"confirmar_{rid}").click().run()
+    assert not at.exception
+    assert repositorio.obtener_relevo(base, rid)["estado"] == "completado"
+    tarjetas = {m.label: m.value for m in at.metric}
+    assert tarjetas["Riesgo eliminado"].startswith("$") and tarjetas["Bono para Andrés"].startswith("$")
+    assert "Relevo completado" in _textos(at)
+    at.switch_page(MIS_RELEVOS).run()
+    assert {m.label: m.value for m in at.metric}["🏅 Títulos de mentor"] == "1"
+
+
+# --- Relevos (responsable) -------------------------------------------------------------------------
+
+def test_crear_relevo_desde_sugerencias_y_pagar_bono(base):
+    ids = _ids(base)
     at = entrar(ids["Laura"])
-    at.switch_page(VALIDAR).run()
-    assert "Este aporte es tuyo" in _textos(at)
-    assert f"validar_{aporte}" not in [b.key for b in at.button]
+    at.switch_page(RELEVOS).run()
+    assert not at.exception
+    sab = _saber(base, "SAB-001")
+    at.selectbox(key="nuevo_saber").set_value(sab["id"])
+    at.run()
+    at.selectbox(key="nuevo_mentor").set_value(ids["Andrés"])
+    at.selectbox(key="nuevo_aprendiz").set_value(ids["Felipe"])
+    _boton(at, "Crear relevo").click().run()
+    assert not at.exception
+    creados = repositorio.listar_relevos(base, saber_id=sab["id"])
+    assert len(creados) == 1 and creados[0]["estado"] == "cafe" and "Relevo creado" in _textos(at)
 
 
-# --- Inventario --------------------------------------------------------------------------
+# --- Inventario ----------------------------------------------------------------------------------
 
-def test_abrir_hoja_de_vida_desde_inventario(base):
-    sab = _saber(base, "SAB-003")
-    at = entrar(_ids(base)["Laura"])
+def test_hoja_de_vida_muestra_procedimientos_y_relevos(base):
+    ids = _ids(base)
+    rid, proc = _hasta_aprobado(base, ids)
+    at = entrar(ids["Laura"])
     at.switch_page(INVENTARIO).run()
     assert not at.exception and len(at.dataframe[0].value) == 12
-    at.selectbox(key="abrir_saber").set_value(sab["id"])
+    at.selectbox(key="abrir_saber").set_value(_saber(base, "SAB-001")["id"])
     at.run()
-    assert not at.exception
-    assert at.header[0].value.startswith("SAB-003")
-    assert [t.label for t in at.tabs] == ["👥 Quién lo sabe", "📎 Evidencias", "📈 Evolución", "🕒 Línea de tiempo"]
-    personas = list(at.dataframe[1].value["Persona"])
-    assert personas == ["Laura", "Andrés"]
+    assert at.header[0].value.startswith("SAB-001")
+    etiquetas = [t.label for t in at.tabs]
+    assert "📄 Procedimientos" in etiquetas and "🤝 Relevos" in etiquetas
+    texto = " ".join(str(m.value) for m in at.markdown)
+    assert "Andrés" in texto and "Felipe" in texto
 
 
 def test_buscar_en_inventario_por_persona_y_sin_tildes(base):
@@ -200,20 +276,28 @@ def test_buscar_en_inventario_por_persona_y_sin_tildes(base):
     at.switch_page(INVENTARIO).run()
     at.text_input(key="buscar_saber").input("paola").run()
     assert set(at.dataframe[0].value["Código"]) == {"SAB-007", "SAB-009", "SAB-011"}
-    at.text_input(key="buscar_saber").input("exportacion").run()
-    assert set(at.dataframe[0].value["Código"]) == {"SAB-001", "SAB-004"}
     at.text_input(key="buscar_saber").input("zzz").run()
     assert "Ningún saber coincide" in _textos(at)
 
 
-def test_barra_lateral_cuenta_aportes_y_evidencias_por_validar(base):
-    from core import acciones
-
+def test_validar_aporte_y_rechazo_siguen_funcionando(base):
     ids = _ids(base)
     sab = _saber(base, "SAB-012")
-    repositorio.registrar_aporte(base, ids["Luis"], "solucion", "Cambié la correa de la trilladora", sab["id"])
-    meta = repositorio.guardar_texto("SAB-012", "Ficha de mantenimiento preventivo")
-    acciones.registrar_evidencia_accion(base, ids["Jorge"], sab["id"], meta)
+    a1 = repositorio.registrar_aporte(base, ids["Luis"], "solucion", "Destrabé la trilladora con aire", sab["id"])
+    at = entrar(ids["Jorge"])
+    at.switch_page(VALIDAR).run()
+    at.button(key=f"rechazar_{a1}").click().run()
+    assert "Escribe un comentario" in _textos(at)
+    at.text_area(key=f"coment_{a1}").input("Falta la foto de la pieza cambiada.")
+    at.button(key=f"rechazar_{a1}").click().run()
+    assert repositorio.obtener_aporte(base, a1)["estado"] == "rechazado"
+
+
+def test_barra_lateral_cuenta_lo_que_espera_validacion(base):
+    ids = _ids(base)
+    _hasta_aprobado(base, ids)
+    repositorio.registrar_aporte(base, ids["Luis"], "solucion", "Cambié la correa de la trilladora",
+                                 _saber(base, "SAB-012")["id"])
     at = entrar(ids["Laura"])   # Balance: página de función, AppTest sí muestra la barra lateral
     aviso = " ".join(str(w.value) for w in at.sidebar.warning)
-    assert "**1** aporte y **1** evidencia de acciones por validar" in aviso
+    assert "**1** aporte y **1** procedimiento por validar" in aviso

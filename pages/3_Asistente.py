@@ -97,7 +97,7 @@ for idx, item in enumerate(historial):
             st.caption("👎 Marcaste que esta respuesta necesita mejorar.")
 
 # Entrada de nueva pregunta
-pregunta = st.chat_input("Escribe tu pregunta... Ej.: ¿Cómo tramito el DEX?")
+pregunta = st.chat_input("Escribe tu pregunta sobre cualquier tarea o proceso de la empresa...")
 if pregunta and pregunta.strip():
     try:
         res = ia.responder_consulta(pregunta.strip(), procedimientos)

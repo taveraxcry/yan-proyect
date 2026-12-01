@@ -1,22 +1,23 @@
-# Manual de usuario — SIGCI
+# Manual de usuario — Relevo
 
-> **SIGCI (Sistema de Gestión de Capital Intelectual)** es una aplicación web local para que una pyme registre lo que sabe hacer, lo respalde con evidencias y mida qué tan protegido está su conocimiento.  
-> **Nota:** Los ejemplos de este manual usan el piloto **Café Altura S.A.S.** (*Datos ilustrativos*).
+> **Relevo** (*Que el conocimiento no se vaya con la persona*) es una aplicación web para que **cualquier pyme** (manufactura, salud, comercio, tecnología, agroindustria o servicios) mapee sus procesos, transfiera conocimiento de mentores a aprendices con apoyo de IA o en modo local sin internet, y mida en pesos colombianos cuánto riesgo de pérdida de conocimiento ha eliminado.  
+> **Nota:** La aplicación incluye 5 plantillas sectoriales de demostración (*Datos ilustrativos*).
 
 ---
 
-## 1. Cómo iniciar la aplicación y entrar
+## 1. Cómo iniciar la aplicación, entrar y aceptar el Pacto
 
 1. Abre una terminal en la carpeta del proyecto y activa el entorno virtual:
    ```powershell
    .\.venv\Scripts\Activate.ps1
    streamlit run app.py
    ```
-2. En la pantalla **Entrar**, elige tu nombre en la lista y escribe tu **PIN de 4 dígitos** (en el piloto *Datos ilustrativos*, todas las personas usan el PIN **`1234`**).
-3. Pulsa **Entrar**.
-   - Si eres **Colaborador**, entrarás directamente a la pantalla **Aportar**.
-   - Si eres **Responsable**, entrarás directamente al **Balance**.
-4. Para cambiar de usuario, pulsa **Salir** en la barra lateral izquierda.
+2. En la pantalla **Entrar**, elige tu nombre en la lista y escribe tu **PIN de 4 dígitos** (en las plantillas de ejemplo *Datos ilustrativos*, el PIN es **`1234`**).
+3. La primera vez que entres verás el **Pacto de confianza (Ley 1581 de 2012)**: lo que compartes queda con tu nombre, se usa para formar al equipo y no para reemplazarte, y recibes un bono cuando alguien aprende de ti. Acéptalo para continuar.
+4. Según tu rol:
+   - **Colaborador:** entra a **Mis relevos** (y tiene acceso a **Café**, **Asistente**, **Simulacro**, **Inventario** y **Ayuda**).
+   - **Responsable:** entra al **Balance** (con indicadores globales, por componente, **Cobertura de procesos**, relevos y bonos).
+5. Para cambiar de usuario, pulsa **Salir** en la barra lateral izquierda.
 
 > **Seguridad:** Si te equivocas 5 veces seguidas al escribir el PIN, el acceso se bloquea temporalmente por unos segundos para proteger tu cuenta.
 

@@ -107,6 +107,7 @@ def test_pdf_se_genera_con_datos_del_piloto_y_registra_bitacora(conn_piloto):
     texto = _extraer_texto_pdf(pdf_bytes)
     assert "Contenido del reporte" in texto
     assert "Capital intelectual por componente" in texto
+    assert "Procesos y cobertura de conocimiento" in texto
     assert "Capital humano" in texto
     assert "Capital estructural" in texto
     assert "Capital relacional" in texto

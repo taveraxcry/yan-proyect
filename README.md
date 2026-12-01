@@ -1,6 +1,19 @@
-# SIGCI — Sistema de Gestión de Capital Intelectual
+# Relevo — Gestión de Capital Intelectual y Transferencia de Conocimiento para Pymes
 
-Aplicación web local (sin dependencia de internet, Firebase ni IA) construida en **Python 3.11+**, **Streamlit** y **SQLite** para que una pyme registre sus saberes clave, los respalde con evidencias (texto, fotos y audios) y cuantifique su capital intelectual en indicadores y en pesos colombianos (COP).
+> *Que el conocimiento no se vaya con la persona*
+
+Aplicación web construida en **Python 3.11+**, **Streamlit** y **SQLite** para que **cualquier pyme** (manufactura, salud, comercio, tecnología, agroindustria o servicios) mapee sus procesos, registre sus saberes clave, transfiera conocimiento de mentores a aprendices con apoyo de IA (Groq o modo 100 % sin internet), otorgue reconocimiento y bonos al mentor, y cuantifique en pesos colombianos (COP) el riesgo de pérdida de conocimiento eliminado.
+
+---
+
+## Plantillas sectoriales incluidas (`plantillas/`)
+
+El sistema no está amarrado a ningún sector: incluye 5 plantillas listas para demostración o adaptación (y configuración asistida por IA para cualquier otra empresa):
+- `plantillas/cafe_exportadora.json` — Exportadora de café especial (*Datos ilustrativos*).
+- `plantillas/manufactura_taller.json` — Taller metalmecánico (*Datos ilustrativos*).
+- `plantillas/salud_consultorio.json` — Consultorio odontológico (*Datos ilustrativos*).
+- `plantillas/comercio_ferreteria.json` — Ferretería y suministros (*Datos ilustrativos*).
+- `plantillas/tecnologia_agencia.json` — Agencia de desarrollo de software (*Datos ilustrativos*).
 
 ---
 

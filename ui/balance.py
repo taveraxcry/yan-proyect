@@ -137,6 +137,46 @@ def _grafica_por_componente(componentes: list[dict[str, Any]]) -> go.Figure:
     return fig
 
 
+def _grafica_cobertura_procesos(procesos: list[dict[str, Any]]) -> go.Figure:
+    """Gráfica Plotly de barras agrupadas: % documentado y % probado por proceso."""
+    nombres = [p.get("nombre", "Proceso") for p in procesos]
+    doc = [float(p.get("pct_documentado", p.get("porcentaje_documentado", 0.0))) for p in procesos]
+    prob = [float(p.get("pct_probado", p.get("porcentaje_probado", 0.0))) for p in procesos]
+
+    fig = go.Figure(
+        data=[
+            go.Bar(
+                name="Documentado (%)",
+                x=nombres,
+                y=doc,
+                marker_color=config.COLOR_ACENTO,
+                text=[calculos.formato_porcentaje(v) for v in doc],
+                textposition="outside",
+            ),
+            go.Bar(
+                name="Probado (%)",
+                x=nombres,
+                y=prob,
+                marker_color=config.COLOR_PRIMARIO,
+                text=[calculos.formato_porcentaje(v) for v in prob],
+                textposition="outside",
+            ),
+        ]
+    )
+    fig.update_layout(
+        barmode="group",
+        height=340,
+        margin=dict(l=10, r=10, t=30, b=30),
+        yaxis=dict(title="Cobertura (%)", range=[0, 110], gridcolor="#E8EDF2"),
+        xaxis=dict(title=""),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+        plot_bgcolor="rgba(0,0,0,0)",
+        paper_bgcolor="rgba(0,0,0,0)",
+        font=dict(color=config.COLOR_TEXTO, size=12),
+    )
+    return fig
+
+
 def mostrar_balance(conn: sqlite3.Connection) -> None:
     """Renderiza el Balance completo para el rol responsable."""
     empresa = repositorio.obtener_empresa(conn)
@@ -269,6 +309,44 @@ def mostrar_balance(conn: sqlite3.Connection) -> None:
             ]
         )
         st.dataframe(tabla_comp, width="stretch", hide_index=True)
+
+    st.divider()
+
+    # Cobertura de procesos
+    st.markdown("### Cobertura de procesos")
+    try:
+        procesos_cov = calculos.cobertura_procesos(conn)
+    except (AttributeError, Exception):
+        procesos_cov = None
+
+    if procesos_cov is None:
+        st.info("Disponible pronto: el mapa de procesos con cobertura de conocimiento aparecerá aquí.")
+    elif not procesos_cov:
+        st.info("Aún no hay procesos registrados para calcular su cobertura.")
+    else:
+        col_gp, col_tp = st.columns([3, 2])
+        with col_gp:
+            st.plotly_chart(_grafica_cobertura_procesos(procesos_cov), width="stretch")
+        with col_tp:
+            filas_proc = []
+            for p in procesos_cov:
+                doc_v = float(p.get("pct_documentado", p.get("porcentaje_documentado", 0.0)))
+                prob_v = float(p.get("pct_probado", p.get("porcentaje_probado", 0.0)))
+                debil = p.get("paso_mas_debil")
+                if isinstance(debil, dict):
+                    debil_txt = debil.get("nombre") or "—"
+                else:
+                    debil_txt = str(debil) if debil else "—"
+                filas_proc.append(
+                    {
+                        "Proceso": p.get("nombre", "Proceso"),
+                        "Documentado": calculos.formato_porcentaje(doc_v),
+                        "Probado": calculos.formato_porcentaje(prob_v),
+                        "Capital en riesgo": calculos.formato_pesos(float(p.get("capital_riesgo", 0.0))),
+                        "Paso más débil": debil_txt,
+                    }
+                )
+            st.dataframe(pd.DataFrame(filas_proc), width="stretch", hide_index=True)
 
     st.divider()
 

@@ -1,4 +1,4 @@
-"""Validar: el responsable revisa aportes y evidencias. Nadie valida lo que subió.
+"""Validar: el responsable revisa procedimientos, aportes y evidencias. Nadie valida lo que subió.
 
 Al validar se elige qué cambia (nivel de una persona o documentación del saber) y las
 evidencias pasan a "verificado". Todo queda en la bitácora con antes y después.
@@ -7,13 +7,13 @@ from __future__ import annotations
 
 import streamlit as st
 
-from core import auth, calculos, config, evidencias, repositorio
+from core import auth, calculos, config, evidencias, relevo, repositorio
 
 auth.requerir_sesion("responsable")
 conn = auth.conexion()
 yo = st.session_state["persona_id"]
 
-st.title("✅ Validar aportes")
+st.title("✅ Validar")
 st.caption("Revisa lo que compartió el equipo. Lo que valides pasa a contar como **comprobado**.",
            help=config.AYUDA_COMPROBADO)
 if repositorio.es_piloto(conn):
@@ -139,6 +139,38 @@ for ap in reversed(pendientes):  # los más antiguos primero
                         auth.avisar(f"Aporte devuelto a {ap['persona_nombre']} con tu comentario. "
                                     "Lo verá en «Mis aportes» y podrá corregirlo.")
                         st.rerun()
+
+# ---------------------------------------------------------------------------
+# Procedimientos de los relevos (aprobados por su autor)
+# ---------------------------------------------------------------------------
+st.divider()
+procs = relevo.procedimientos_por_validar(conn)
+st.subheader(f"Procedimientos aprobados por su autor ({len(procs)})")
+if not procs:
+    st.info("No hay procedimientos esperando validación.")
+else:
+    st.caption("Al validarlo, el saber queda con procedimiento escrito (nivel 2, comprobado), las preguntas "
+               "sin respuesta sobre ese saber se dan por atendidas y el aprendiz puede empezar a estudiar.")
+for pr in procs:
+    with st.expander(f"📄 {pr['saber_codigo']} · {pr['saber_nombre']} — de {pr['autor_nombre']} "
+                     f"(versión {pr['version']})"):
+        st.markdown(pr["contenido_md"])
+        ev = next((e for e in repositorio.listar_evidencias(conn, saber_id=pr["saber_id"])
+                   if e["id"] == pr["evidencia_id"]), None)
+        if ev:
+            st.caption(f"Huella SHA-256: `{ev['sha256']}`")
+        if pr["autor_id"] == yo:
+            st.info("Este procedimiento es tuyo: debe validarlo otro responsable.")
+        elif st.button("✅ Validar procedimiento", type="primary", key=f"validar_proc_{pr['id']}"):
+            try:
+                res = relevo.validar_procedimiento(conn, yo, pr["id"])
+            except repositorio.ErrorSIGCI as e:
+                st.error(str(e))
+            else:
+                st.session_state["resultado_validacion"] = {
+                    **res, "mensaje": f"Procedimiento de {pr['autor_nombre']} validado: {pr['saber_codigo']} "
+                                      "ya tiene procedimiento escrito y comprobado. Así cambió el balance:"}
+                st.rerun()
 
 # ---------------------------------------------------------------------------
 # Evidencias sueltas (p. ej. de acciones de mejora)

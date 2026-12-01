@@ -105,7 +105,7 @@ glosario_base = [
     {"Término": "Evidencia", "Significado": "Foto, audio o texto que demuestra que alguien domina o documentó un saber."},
     {"Término": "Huella digital (SHA-256)", "Significado": "Código único de cada archivo; si cambia un solo detalle, la huella deja de coincidir."},
     {"Término": "Bitácora", "Significado": "Historial protegido que guarda cada cambio y no se puede editar ni borrar."},
-    {"Término": "Datos ilustrativos", "Significado": "Etiqueta que señala los datos de ejemplo del piloto Café Altura S.A.S."},
+    {"Término": "Datos ilustrativos", "Significado": "Etiqueta que señala los datos de ejemplo de la plantilla demostrativa."},
 ]
 st.dataframe(pd.DataFrame(glosario_base), width="stretch", hide_index=True)
 

@@ -48,16 +48,28 @@ st.info(
 # ---------------------------------------------------------------------------
 # 2. Cómo funciona un relevo paso a paso
 # ---------------------------------------------------------------------------
-st.header("2. ¿Cómo funciona un relevo?")
+st.header("2. ¿Cómo funciona un relevo y el mapa de procesos?")
 st.markdown(
     """
-1. **☕ Café:** el mentor conversa con el asistente (por texto o audio) contando cómo hace la tarea paso a paso.
-2. **📝 Procedimiento:** con esa charla se arma un borrador que el mentor revisa, edita y aprueba con su nombre; luego un responsable lo valida.
-3. **💬 Aprendizaje con el Asistente:** el aprendiz estudia la guía y puede preguntar dudas al Asistente (que siempre cita al mentor autor).
-4. **🎯 Simulacro:** el aprendiz responde 5 preguntas prácticas (aprueba con 80 % o más) y el mentor confirma *«Lo vi hacer la tarea»*.
-5. **🏅 Reconocimiento:** el aprendiz queda respaldado en el saber, el mentor recibe su **título de Mentor** y se calcula su **bono**.
+1. **🗺️ Mapa de procesos:** la empresa define sus procesos, los pasos de cada uno y qué saberes requiere cada paso.
+2. **☕ Café:** el mentor conversa con el asistente (por texto o audio) contando cómo hace la tarea paso a paso.
+3. **📝 Procedimiento:** con esa charla se arma un borrador que el mentor revisa, edita y aprueba con su nombre; al validarlo un responsable, los pasos cubiertos pasan a **documentado**.
+4. **💬 Aprendizaje con el Asistente:** el aprendiz estudia la guía y pregunta dudas al Asistente (que siempre cita al mentor autor).
+5. **🎯 Simulacro:** el aprendiz responde 5 preguntas prácticas (aprueba con 80 % o más) y el mentor confirma *«Lo vi hacer la tarea»*; el paso queda **probado**.
+6. **🏅 Reconocimiento:** el aprendiz queda respaldado en el saber, el mentor recibe su **título de Mentor** y se calcula su **bono**.
 """
 )
+
+st.subheader("Niveles de cobertura de cada paso del proceso")
+tabla_pasos = pd.DataFrame(
+    [
+        {"Nivel": "Sin respaldo", "Qué significa": "Nadie en el equipo domina todavía el saber a nivel 2 o más."},
+        {"Nivel": "Declarado", "Qué significa": "Alguien sabe hacerlo, pero aún no hay procedimiento validado."},
+        {"Nivel": "Documentado", "Qué significa": "Ya existe un procedimiento validado que cubre ese paso."},
+        {"Nivel": "Probado", "Qué significa": "Además del procedimiento validado, un aprendiz aprobó el simulacro y la práctica."},
+    ]
+)
+st.dataframe(tabla_pasos, width="stretch", hide_index=True)
 
 # ---------------------------------------------------------------------------
 # 3. Escalas y estados de respaldo
@@ -154,7 +166,8 @@ if es_responsable:
 7. **ICC (%):** `Σ(criticidad × S) / Σ criticidad`.
 8. **Reducción de riesgo y bono al mentor:** `bono = porcentaje_bono × (CR_antes − CR_después)`.
 
-**Ejemplo numérico con SAB-001 (Datos ilustrativos):**
+**Ejemplo numérico ilustrativo (aplicable a cualquier sector — manufactura, salud, comercio, tecnología o agroindustria):**
+Supongamos un saber crítico de nivel **5** con 160 horas de aprendizaje, 10 días de parada, valor hora **{calculos.formato_pesos(25_000)}** y costo por día de parada **{calculos.formato_pesos(1_500_000)}**:
 - Exposición `E` = `160 × $25.000 + 10 × $1.500.000` = **{calculos.formato_pesos(e_ej)}**.
 - Antes del relevo (`n = 1`, `d = 1`): Solidez **{calculos.formato_porcentaje(s_ej)}**, Riesgo **{_fmt_decimal(r_ej, 2)}**, Capital en riesgo **{calculos.formato_pesos(cr_ej)}**.
 - Al completar el relevo (`n = 2`, `d = 3`): Solidez **{calculos.formato_porcentaje(s_ej2)}**, Capital en riesgo **{calculos.formato_pesos(cr_ej2)}**.

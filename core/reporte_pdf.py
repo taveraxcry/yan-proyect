@@ -285,11 +285,12 @@ def generar_pdf(conn: sqlite3.Connection, persona_id: int | None) -> bytes:
     secciones_indice = [
         "1. Indicadores principales",
         "2. Capital intelectual por componente",
-        "3. Gráfica de capital en riesgo por saber",
-        "4. Inventario de saberes y capital en riesgo",
-        "5. Verificación de evidencias (SHA-256)",
-        "6. Bitácora completa de auditoría",
-        "7. Aprobación y firma",
+        "3. Procesos y cobertura de conocimiento",
+        "4. Gráfica de capital en riesgo por saber",
+        "5. Inventario de saberes y capital en riesgo",
+        "6. Verificación de evidencias (SHA-256)",
+        "7. Bitácora completa de auditoría",
+        "8. Aprobación y firma",
     ]
     for sec in secciones_indice:
         pdf.cell(0, 5.5, pdf.texto_seguro(f"   •  {sec}"), new_x="LMARGIN", new_y="NEXT")
@@ -394,9 +395,81 @@ def generar_pdf(conn: sqlite3.Connection, persona_id: int | None) -> bytes:
         )
         pdf.ln()
 
-    # 3. Gráfica de barras del capital en riesgo por saber (nativa en fpdf2)
+    # 3. Procesos y cobertura de conocimiento
     pdf.ln(6)
-    pdf.titulo_seccion("3. Gráfica de capital en riesgo por saber")
+    pdf.titulo_seccion("3. Procesos y cobertura de conocimiento")
+    try:
+        procesos_cov = calculos.cobertura_procesos(conn)
+    except Exception:
+        procesos_cov = []
+
+    _ETQ_RESPALDO = {
+        "sin_respaldo": "Sin respaldo",
+        "declarado": "Declarado",
+        "documentado": "Documentado",
+        "probado": "Probado",
+    }
+    if not procesos_cov:
+        pdf.set_font(pdf.familia, "I", 9.5)
+        pdf.cell(
+            0,
+            7,
+            pdf.texto_seguro("Aún no hay procesos registrados en el mapa de procesos."),
+            new_x="LMARGIN",
+            new_y="NEXT",
+        )
+    else:
+        for proc in procesos_cov:
+            if pdf.get_y() > pdf.h - 40:
+                pdf.add_page()
+            doc_v = float(proc.get("pct_documentado", proc.get("porcentaje_documentado", 0.0)))
+            prob_v = float(proc.get("pct_probado", proc.get("porcentaje_probado", 0.0)))
+            cr_p = float(proc.get("capital_riesgo", 0.0))
+            pdf.set_font(pdf.familia, "B", 9.5)
+            pdf.set_text_color(*_RGB_PRIMARIO)
+            pdf.cell(
+                0,
+                6,
+                pdf.texto_seguro(
+                    f"{proc.get('nombre', 'Proceso')} ({proc.get('area') or 'General'}) — "
+                    f"Doc.: {calculos.formato_porcentaje(doc_v)} · Prob.: {calculos.formato_porcentaje(prob_v)} · "
+                    f"CR: {calculos.formato_pesos(cr_p)}"
+                ),
+                new_x="LMARGIN",
+                new_y="NEXT",
+            )
+            pdf.set_text_color(*_RGB_TEXTO)
+            acts = proc.get("actividades") or []
+            if acts:
+                anchos_a = [14, 82, 34, 60]
+                enc_a = ["Paso", "Actividad", "Respaldo", "Respaldado por"]
+                pdf.set_fill_color(*_RGB_FONDO_SUAVE)
+                pdf.set_font(pdf.familia, "B", 8)
+                for an, en in zip(anchos_a, enc_a):
+                    pdf.cell(an, 6, pdf.texto_seguro(en), border=1, align="C", fill=True)
+                pdf.ln()
+                pdf.set_font(pdf.familia, "", 8)
+                for act in acts:
+                    if pdf.get_y() > pdf.h - 22:
+                        pdf.add_page()
+                    nivel_raw = str(act.get("nivel") or act.get("respaldo") or "sin_respaldo")
+                    nivel_txt = _ETQ_RESPALDO.get(nivel_raw, nivel_raw)
+                    quien = act.get("respaldado_por") or act.get("autor") or "—"
+                    if isinstance(quien, list):
+                        quien = ", ".join(str(x) for x in quien) or "—"
+                    nom_act = str(act.get("nombre") or "")
+                    if len(nom_act) > 48:
+                        nom_act = nom_act[:45] + "..."
+                    pdf.cell(anchos_a[0], 6, str(act.get("orden", "")), border=1, align="C")
+                    pdf.cell(anchos_a[1], 6, pdf.texto_seguro(nom_act), border=1, align="L")
+                    pdf.cell(anchos_a[2], 6, pdf.texto_seguro(nivel_txt), border=1, align="C")
+                    pdf.cell(anchos_a[3], 6, pdf.texto_seguro(str(quien)[:32]), border=1, align="L")
+                    pdf.ln()
+            pdf.ln(3)
+
+    # 4. Gráfica de barras del capital en riesgo por saber (nativa en fpdf2)
+    pdf.ln(4)
+    pdf.titulo_seccion("4. Gráfica de capital en riesgo por saber")
     if not evaluaciones:
         pdf.set_font(pdf.familia, "I", 9.5)
         pdf.cell(0, 7, pdf.texto_seguro("No hay saberes activos para graficar."), new_x="LMARGIN", new_y="NEXT")
@@ -448,9 +521,9 @@ def generar_pdf(conn: sqlite3.Connection, persona_id: int | None) -> bytes:
         )
         pdf.set_text_color(*_RGB_TEXTO)
 
-    # 4. Inventario de saberes
+    # 5. Inventario de saberes
     pdf.add_page()
-    pdf.titulo_seccion("4. Inventario de saberes y capital en riesgo")
+    pdf.titulo_seccion("5. Inventario de saberes y capital en riesgo")
     if not evaluaciones:
         pdf.set_font(pdf.familia, "I", 10)
         pdf.cell(0, 8, pdf.texto_seguro("No hay saberes activos registrados."), new_x="LMARGIN", new_y="NEXT")
@@ -517,9 +590,9 @@ def generar_pdf(conn: sqlite3.Connection, persona_id: int | None) -> bytes:
             )
             pdf.ln()
 
-    # 5. Evidencias y Bitácora completa con SHA-256
+    # 6. Evidencias y Bitácora completa con SHA-256
     pdf.add_page()
-    pdf.titulo_seccion("5. Verificación de evidencias (SHA-256)")
+    pdf.titulo_seccion("6. Verificación de evidencias (SHA-256)")
     if not lista_evidencias:
         pdf.set_font(pdf.familia, "I", 9.5)
         pdf.cell(0, 7, pdf.texto_seguro("Aún no hay evidencias adjuntas registradas."), new_x="LMARGIN", new_y="NEXT")
@@ -562,7 +635,7 @@ def generar_pdf(conn: sqlite3.Connection, persona_id: int | None) -> bytes:
             pdf.set_text_color(*_RGB_TEXTO)
             pdf.ln(1)
 
-    pdf.titulo_seccion("6. Bitácora completa de auditoría")
+    pdf.titulo_seccion("7. Bitácora completa de auditoría")
     entradas = list(reversed(bitacora.listar(conn)))  # orden cronológico ascendente
     if not entradas:
         pdf.set_font(pdf.familia, "I", 9.5)
@@ -605,11 +678,11 @@ def generar_pdf(conn: sqlite3.Connection, persona_id: int | None) -> bytes:
                         )
             pdf.set_text_color(*_RGB_TEXTO)
 
-    # 7. Líneas de firma
+    # 8. Líneas de firma
     if pdf.get_y() > pdf.h - 50:
         pdf.add_page()
     pdf.ln(10)
-    pdf.titulo_seccion("7. Aprobación y firma")
+    pdf.titulo_seccion("8. Aprobación y firma")
     pdf.ln(12)
     y_firma = pdf.get_y()
     pdf.set_draw_color(*_RGB_TEXTO)

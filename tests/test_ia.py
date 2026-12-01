@@ -104,3 +104,68 @@ def test_generar_simulacro_siempre_devuelve_5_preguntas_validas():
         assert isinstance(q["pregunta"], str) and q["pregunta"]
         assert isinstance(q["opciones"], list) and len(q["opciones"]) == 4
         assert isinstance(q["correcta"], int) and 0 <= q["correcta"] <= 3
+
+
+def test_siguiente_pregunta_cubre_actividades_pendientes():
+    saber = {
+        "codigo": "SAB-001",
+        "nombre": "Programar centro CNC",
+        "actividades_pendientes": [
+            {"nombre": "Fijar cero pieza en prensa", "descripcion": "Alinear eje X/Y"},
+            {"nombre": "Simular trayectoria en vacío", "descripcion": "Evitar colisiones"},
+        ],
+    }
+    p0 = ia.siguiente_pregunta(saber, [], lagunas=[])
+    assert p0["terminar"] is False
+    assert "Fijar cero pieza" in p0["texto"]
+
+    mensajes = [
+        {"autor": "ia", "texto": p0["texto"]},
+        {"autor": "persona", "texto": "Uso palpador en esquina fija."},
+    ]
+    p1 = ia.siguiente_pregunta(saber, mensajes, lagunas=[])
+    assert p1["terminar"] is False
+    assert "Simular trayectoria" in p1["texto"]
+
+
+def test_mapear_procedimiento_sin_internet():
+    proc = {
+        "id": 1,
+        "saber": "Esterilización en autoclave",
+        "contenido_md": (
+            "# Esterilización\n"
+            "1. Sellar paquetes con cinta testigo e indicador químico.\n"
+            "2. Correr el ciclo de autoclave a 134 grados y registrar control biológico de esporas."
+        ),
+    }
+    actividades = [
+        {"id": 101, "nombre": "Correr ciclo de autoclave y control biológico", "descripcion": "Registrar temperatura y esporas"},
+        {"id": 102, "nombre": "Negociar precios con importadores europeos", "descripcion": "Definir tarifas FOB"},
+    ]
+    res = ia.mapear_procedimiento(proc, actividades)
+    assert res["modo"] == "sin_internet"
+    mapa = {c["actividad_id"]: c for c in res["coberturas"]}
+    assert mapa[101]["cubierta"] is True
+    assert mapa[101]["fragmento"]
+    assert mapa[102]["cubierta"] is False
+    assert mapa[102]["fragmento"] == ""
+
+
+def test_sugerir_procesos_y_saberes_para_distintos_sectores():
+    res_salud = ia.sugerir_procesos({
+        "nombre": "Clínica Dental Norte",
+        "sector": "Servicios de salud odontológica",
+        "descripcion": "Consultorio odontológico con esterilización, radiografía y RIPS.",
+    })
+    assert res_salud["modo"] == "sin_internet"
+    assert 3 <= len(res_salud["procesos"]) <= 5
+    nombres_proc = " ".join(p["nombre"].lower() for p in res_salud["procesos"])
+    assert "esterilización" in nombres_proc or "clínica" in nombres_proc
+
+    res_sab = ia.sugerir_saberes(res_salud["procesos"][0])
+    assert res_sab["modo"] == "sin_internet"
+    assert len(res_sab["saberes"]) >= 1
+    for s in res_sab["saberes"]:
+        assert s["componente"] in ("humano", "estructural", "relacional")
+        assert 1 <= s["criticidad"] <= 5
+        assert len(s["actividades"]) >= 1

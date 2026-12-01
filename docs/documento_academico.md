@@ -1,4 +1,6 @@
-# SIGCI: Sistema de Gestión y Cuantificación del Capital Intelectual para Pymes
+# Relevo: Sistema de Gestión de Capital Intelectual, Mapa de Procesos y Transferencia de Conocimiento para Pymes
+
+> *Que el conocimiento no se vaya con la persona*
 
 **Universidad:** [UNIVERSIDAD]  
 **Programa:** [PROGRAMA]  
@@ -6,15 +8,15 @@
 **Autor:** Federico Tavera Toro  
 **Fecha:** [FECHA]  
 
-> **Nota metodológica:** Todos los datos del caso piloto (**Café Altura S.A.S.**) incluidos en este documento son **Datos ilustrativos** construidos con fines académicos y de demostración.
+> **Nota metodológica:** Los datos del escenario de demostración (**[EMPRESA DEMO]**) corresponden a una de las cinco plantillas sectoriales ilustrativas incluidas en el sistema (*Datos ilustrativos*) construidas con fines académicos y de demostración.
 
 ---
 
 ## 1. Introducción
 
-En las pequeñas y medianas empresas (pymes), una proporción determinante de la capacidad productiva y comercial no reposa en manuales ni en sistemas corporativos, sino en el conocimiento tácito concentrado en unas pocas personas clave: cómo calibrar un equipo, cómo tramitar una exportación o cómo sostener una relación comercial con compradores internacionales. Cuando una de estas personas se ausenta o se retira, la organización enfrenta curvas de aprendizaje prolongadas, reprocesos y días de parada operativa que rara vez se cuantifican con rigor.
+En las pequeñas y medianas empresas (pymes) de cualquier sector —manufactura, salud, comercio, tecnología, agroindustria o servicios—, una proporción determinante de la capacidad productiva y comercial no reposa en manuales ni en sistemas corporativos, sino en el conocimiento tácito concentrado en unas pocas personas clave: desde programar un centro de mecanizado CNC, ejecutar un ciclo de esterilización clínica o formular pinturas, hasta desplegar software en producción o tramitar una exportación. Cuando una de estas personas se ausenta o se retira, la organización enfrenta curvas de aprendizaje prolongadas, reprocesos y días de parada operativa que rara vez se cuantifican con rigor.
 
-**SIGCI (Sistema de Gestión de Capital Intelectual)** es una aplicación web local desarrollada en Python 3.11+, Streamlit y SQLite que permite a una pyme inventariar sus saberes críticos, respaldarlos con evidencias verificables (texto, fotografías y audios con huella criptográfica SHA-256), separar explícitamente lo *declarado* de lo *verificado* mediante una bitácora inmutable, y traducir el riesgo de pérdida de conocimiento a indicadores ejecutivos, análisis por componente y pesos colombianos (COP).
+**Relevo** (evolución de la base SIGCI) es una aplicación web diseñada para **cualquier pyme**, desarrollada en Python 3.11+, Streamlit y SQLite, que integra: (a) un **mapa de procesos con cobertura de conocimiento** y configuración asistida por IA o mediante plantillas sectoriales; (b) un **ciclo de relevo** donde mentores transfieren su saber a aprendices mediante una entrevista conversacional (*Café*), generación de procedimientos con autoría, consulta en un **Asistente** con detección de lagunas, simulacro práctico y confirmación en campo; (c) reconocimiento explícito al mentor mediante **Título de Mentor** (certificado PDF) y **bono** proporcional al riesgo eliminado; y (d) cuantificación rigurosa del capital intelectual en indicadores declarados y verificados, análisis por componente y pesos colombianos (COP), operando tanto con IA (Groq) como en modo 100 % local sin internet.
 
 ---
 
@@ -61,6 +63,17 @@ Frente a esa limitación, SIGCI adopta una aproximación complementaria orientad
 Investigaciones recientes confirman que, en las pymes, la gestión efectiva del capital intelectual incide de manera directa en el desempeño organizacional, la capacidad de adaptación y la sostenibilidad competitiva (Ferreira, Fernandes y Veiga, 2021; Na-Nan et al., 2021; Giampaoli et al., 2024). En particular, **Ferreira, Fernandes y Veiga (2021)** y **Cosa, Pedro y Urban (2024)** señalan que la literatura contemporánea demanda herramientas operativas que superen el diagnóstico meramente descriptivo y permitan gestionar el conocimiento en el día a día. En la misma línea, **Dumay, Guthrie y Rooney (2020)** enfatizan la transición hacia una práctica crítica y performativa del capital intelectual, en la que medir solo tiene sentido si impulsa acciones concretas, transparencia y rendición de cuentas.
 
 Asimismo, trabajos recientes sobre capital humano y gestión del conocimiento en pymes (Na-Nan et al., 2021; Giampaoli et al., 2024) muestran que la formalización excesiva desalienta la participación del personal operativo. SIGCI responde a este hallazgo combinando baja fricción de captura (cuatro botones guiados con ejemplos cotidianos, fotos de celular y audios) con alto rigor de verificación (huella SHA-256, validación cruzada por un responsable distinto del autor y bitácora inmutable).
+
+### 4.4 Mapa de procesos y conversión del conocimiento en Capital Estructural
+En el **Modelo Intellectus** (Bueno, Salmador y Merino, 2008; Grupo Intellectus, 2011), el **Capital Estructural** comprende el conocimiento que permanece en la organización cuando las personas regresan a casa: procesos, procedimientos, sistemas y rutinas verificadas. **Relevo** operacionaliza esta incorporación mediante un **mapa de procesos con cobertura de conocimiento**: cada empresa —de cualquier sector— define sus procesos, los pasos (actividades) de cada uno y los saberes que requiere cada paso, con apoyo de plantillas sectoriales o sugerencias asistidas por IA (`sugerir_procesos`, `sugerir_saberes`).
+
+Cuando un mentor completa un *Café* y un responsable valida el procedimiento resultante, la IA mapea qué pasos del proceso quedan respaldados (`mapear_procedimiento`), elevando cada actividad en cuatro niveles verificables:
+1. **`sin_respaldo`:** nadie en el equipo domina el saber a nivel 2 o superior.
+2. **`declarado`:** existe al menos una persona que declara dominarlo, pero sin procedimiento validado.
+3. **`documentado`:** existe un procedimiento validado con autoría y huella SHA-256 que cubre ese paso.
+4. **`probado`:** además del procedimiento validado, un aprendiz aprobó el simulacro práctico ($\ge 80\,\%$) y el mentor confirmó la ejecución en campo.
+
+De este modo, la transferencia mentor → aprendiz recorre el ciclo completo de conversión de conocimiento (socialización en el acompañamiento, exteriorización en el *Café*, combinación en el mapa de procesos y el *Asistente*, e interiorización en el *Simulacro*), convirtiendo el saber tácito individual en **Capital Estructural** medible y auditable.
 
 ---
 
@@ -155,11 +168,21 @@ La base SQLite se compone de 9 tablas relacionales: `empresa`, `persona`, `saber
 
 ---
 
-## 7. Resultados del piloto — Café Altura S.A.S. (*Datos ilustrativos*)
+## 7. Escenarios sectoriales y resultados de demostración — [EMPRESA DEMO] (*Datos ilustrativos*)
 
-El piloto ilustrativo modela una pyme exportadora de café especial de **9 empleados** (2 responsables: Laura y Jorge; 7 colaboradores), con **valor hora de \$25.000** y **costo por día de parada de \$1.500.000**, y **12 saberes críticos** distribuidos en los tres componentes. Al inicio del piloto nada está verificado (`verificado = 0`, `nivel_doc_verificado = 0`).
+Para validar la aplicabilidad multisectorial de **Relevo**, el sistema incorpora cinco plantillas sectoriales ilustrativas (`plantillas/`), cada una con 8 a 10 personas, 10 a 12 saberes críticos, 3 procesos de 4 actividades, un relevo histórico completado, una laguna abierta y un relevo crítico listo para demostración en vivo (*Datos ilustrativos*):
 
-### 7.1 Diagnóstico inicial (*Datos ilustrativos*)
+| Plantilla (`plantillas/`) | Sector | Empresa ilustrativa | Saberes / Procesos | Ejemplo de saber crítico en relevo |
+| --- | --- | --- | :---: | --- |
+| `cafe_exportadora.json` | Agroindustria y exportación | Café Altura S.A.S. | 12 / 3 | Trámite de exportación (DEX y certificado de origen) |
+| `manufactura_taller.json` | Manufactura metalmecánica | Aceros y Mecanizados del Valle S.A.S. | 10 / 3 | Programación de centro de mecanizado CNC |
+| `salud_consultorio.json` | Salud odontológica | Sonrisa Integral Odontología S.A.S. | 10 / 3 | Ciclo de esterilización y control biológico en autoclave |
+| `comercio_ferreteria.json` | Comercio ferretero | Ferretería La Escuadra S.A.S. | 10 / 3 | Formulación y preparación de pinturas en máquina tintométrica |
+| `tecnologia_agencia.json` | Tecnología y software | NubeAndes Software S.A.S. | 10 / 3 | Despliegue en producción y rollback seguro |
+
+En la sustentación se presenta el caso **[EMPRESA DEMO]** (*Datos ilustrativos*). A continuación se documentan los resultados completos del escenario de referencia validado en pruebas automatizadas (que aplica bajo exactamente las mismas fórmulas a cualquiera de las cinco plantillas):
+
+### 7.1 Diagnóstico inicial del escenario de referencia (*Datos ilustrativos*)
 
 | Indicador (*Datos ilustrativos*) | Declarado | Verificado |
 | --- | ---: | ---: |
