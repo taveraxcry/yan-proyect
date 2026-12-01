@@ -37,7 +37,7 @@ def campos_saber(prefijo: str, saber: dict | None = None) -> dict:
     datos = {
         "nombre": st.text_input("Nombre del saber *", value=s.get("nombre", ""), max_chars=120,
                                 key=f"{prefijo}_nombre",
-                                placeholder="Ej.: Preparar muestras para clientes nuevos"),
+                                placeholder="Verbo + qué + para qué. Ej.: Atender un reclamo de un cliente"),
         "descripcion": st.text_area("Descripción (opcional)", value=s.get("descripcion") or "", max_chars=1000,
                                     key=f"{prefijo}_desc"),
     }
@@ -136,7 +136,7 @@ if not filas:
     st.stop()
 
 busqueda = st.text_input("🔎 Buscar", key="buscar_saber", max_chars=80,
-                         placeholder="Palabra, área o persona. Ej.: exportación, bodega, Paola")
+                         placeholder="Palabra, área o nombre de una persona")
 f1, f2, f3 = st.columns([2, 2, 1])
 areas = sorted({f["area"] or "Sin área" for f in filas})
 filtro_area = f1.multiselect("Área", areas, placeholder="Todas", key="filtro_area")

@@ -189,9 +189,13 @@ def _exigir(condicion: bool, mensaje: str) -> None:
 
 
 def _saber_para_ia(conn: sqlite3.Connection, saber_id: int) -> dict[str, Any]:
+    """El saber como lo recibe la IA, con los pasos de procesos ligados que aún no están documentados."""
     s = repositorio.obtener_saber(conn, saber_id)
+    niveles = calculos.niveles_actividades(conn)
+    pendientes = [a["nombre"] for a in repositorio.actividades_de_saber(conn, saber_id)
+                  if niveles.get(a["id"]) in ("sin_respaldo", "declarado")]
     return {"id": s["id"], "codigo": s["codigo"], "nombre": s["nombre"], "descripcion": s["descripcion"],
-            "area": s["area"]}
+            "area": s["area"], "actividades_pendientes": pendientes}
 
 
 def _mensajes_para_ia(conn: sqlite3.Connection, entrevista_id: int) -> list[dict[str, Any]]:
@@ -430,7 +434,50 @@ def validar_procedimiento(conn: sqlite3.Connection, validador: int, procedimient
                  f"Atendida por el procedimiento de {saber['codigo']}")
         if proc["relevo_id"]:
             _cambiar_estado(conn, validador, _relevo(conn, proc["relevo_id"]), "aprendizaje")
-    return {"antes": antes_balance, "despues": repositorio.balance(conn)}
+    propuestas = proponer_coberturas(conn, validador, proc["id"])
+    return {"antes": antes_balance, "despues": repositorio.balance(conn), "coberturas_propuestas": propuestas}
+
+
+def proponer_coberturas(conn: sqlite3.Connection, actor: int, procedimiento_id: int) -> list[int]:
+    """Pide a la IA (ia.mapear_procedimiento) qué pasos ligados al saber cubre un procedimiento validado y
+    guarda esas coberturas SIN confirmar. Si la función no existe o falla, no propone nada (se marca a mano).
+    Devuelve los ids de las coberturas propuestas."""
+    proc = repositorio.obtener_procedimiento(conn, procedimiento_id)
+    if proc is None or proc["estado"] != "validado":
+        return []
+    actividades = repositorio.actividades_de_saber(conn, proc["saber_id"])
+    ya = {c["actividad_id"] for c in repositorio.listar_coberturas(conn, procedimiento_id=procedimiento_id)}
+    actividades = [a for a in actividades if a["id"] not in ya]
+    if not actividades:
+        return []
+    try:
+        funcion = getattr(ia(), "mapear_procedimiento")
+        resp = funcion({**proc, "saber": proc["saber_nombre"], "autor": proc["autor_nombre"]},
+                       [{"id": a["id"], "nombre": a["nombre"], "descripcion": a["descripcion"],
+                         "proceso": a["proceso_nombre"]} for a in actividades])
+    except Exception:  # noqa: BLE001 — sin función o sin IA: el responsable marca a mano
+        return []
+    modo = resp.get("modo") if resp.get("modo") in ("ia", "sin_internet") else "sin_internet"
+    validas = {a["id"] for a in actividades}
+    propuestas = []
+    for c in resp.get("coberturas") or []:
+        if c.get("cubierta") and c.get("actividad_id") in validas:
+            propuestas.append(repositorio.registrar_cobertura(
+                conn, actor, c["actividad_id"], procedimiento_id, proc["autor_id"], c.get("fragmento"), modo,
+                nota=f"Propuesta al validar el procedimiento de {proc['saber_codigo']}"))
+    return propuestas
+
+
+def cubrir_a_mano(conn: sqlite3.Connection, actor: int, procedimiento_id: int, actividad_id: int,
+                  fragmento: str | None = None) -> int:
+    """Un responsable (distinto del autor) marca a mano que un procedimiento validado cubre un paso."""
+    proc = repositorio.obtener_procedimiento(conn, procedimiento_id)
+    _exigir(proc is not None and proc["estado"] == "validado", "Solo se cubren pasos con procedimientos validados.")
+    repositorio._exigir_validador(conn, actor, {proc["autor_id"]})
+    cid = repositorio.registrar_cobertura(conn, actor, actividad_id, procedimiento_id, proc["autor_id"],
+                                          fragmento, "manual", nota="Cobertura marcada a mano")
+    repositorio.confirmar_cobertura(conn, actor, cid)
+    return cid
 
 
 def procedimientos_por_validar(conn: sqlite3.Connection) -> list[dict[str, Any]]:

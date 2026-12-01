@@ -21,8 +21,10 @@ st.set_page_config(page_title=config.NOMBRE_APP, page_icon="🤝", layout="wide"
 
 
 def etiqueta_piloto() -> None:
-    if repositorio.es_piloto(auth.conexion()):
-        st.caption(f"🏷️ **{config.ETIQUETA_PILOTO}** · {config.EMPRESA_PILOTO} es una empresa de ejemplo.")
+    conn = auth.conexion()
+    if repositorio.es_piloto(conn):
+        nombre = (repositorio.obtener_empresa(conn) or {}).get("nombre", "La empresa")
+        st.caption(f"🏷️ **{config.ETIQUETA_PILOTO}** · {nombre} es una empresa de ejemplo.")
 
 
 # ---------------------------------------------------------------------------

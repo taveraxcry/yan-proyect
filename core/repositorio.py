@@ -62,7 +62,8 @@ def _log(conn: sqlite3.Connection, actor_id: int | None, accion: str, entidad: s
 # ---------------------------------------------------------------------------
 # Empresa
 # ---------------------------------------------------------------------------
-CAMPOS_EMPRESA = ("nombre", "sector", "num_empleados", "valor_hora", "costo_dia_parada")
+CAMPOS_EMPRESA = ("nombre", "sector", "descripcion", "num_empleados", "valor_hora", "costo_dia_parada",
+                  "porcentaje_bono")
 
 
 def obtener_empresa(conn: sqlite3.Connection) -> dict[str, Any] | None:
@@ -650,11 +651,8 @@ def es_piloto(conn: sqlite3.Connection) -> bool:
     Usa la marca que deja el seed en la bitácora (inmutable), así la etiqueta no desaparece
     aunque se cambie el nombre de la empresa; también reconoce el nombre del piloto.
     """
-    empresa = obtener_empresa(conn)
-    if not empresa:
+    if not obtener_empresa(conn):
         return False
-    if empresa["nombre"] == config.EMPRESA_PILOTO:
-        return True
     marca = conn.execute(
         "SELECT 1 FROM bitacora WHERE entidad = 'empresa' AND accion = 'crear' AND detalle LIKE ? LIMIT 1",
         ("%Carga del piloto%",),
@@ -891,3 +889,208 @@ def datos_relevo(conn: sqlite3.Connection) -> tuple[list, list, list, list]:
         return [dict(r) for r in conn.execute(f"SELECT * FROM {tabla}").fetchall()]
 
     return todas("relevo"), todas("procedimiento"), todas("consulta"), todas("reconocimiento")
+
+
+# ---------------------------------------------------------------------------
+# Procesos, pasos (actividades), ligas con saberes y coberturas
+# ---------------------------------------------------------------------------
+CAMPOS_PROCESO = ("nombre", "descripcion", "area", "responsable_id")
+CAMPOS_ACTIVIDAD = ("nombre", "descripcion", "orden")
+
+
+def contar_procesos(conn: sqlite3.Connection) -> int:
+    """Cuántos procesos tiene la empresa."""
+    return conn.execute("SELECT COUNT(*) FROM proceso").fetchone()[0]
+
+
+def listar_procesos(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+    """Procesos con el nombre de su responsable, en orden de creación."""
+    sql = ("SELECT pr.*, p.nombre AS responsable_nombre FROM proceso pr "
+           "LEFT JOIN persona p ON p.id = pr.responsable_id ORDER BY pr.id")
+    return [dict(r) for r in conn.execute(sql).fetchall()]
+
+
+def obtener_proceso(conn: sqlite3.Connection, proceso_id: int) -> dict[str, Any] | None:
+    """Un proceso por id, o None."""
+    return _fila(conn, "proceso", proceso_id)
+
+
+def crear_proceso(conn: sqlite3.Connection, persona_id: int | None, datos: dict[str, Any],
+                  nota: str | None = None) -> int:
+    """Crea un proceso (nombre obligatorio) y lo registra en la bitácora."""
+    limpio = {k: v for k, v in datos.items() if k in CAMPOS_PROCESO}
+    limpio["nombre"] = str(limpio.get("nombre") or "").strip()
+    if len(limpio["nombre"]) < 3:
+        raise ErrorSIGCI("Escribe el nombre del proceso (mínimo 3 letras).")
+    with conn:
+        id_ = _insertar(conn, "proceso", limpio)
+        _log(conn, persona_id, "crear", "proceso", id_, None, limpio, nota)
+    return id_
+
+
+def actualizar_proceso(conn: sqlite3.Connection, persona_id: int, proceso_id: int, datos: dict[str, Any]) -> None:
+    """Corrige datos de un proceso (queda el antes y el después)."""
+    cambios = {k: v for k, v in datos.items() if k in CAMPOS_PROCESO}
+    if "nombre" in cambios and len(str(cambios["nombre"] or "").strip()) < 3:
+        raise ErrorSIGCI("El nombre del proceso debe tener al menos 3 letras.")
+    actual = obtener_proceso(conn, proceso_id)
+    if actual is None:
+        raise ErrorSIGCI("El proceso no existe.")
+    antes, despues = _diferencias(actual, cambios)
+    if not despues:
+        return
+    with conn:
+        _actualizar(conn, "proceso", proceso_id, despues)
+        _log(conn, persona_id, "modificar", "proceso", proceso_id, antes, despues)
+
+
+def listar_actividades(conn: sqlite3.Connection, proceso_id: int | None = None) -> list[dict[str, Any]]:
+    """Pasos (actividades) en orden, con el nombre de su proceso."""
+    sql = ("SELECT a.*, pr.nombre AS proceso_nombre FROM actividad a JOIN proceso pr ON pr.id = a.proceso_id")
+    params: tuple = ()
+    if proceso_id is not None:
+        sql += " WHERE a.proceso_id = ?"
+        params = (proceso_id,)
+    return [dict(r) for r in conn.execute(sql + " ORDER BY a.proceso_id, a.orden, a.id", params).fetchall()]
+
+
+def obtener_actividad(conn: sqlite3.Connection, actividad_id: int) -> dict[str, Any] | None:
+    """Un paso por id, o None."""
+    return _fila(conn, "actividad", actividad_id)
+
+
+def crear_actividad(conn: sqlite3.Connection, persona_id: int | None, proceso_id: int, datos: dict[str, Any],
+                    nota: str | None = None) -> int:
+    """Agrega un paso a un proceso (si no trae orden, va al final)."""
+    if obtener_proceso(conn, proceso_id) is None:
+        raise ErrorSIGCI("El proceso no existe.")
+    limpio = {k: v for k, v in datos.items() if k in CAMPOS_ACTIVIDAD}
+    limpio["nombre"] = str(limpio.get("nombre") or "").strip()
+    if len(limpio["nombre"]) < 3:
+        raise ErrorSIGCI("Escribe el nombre del paso (mínimo 3 letras).")
+    if not limpio.get("orden"):
+        ultimo = conn.execute("SELECT MAX(orden) FROM actividad WHERE proceso_id = ?", (proceso_id,)).fetchone()[0]
+        limpio["orden"] = (ultimo or 0) + 1
+    limpio["proceso_id"] = proceso_id
+    with conn:
+        id_ = _insertar(conn, "actividad", limpio)
+        _log(conn, persona_id, "crear", "actividad", id_, None, limpio, nota)
+    return id_
+
+
+def actualizar_actividad(conn: sqlite3.Connection, persona_id: int, actividad_id: int, datos: dict[str, Any]) -> None:
+    """Corrige un paso (nombre, descripción u orden)."""
+    cambios = {k: v for k, v in datos.items() if k in CAMPOS_ACTIVIDAD}
+    if "nombre" in cambios and len(str(cambios["nombre"] or "").strip()) < 3:
+        raise ErrorSIGCI("El nombre del paso debe tener al menos 3 letras.")
+    actual = obtener_actividad(conn, actividad_id)
+    if actual is None:
+        raise ErrorSIGCI("El paso no existe.")
+    antes, despues = _diferencias(actual, cambios)
+    if not despues:
+        return
+    with conn:
+        _actualizar(conn, "actividad", actividad_id, despues)
+        _log(conn, persona_id, "modificar", "actividad", actividad_id, antes, despues)
+
+
+def ligar_saber(conn: sqlite3.Connection, persona_id: int | None, actividad_id: int, saber_id: int,
+                nota: str | None = None) -> int:
+    """Liga un saber a un paso (si ya estaba ligado, no hace nada). Las ligas no se borran."""
+    existente = conn.execute("SELECT id FROM actividad_saber WHERE actividad_id = ? AND saber_id = ?",
+                             (actividad_id, saber_id)).fetchone()
+    if existente:
+        return existente["id"]
+    if obtener_actividad(conn, actividad_id) is None or obtener_saber(conn, saber_id) is None:
+        raise ErrorSIGCI("El paso o el saber no existen.")
+    with conn:
+        id_ = _insertar(conn, "actividad_saber", {"actividad_id": actividad_id, "saber_id": saber_id})
+        _log(conn, persona_id, "crear", "actividad_saber", id_, None,
+             {"actividad_id": actividad_id, "saber_id": saber_id}, nota)
+    return id_
+
+
+def listar_ligas(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+    """Todas las ligas paso–saber, con código y nombre del saber."""
+    sql = ("SELECT l.*, s.codigo AS saber_codigo, s.nombre AS saber_nombre FROM actividad_saber l "
+           "JOIN saber s ON s.id = l.saber_id ORDER BY l.actividad_id, s.codigo")
+    return [dict(r) for r in conn.execute(sql).fetchall()]
+
+
+def saberes_de_actividad(conn: sqlite3.Connection, actividad_id: int) -> list[dict[str, Any]]:
+    """Saberes ligados a un paso."""
+    sql = ("SELECT s.* FROM saber s JOIN actividad_saber l ON l.saber_id = s.id "
+           "WHERE l.actividad_id = ? ORDER BY s.codigo")
+    return [dict(r) for r in conn.execute(sql, (actividad_id,)).fetchall()]
+
+
+def actividades_de_saber(conn: sqlite3.Connection, saber_id: int) -> list[dict[str, Any]]:
+    """Pasos ligados a un saber, con el nombre de su proceso."""
+    sql = ("SELECT a.*, pr.nombre AS proceso_nombre FROM actividad a JOIN proceso pr ON pr.id = a.proceso_id "
+           "JOIN actividad_saber l ON l.actividad_id = a.id WHERE l.saber_id = ? ORDER BY a.proceso_id, a.orden")
+    return [dict(r) for r in conn.execute(sql, (saber_id,)).fetchall()]
+
+
+def registrar_cobertura(conn: sqlite3.Connection, actor: int | None, actividad_id: int,
+                        procedimiento_id: int | None, persona_id: int | None, fragmento: str | None,
+                        modo: str, confirmada: bool = False, nota: str | None = None) -> int:
+    """Registra que un procedimiento (de persona_id) respalda un paso. Nunca se borra."""
+    if modo not in ("ia", "sin_internet", "manual"):
+        raise ErrorSIGCI("Modo de cobertura no válido.")
+    datos = {"actividad_id": actividad_id, "procedimiento_id": procedimiento_id, "persona_id": persona_id,
+             "fragmento": (fragmento or "").strip()[:500] or None, "modo": modo, "confirmada": int(bool(confirmada))}
+    with conn:
+        id_ = _insertar(conn, "cobertura", datos)
+        _log(conn, actor, "crear", "cobertura", id_, None, datos, nota)
+    return id_
+
+
+def confirmar_cobertura(conn: sqlite3.Connection, actor: int, cobertura_id: int) -> None:
+    """Un responsable (distinto del autor del procedimiento) confirma que el procedimiento cubre el paso."""
+    c = _fila(conn, "cobertura", cobertura_id)
+    if c is None:
+        raise ErrorSIGCI("La cobertura no existe.")
+    if c["confirmada"]:
+        return
+    _exigir_validador(conn, actor, {c["persona_id"]})
+    with conn:
+        _actualizar(conn, "cobertura", cobertura_id, {"confirmada": 1})
+        _log(conn, actor, "validar", "cobertura", cobertura_id, {"confirmada": 0}, {"confirmada": 1})
+
+
+def listar_coberturas(conn: sqlite3.Connection, actividad_id: int | None = None,
+                      procedimiento_id: int | None = None, persona_id: int | None = None,
+                      confirmada: bool | None = None) -> list[dict[str, Any]]:
+    """Coberturas con paso, proceso, autor, saber y estado del procedimiento (más recientes primero)."""
+    sql = ("SELECT c.*, a.nombre AS actividad_nombre, a.orden AS actividad_orden, pr.id AS proceso_id, "
+           "pr.nombre AS proceso_nombre, p.nombre AS persona_nombre, pc.estado AS procedimiento_estado, "
+           "pc.version AS procedimiento_version, pc.evidencia_id AS evidencia_id, s.codigo AS saber_codigo, "
+           "s.nombre AS saber_nombre FROM cobertura c JOIN actividad a ON a.id = c.actividad_id "
+           "JOIN proceso pr ON pr.id = a.proceso_id LEFT JOIN persona p ON p.id = c.persona_id "
+           "LEFT JOIN procedimiento pc ON pc.id = c.procedimiento_id LEFT JOIN saber s ON s.id = pc.saber_id WHERE 1=1")
+    params: list[Any] = []
+    for campo, valor in (("c.actividad_id", actividad_id), ("c.procedimiento_id", procedimiento_id),
+                         ("c.persona_id", persona_id)):
+        if valor is not None:
+            sql += f" AND {campo} = ?"
+            params.append(valor)
+    if confirmada is not None:
+        sql += " AND c.confirmada = ?"
+        params.append(int(bool(confirmada)))
+    return [dict(r) for r in conn.execute(sql + " ORDER BY c.id DESC", params).fetchall()]
+
+
+def datos_cobertura(conn: sqlite3.Connection) -> dict[str, Any]:
+    """Filas crudas para calcular la cobertura de procesos (calculos.resumen_coberturas)."""
+    completados = {r["saber_id"] for r in conn.execute("SELECT saber_id FROM relevo WHERE estado = 'completado'")}
+    return {
+        "procesos": listar_procesos(conn),
+        "actividades": listar_actividades(conn),
+        "ligas": [dict(r) for r in conn.execute("SELECT actividad_id, saber_id FROM actividad_saber")],
+        "dominios": listar_dominios(conn),
+        "coberturas": [dict(r) for r in conn.execute(
+            "SELECT c.actividad_id, c.confirmada, pc.estado AS procedimiento_estado FROM cobertura c "
+            "LEFT JOIN procedimiento pc ON pc.id = c.procedimiento_id")],
+        "saberes_con_relevo_completo": completados,
+        "capital_por_saber": {e["id"]: e["capital_riesgo"] for e in evaluaciones(conn)},
+    }

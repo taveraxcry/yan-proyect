@@ -1,163 +1,124 @@
-"""Escenario demo (datos ilustrativos): avances ya validados antes de la demo en vivo.
+"""Escenario demo de Relevo para CUALQUIER empresa, armado desde una plantilla (Datos ilustrativos).
 
-Parte del piloto Café Altura S.A.S. y registra y valida, con evidencias de texto, 5 aportes
-y una acción de mejora cerrada (ahorro comprobado de $350.000),
-usando core/repositorio.py, así que todo queda en la bitácora. Así el Balance no arranca en 0 %
-y la demo en vivo (Andrés le enseña a Felipe el trámite de SAB-001) muestra un cambio visible.
+Lee plantillas/<id>.json y crea, con core/repositorio.py y core/relevo.py (todo queda en la bitácora):
+- la empresa, las personas (PIN 1234, pacto aceptado), los saberes con sus niveles y los procesos;
+- desde la sección "demo": un relevo pasado completo (café, procedimiento validado con sus coberturas
+  confirmadas, simulacro aprobado y bono pagado), la laguna y el relevo en vivo en estado 'cafe'.
+Se arma siempre sin internet, para que las cifras sean iguales en cualquier equipo.
+Si no existe la carpeta plantillas/, carga el piloto de respaldo (seed/piloto_cafe.py) sin demo.
 
 Uso:
-    python -m seed.escenario_demo              # carga piloto (si falta) + escenario
-    python -m seed.escenario_demo --desde-cero # BORRA data/ y carga todo de nuevo
-                                               # (cierra la app antes: Windows bloquea la base)
+    python -m seed.escenario_demo                                  # plantilla predeterminada
+    python -m seed.escenario_demo --plantilla salud_consultorio    # otra plantilla
+    python -m seed.escenario_demo --lista                          # plantillas disponibles
+    python -m seed.escenario_demo --desde-cero [--plantilla <id>]  # BORRA data/ y carga de nuevo
+                                                                   # (cierra la app antes: Windows bloquea la base)
 """
 from __future__ import annotations
 
+import os
 import shutil
 import sqlite3
 import sys
 from pathlib import Path
+from typing import Any
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from core import config, repositorio  # noqa: E402
+from core import config, procesos, relevo, repositorio  # noqa: E402
 from seed.piloto_cafe import cargar_piloto  # noqa: E402
 
-# (quien aporta, tipo, saber, descripción, quien valida, cambio)
-AVANCES = [
-    ("Jorge", "se_hacer", "SAB-004",
-     "Calibré la tostadora con el perfil de exportación delante de Laura: temperatura de carga, "
-     "curva y tiempo de desarrollo, y el lote salió dentro de la ficha del comprador.",
-     "Laura", {"tipo": "dominio", "persona": "Jorge", "nivel": 2}),
-    ("Diana", "se_hacer", "SAB-005",
-     "Armé la trazabilidad de los lotes de la semana: cada saco quedó con finca, fecha de recibo "
-     "y número de lote en la planilla de bodega.",
-     "Jorge", {"tipo": "dominio", "persona": "Diana", "nivel": 2}),
-    ("Paola", "mejora", "SAB-011",
-     "Felipe facturó solo, siguiendo el procedimiento escrito de facturación electrónica, "
-     "y las 5 facturas del mes salieron aceptadas por la DIAN sin correcciones.",
-     "Laura", {"tipo": "documentacion", "nivel": 3}),
-    ("Paola", "se_hacer", "SAB-009",
-     "Liquidé la nómina de noviembre y la planilla de seguridad social; Laura revisó los soportes "
-     "y los pagos cuadraron.",
-     "Jorge", {"tipo": "dominio", "persona": "Paola", "nivel": 4}),
-    ("Andrés", "se_hacer", "SAB-001",
-     "Tramité el DEX y el certificado de origen del contenedor de octubre; Jorge revisó la "
-     "declaración aceptada y el certificado expedido.",
-     "Jorge", {"tipo": "dominio", "persona": "Andrés", "nivel": 4}),
-]
+
+def _responsable_distinto(conn: sqlite3.Connection, *excluir: int) -> int:
+    """Un responsable activo que no sea ninguna de las personas excluidas."""
+    for p in repositorio.listar_personas(conn):
+        if p["rol"] == "responsable" and p["id"] not in excluir:
+            return p["id"]
+    raise RuntimeError("La plantilla necesita al menos dos responsables para armar la demo.")
 
 
-# Acción de mejora cerrada y comprobada (da el ahorro comprobado inicial).
-ACCION = {
-    "saber": "SAB-005",
-    "responsable": "Jorge",
-    "validador": "Laura",
-    "descripcion": "Estandarizar el registro de lotes por finca con una planilla única",
-    "fecha_inicio": "2026-10-01",
-    "fecha_fin": "2026-11-15",
-    "indicador": "Horas al mes buscando datos de lotes",
-    "unidad": "horas/mes",
-    "valor_antes": 20,
-    "valor_despues": 6,
-    "valor_unitario_cop": 25000,  # valor hora de la empresa
-    "evidencia": "Planilla única de registro de lotes en uso desde el 15/11/2026: finca, fecha de recibo, "
-                 "número de lote y peso. En noviembre se buscaron datos de lotes durante 6 horas "
-                 "(antes, unas 20 horas al mes).",
-}
+def _respuestas_cafe(conn: sqlite3.Connection, saber_id: int) -> list[str]:
+    """Respuestas del mentor en el café del relevo pasado, armadas con los pasos ligados al saber (datos de
+    la plantilla, nada fijo en el código)."""
+    saber = repositorio.obtener_saber(conn, saber_id)
+    respuestas = [f"En «{a['nombre']}» hago esto: {a['descripcion'] or a['nombre']}"
+                  for a in repositorio.actividades_de_saber(conn, saber_id)]
+    return respuestas or [f"Para {saber['nombre'].lower()} sigo siempre los mismos pasos y reviso el resultado al final."]
 
 
-def _cargar_accion(conn: sqlite3.Connection, ids: dict[str, int], saberes: dict[str, int]) -> None:
-    """Crea, cierra y comprueba la acción de mejora del escenario (todo queda en la bitácora)."""
-    from core import acciones  # módulo de Gemini para acciones de mejora
+def completar_relevo(conn: sqlite3.Connection, relevo_id: int, respuestas: list[str],
+                     validador: int, pagador: int | None = None) -> dict[str, Any]:
+    """Recorre un relevo completo: café → procedimiento → validación (con coberturas confirmadas) →
+    simulacro aprobado → confirmación del mentor; si hay pagador, paga el bono. Devuelve el resultado."""
+    r = repositorio.obtener_relevo(conn, relevo_id)
+    mentor, aprendiz = r["mentor_id"], r["aprendiz_id"]
+    entrevista = relevo.iniciar_entrevista(conn, mentor, relevo_id)
+    for respuesta in respuestas:
+        relevo.agregar_mensaje(conn, mentor, entrevista["id"], respuesta)
+    proc = relevo.terminar_entrevista(conn, mentor, entrevista["id"])
+    relevo.aprobar_procedimiento(conn, mentor, proc)
+    validacion = relevo.validar_procedimiento(conn, validador, proc)
+    for cid in validacion["coberturas_propuestas"]:
+        repositorio.confirmar_cobertura(conn, validador, cid)
+    if not validacion["coberturas_propuestas"]:
+        # Sin propuestas de la IA: el responsable marca a mano los pasos ligados al saber.
+        for act in repositorio.actividades_de_saber(conn, r["saber_id"]):
+            relevo.cubrir_a_mano(conn, validador, proc, act["id"], act["descripcion"])
+    sim = relevo.pedir_simulacro(conn, aprendiz, relevo_id)
+    preguntas = repositorio.listar_simulacros(conn, relevo_id)[0]["preguntas"]
+    relevo.responder_simulacro(conn, aprendiz, sim, [p["correcta"] for p in preguntas])
+    resultado = relevo.confirmar_mentor(conn, mentor, relevo_id)
+    if pagador is not None:
+        bono = next(b for b in repositorio.listar_reconocimientos(conn, tipo="bono") if b["relevo_id"] == relevo_id)
+        relevo.pagar_bono(conn, pagador, bono["id"])
+    return resultado
 
-    a = ACCION
-    saber_id, jorge = saberes[a["saber"]], ids[a["responsable"]]
-    accion_id = acciones.crear_accion(conn, jorge, {
-        "saber_id": saber_id, "descripcion": a["descripcion"], "responsable_id": jorge,
-        "fecha_inicio": a["fecha_inicio"], "fecha_fin": a["fecha_fin"], "indicador": a["indicador"],
-        "unidad": a["unidad"], "valor_antes": a["valor_antes"], "valor_unitario_cop": a["valor_unitario_cop"],
-        "estado": "en_curso",
-    })
-    meta = repositorio.guardar_texto(a["saber"], a["evidencia"])
-    evidencia_id = repositorio.registrar_evidencia(conn, jorge, meta, saber_id=saber_id)
-    acciones.actualizar_estado_accion(conn, jorge, accion_id, "cerrada",
-                                      valor_despues=a["valor_despues"], evidencia_id=evidencia_id)
-    repositorio.validar_evidencia(conn, ids[a["validador"]], evidencia_id)
 
-
-def cargar_escenario(conn: sqlite3.Connection) -> bool:
-    """Carga el escenario si la base aún no tiene aportes. Devuelve True si cargó."""
-    cargar_piloto(conn)
-    if not repositorio.es_piloto(conn):
-        raise RuntimeError("El escenario demo solo se carga sobre el piloto Café Altura S.A.S.")
-    if conn.execute("SELECT COUNT(*) FROM aporte").fetchone()[0]:
+def cargar_escenario(conn: sqlite3.Connection, plantilla_id: str | None = None) -> bool:
+    """Carga el escenario en una base vacía. Devuelve True si cargó y False si la base ya tenía empresa."""
+    if repositorio.obtener_empresa(conn) is not None:
         return False
-
-    ids = {p["nombre"]: p["id"] for p in repositorio.listar_personas(conn)}
-    saberes = {s["codigo"]: s["id"] for s in repositorio.listar_saberes(conn)}
-    for autor, tipo, codigo, descripcion, validador, cambio in AVANCES:
-        aporte = repositorio.registrar_aporte(conn, ids[autor], tipo, descripcion, saberes[codigo])
-        datos = {"tipo": cambio["tipo"], "nivel": cambio["nivel"]}
-        if cambio["tipo"] == "dominio":
-            datos["persona_id"] = ids[cambio["persona"]]
-        repositorio.validar_aporte(conn, ids[validador], aporte, datos)
-    _cargar_accion(conn, ids, saberes)
-    _cargar_relevo(conn, ids, saberes)
-    return True
-
-
-# --- Relevo -------------------------------------------------------------------------------
-CAFE_JORGE = [
-    "Cuando llega un camión, peso cada saco y le pego la etiqueta con la finca, la fecha de recibo y el número de lote.",
-    "Anoto el lote en la planilla única de bodega antes de mover el café al patio, nunca después.",
-    "Si dos fincas llegan el mismo día, separo los sacos con una estiba vacía para no mezclar los lotes.",
-    "Al final del día cruzo la planilla con las remisiones del comprador de pergamino y firmo la revisión.",
-]
-LAGUNA = ("Felipe", "¿Qué hago si la DIAN rechaza el DEX?", "SAB-001")
-RELEVO_DEMO = ("SAB-001", "Andrés", "Felipe")
-
-
-def _cargar_relevo(conn: sqlite3.Connection, ids: dict[str, int], saberes: dict[str, int]) -> None:
-    """Relevo: todos aceptan el pacto; un relevo completado en el pasado (Jorge → Camilo, SAB-005, con bono
-    pagado); el relevo de la demo (Andrés → Felipe, SAB-001) en estado 'cafe' y una laguna abierta."""
-    import os
-
-    from core import relevo
+    plantilla = procesos.cargar_plantilla(plantilla_id or config.PLANTILLA_PREDETERMINADA)
+    if plantilla is None:
+        if plantilla_id:
+            raise ValueError(f"No existe la plantilla «{plantilla_id}». Usa --lista para ver las disponibles.")
+        cargar_piloto(conn)  # respaldo si aún no hay plantillas
+        for p in repositorio.listar_personas(conn):
+            repositorio.aceptar_pacto(conn, p["id"])
+        return True
 
     anterior = os.environ.get("RELEVO_SIN_INTERNET")
     os.environ["RELEVO_SIN_INTERNET"] = "1"   # el escenario siempre se arma igual, sin internet
     try:
-        for persona_id in ids.values():
+        ids = procesos.aplicar_plantilla(conn, plantilla)
+        personas, saberes = ids["personas"], ids["saberes"]
+        for persona_id in personas.values():
             repositorio.aceptar_pacto(conn, persona_id)
 
-        laura, jorge, camilo = ids["Laura"], ids["Jorge"], ids["Camilo"]
-        rid = relevo.crear_relevo(conn, laura, saberes["SAB-005"], jorge, camilo)
-        entrevista = relevo.iniciar_entrevista(conn, jorge, rid)
-        for respuesta in CAFE_JORGE:
-            relevo.agregar_mensaje(conn, jorge, entrevista["id"], respuesta)
-        proc = relevo.terminar_entrevista(conn, jorge, entrevista["id"])
-        relevo.aprobar_procedimiento(conn, jorge, proc)
-        relevo.validar_procedimiento(conn, laura, proc)
-        sim = relevo.pedir_simulacro(conn, camilo, rid)
-        preguntas = repositorio.listar_simulacros(conn, rid)[0]["preguntas"]
-        relevo.responder_simulacro(conn, camilo, sim, [p["correcta"] for p in preguntas])
-        relevo.confirmar_mentor(conn, jorge, rid)
-        bono = repositorio.listar_reconocimientos(conn, persona_id=jorge, tipo="bono")[0]
-        relevo.pagar_bono(conn, laura, bono["id"])
-
-        quien, pregunta, codigo = LAGUNA
-        repositorio.registrar_consulta(
-            conn, ids[quien], pregunta,
-            "Todavía no hay un procedimiento que responda esto. Lo anoté como laguna.", [], True, saberes[codigo])
-
-        codigo, mentor, aprendiz = RELEVO_DEMO
-        relevo.crear_relevo(conn, laura, saberes[codigo], ids[mentor], ids[aprendiz])
+        demo = plantilla.get("demo") or {}
+        pasado, en_vivo = demo.get("relevo_pasado"), demo.get("relevo_en_vivo")
+        if pasado:
+            mentor, aprendiz = personas[pasado["mentor"]], personas[pasado["aprendiz"]]
+            creador = _responsable_distinto(conn, mentor, aprendiz)
+            rid = relevo.crear_relevo(conn, creador, saberes[pasado["saber"]], mentor, aprendiz)
+            completar_relevo(conn, rid, _respuestas_cafe(conn, saberes[pasado["saber"]]),
+                             validador=creador, pagador=creador)
+        if en_vivo and demo.get("laguna"):
+            repositorio.registrar_consulta(
+                conn, personas[en_vivo["aprendiz"]], demo["laguna"],
+                "Todavía no hay un procedimiento que responda esto. Lo anoté como laguna.", [], True,
+                saberes[en_vivo["saber"]])
+        if en_vivo:
+            mentor, aprendiz = personas[en_vivo["mentor"]], personas[en_vivo["aprendiz"]]
+            relevo.crear_relevo(conn, _responsable_distinto(conn, mentor, aprendiz), saberes[en_vivo["saber"]],
+                                mentor, aprendiz)
     finally:
         if anterior is None:
             os.environ.pop("RELEVO_SIN_INTERNET", None)
         else:
             os.environ["RELEVO_SIN_INTERNET"] = anterior
+    return True
 
 
 def _borrar_datos() -> None:
@@ -168,29 +129,41 @@ def _borrar_datos() -> None:
         shutil.rmtree(config.EVIDENCIAS_DIR)
 
 
+def _argumento(nombre: str) -> str | None:
+    if nombre in sys.argv:
+        i = sys.argv.index(nombre)
+        return sys.argv[i + 1] if i + 1 < len(sys.argv) else None
+    return None
+
+
 if __name__ == "__main__":
     from core import calculos, db
 
+    if "--lista" in sys.argv:
+        for pl in procesos.listar_plantillas():
+            print(f"  {pl['id']:<22} {pl['nombre_plantilla']} ({pl['sector']})")
+        sys.exit(0)
+    plantilla_elegida = _argumento("--plantilla")
     if "--desde-cero" in sys.argv:
         try:
             _borrar_datos()
         except PermissionError:
             sys.exit("No se pudo borrar data/: cierra la app de Streamlit y vuelve a intentarlo.")
-        print(f"Se borró {config.DATA_DIR}")
+        print(f"Se borró la base de {config.DATA_DIR}")
 
     conexion = db.conectar()
-    if cargar_escenario(conexion):
-        print("Escenario demo cargado (datos ilustrativos).")
+    if cargar_escenario(conexion, plantilla_elegida):
+        empresa = repositorio.obtener_empresa(conexion)
+        print(f"Escenario demo cargado: {empresa['nombre']} (datos ilustrativos).")
     else:
-        print("La base ya tenía aportes; no se cargó el escenario. Usa --desde-cero para empezar de nuevo.")
+        print("La base ya tenía una empresa; no se cargó nada. Usa --desde-cero para empezar de nuevo.")
     b = calculos.indicadores_empresa(conexion)
+    r = calculos.indicadores_relevo(conexion)
     print(f"  Conocimiento respaldado: {calculos.formato_porcentaje(b['icc_verificado'])} comprobado "
           f"· {calculos.formato_porcentaje(b['icc_declarado'])} declarado")
-    print(f"  Dependencias críticas: {b['dependencias_verificadas']} comprobadas "
-          f"· {b['dependencias_declaradas']} declaradas")
-    print(f"  Capital en riesgo: {calculos.formato_pesos(b['capital_riesgo_total'])}")
-    print(f"  Ahorro comprobado: {calculos.formato_pesos(b['ahorro_comprobado'])}")
-    r = calculos.indicadores_relevo(conexion)
+    print(f"  Dependencias críticas: {b['dependencias_verificadas']} · Capital en riesgo: "
+          f"{calculos.formato_pesos(b['capital_riesgo_total'])}")
     print(f"  Relevos: {r['relevos_completados']} completado(s), {r['relevos_activos']} en curso · "
-          f"riesgo eliminado {calculos.formato_pesos(r['riesgo_eliminado_cop'])} · "
-          f"lagunas abiertas {r['lagunas_abiertas']}")
+          f"riesgo eliminado {calculos.formato_pesos(r['riesgo_eliminado_cop'])} · lagunas abiertas {r['lagunas_abiertas']}")
+    for p in calculos.cobertura_procesos(conexion):
+        print(f"  Proceso «{p['nombre']}»: {calculos.formato_porcentaje(p['porcentaje_documentado'], 0)} documentado")

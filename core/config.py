@@ -1,4 +1,6 @@
-"""Configuración central de SIGCI: rutas, parámetros de cálculo, escalas y paleta.
+"""Configuración central de Relevo (antes SIGCI): rutas, parámetros de cálculo, escalas y paleta.
+
+Aquí no vive ningún dato de una empresa o sector en particular: esos datos están en plantillas/.
 
 Todas las rutas se construyen con pathlib a partir de este archivo, para que la app
 funcione aunque la carpeta del proyecto tenga espacios en el nombre.
@@ -64,10 +66,10 @@ COMPONENTES = {
     "relacional": "Relaciones con clientes y aliados",
 }
 TIPOS_APORTE = {
-    "se_hacer": ("Algo que sé hacer", "Ej.: cómo dejo lista la tostadora antes del primer lote."),
-    "solucion": ("Una solución", "Ej.: qué hice cuando la trilladora se atascó."),
+    "se_hacer": ("Algo que sé hacer", "Ej.: cómo dejo listo el equipo antes de empezar el turno."),
+    "solucion": ("Una solución", "Ej.: qué hice cuando una máquina o un sistema falló."),
     "mejora": ("Una mejora", "Ej.: cambié el orden de los formularios y ahorro media hora."),
-    "ensene": ("Algo que enseñé", "Ej.: le mostré a un compañero cómo llenar el DEX."),
+    "ensene": ("Algo que enseñé", "Ej.: le mostré a un compañero cómo llenar un formato clave."),
 }
 ESTADOS_APORTE = {
     "en_revision": "En revisión",
@@ -77,9 +79,11 @@ ESTADOS_APORTE = {
 ACCIONES_BITACORA = ("crear", "modificar", "adjuntar", "validar", "rechazar", "cerrar_accion")
 
 # --- Piloto ------------------------------------------------------------------
-EMPRESA_PILOTO = "Café Altura S.A.S."
 ETIQUETA_PILOTO = "Datos ilustrativos"
 PIN_PILOTO = "1234"
+NOTA_PILOTO = "Carga del piloto (datos ilustrativos)"  # marca en la bitácora
+PLANTILLA_PREDETERMINADA = "cafe_exportadora"
+PLANTILLAS_DIR = BASE_DIR / "plantillas"
 
 SEMAFORO_ETIQUETA = {"rojo": "🔴 Alto", "amarillo": "🟠 Medio", "verde": "🟢 Bajo"}
 COMPONENTES_CORTO = {"humano": "Personas", "estructural": "Procesos", "relacional": "Relaciones"}
@@ -140,4 +144,19 @@ PREGUNTAS_CAFE_GUION = (
     "¿Qué errores son comunes y cómo los evitas?",
     "¿Qué truco o detalle sabes tú que no está escrito en ningún lado?",
     "¿Cómo sabes que la tarea quedó bien hecha?",
+)
+
+# --- Mapa de procesos: niveles de respaldo de un paso (de menor a mayor) --------------
+NIVELES_RESPALDO = ("sin_respaldo", "declarado", "documentado", "probado")
+RESPALDO_ETIQUETA = {
+    "sin_respaldo": "🔴 Sin respaldo",
+    "declarado": "🟠 Alguien lo sabe",
+    "documentado": "🟢 Documentado",
+    "probado": "🏅 Probado",
+}
+RESPALDO_AYUDA = (
+    "🔴 Sin respaldo: nadie con nivel 2 o más en los saberes del paso. "
+    "🟠 Alguien lo sabe: hay quien lo hace, pero no está escrito. "
+    "🟢 Documentado: un procedimiento validado cubre el paso (confirmado por un responsable). "
+    "🏅 Probado: además, alguien lo aprendió en un relevo y aprobó el simulacro."
 )

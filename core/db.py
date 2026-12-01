@@ -92,6 +92,7 @@ COLUMNAS_RELEVO = [
     ("persona", "acepta_pacto", "INTEGER DEFAULT 0"),
     ("persona", "fecha_pacto", "TEXT"),
     ("empresa", "porcentaje_bono", "REAL NOT NULL DEFAULT 0.05"),
+    ("empresa", "descripcion", "TEXT"),
 ]
 
 TABLAS_RELEVO = """
@@ -132,6 +133,21 @@ CREATE TABLE IF NOT EXISTS reconocimiento (id INTEGER PRIMARY KEY,
   tipo TEXT NOT NULL CHECK (tipo IN ('bono','titulo_mentor')), monto_cop REAL, reduccion_riesgo_cop REAL,
   estado TEXT NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente','pagado')),
   creado_en TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS proceso (id INTEGER PRIMARY KEY, nombre TEXT NOT NULL, descripcion TEXT, area TEXT,
+  responsable_id INTEGER REFERENCES persona(id), creado_en TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS actividad (id INTEGER PRIMARY KEY,
+  proceso_id INTEGER NOT NULL REFERENCES proceso(id), orden INTEGER NOT NULL DEFAULT 1,
+  nombre TEXT NOT NULL, descripcion TEXT, creado_en TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS actividad_saber (id INTEGER PRIMARY KEY,
+  actividad_id INTEGER NOT NULL REFERENCES actividad(id), saber_id INTEGER NOT NULL REFERENCES saber(id),
+  UNIQUE (actividad_id, saber_id));
+CREATE TABLE IF NOT EXISTS cobertura (id INTEGER PRIMARY KEY,
+  actividad_id INTEGER NOT NULL REFERENCES actividad(id), procedimiento_id INTEGER REFERENCES procedimiento(id),
+  persona_id INTEGER REFERENCES persona(id), fragmento TEXT,
+  modo TEXT NOT NULL DEFAULT 'manual' CHECK (modo IN ('ia','sin_internet','manual')),
+  confirmada INTEGER NOT NULL DEFAULT 0, creado_en TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TRIGGER IF NOT EXISTS cobertura_sin_borrado BEFORE DELETE ON cobertura
+BEGIN SELECT RAISE(ABORT, 'La cobertura no se puede borrar'); END;
 CREATE TRIGGER IF NOT EXISTS procedimiento_contenido_inmutable BEFORE UPDATE OF contenido_md, version ON procedimiento
 BEGIN SELECT RAISE(ABORT, 'Un procedimiento no se edita: se crea una version nueva'); END;
 """

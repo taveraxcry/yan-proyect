@@ -14,10 +14,11 @@ if __package__ in (None, ""):
 
 from core import config, repositorio  # noqa: E402
 
-NOTA = "Carga del piloto (datos ilustrativos)"
+NOTA = config.NOTA_PILOTO
+NOMBRE_EMPRESA = "Café Altura S.A.S."
 
 EMPRESA = {
-    "nombre": config.EMPRESA_PILOTO,
+    "nombre": NOMBRE_EMPRESA,
     "sector": "Exportadora de café especial",
     "num_empleados": 9,
     "valor_hora": 25000,

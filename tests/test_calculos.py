@@ -439,7 +439,7 @@ def test_ahorro_coincide_con_acciones_de_gemini(conn_piloto):
 
 # --- Bloque 7: escenario demo -------------------------------------------------------------
 
-def test_escenario_demo_de_relevo(conn, monkeypatch):
+def test_escenario_demo_de_la_plantilla_predeterminada(conn, monkeypatch):
     from core import relevo
     from seed.escenario_demo import cargar_escenario
 
@@ -447,19 +447,14 @@ def test_escenario_demo_de_relevo(conn, monkeypatch):
     assert cargar_escenario(conn) is True
     assert cargar_escenario(conn) is False  # no se duplica
     assert all(p["acepta_pacto"] for p in repositorio.listar_personas(conn))
-    b = calculos.indicadores_empresa(conn)
-    assert b["icc_verificado"] == pytest.approx(690 / 47)            # 14,7 %
-    assert b["capital_riesgo_total"] == pytest.approx(114_425_000)
-    assert b["dependencias_verificadas"] == 7
-    assert b["ahorro_comprobado"] == pytest.approx(350_000)
     r = calculos.indicadores_relevo(conn)
     assert (r["relevos_completados"], r["relevos_activos"], r["lagunas_abiertas"]) == (1, 1, 1)
-    assert r["bonos_pagados_cop"] == pytest.approx(150_000) and r["bonos_pendientes_cop"] == 0
-    assert r["riesgo_eliminado_cop"] == pytest.approx(3_000_000)      # SAB-005: $3.400.000 → $400.000
-    demo = repositorio.listar_relevos(conn, estado="cafe")
-    assert [(d["saber_codigo"], d["mentor_nombre"], d["aprendiz_nombre"]) for d in demo] == [("SAB-001", "Andrés", "Felipe")]
-    assert repositorio.obtener_dominio(conn, _saber(conn, "SAB-001")["id"], _id_persona(conn, "Felipe")) is None
-    assert relevo.capital_riesgo_inicial(conn, demo[0]["id"]) == pytest.approx(16_150_000)
+    assert r["bonos_pagados_cop"] == pytest.approx(r["riesgo_eliminado_cop"] * 0.05)
+    demo = repositorio.listar_relevos(conn, estado="cafe")[0]
+    # El aprendiz del relevo en vivo todavía no está comprobado en ese saber: la demo lo comprueba en vivo.
+    dom = repositorio.obtener_dominio(conn, demo["saber_id"], demo["aprendiz_id"])
+    assert dom is None or not dom["verificado"]
+    assert relevo.capital_riesgo_inicial(conn, demo["id"]) > 0
 
 
 # --- Noche: evolución de la solidez, búsqueda y bloqueo de PIN ------------------------------

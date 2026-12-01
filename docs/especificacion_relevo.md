@@ -107,3 +107,44 @@ Autónomo, sin pedirme confirmación. Decide lo más simple y anótalo en docs/n
 6. Relevos (responsable) + Inventario.
 7. Escenario demo + demo completa.
 8. Cierre: suite completa 3 veces, python -m seed.escenario_demo --desde-cero, commit y docs/resumen_relevo_claude.md con una lista de verificación de 10 minutos para el navegador.
+
+=== MAPA DE PROCESOS Y RELEVO PARA CUALQUIER EMPRESA (segunda parte) ===
+Nueva funcionalidad: mapa de procesos con cobertura de conocimiento, y que Relevo sirva para CUALQUIER empresa (no solo exportadoras). Gemini está haciendo en paralelo: ia.mapear_procedimiento, ia.sugerir_procesos, ia.sugerir_saberes, las 5 plantillas JSON en plantillas/ (carpeta suya), la sección de procesos del Balance y del PDF, y la documentación.
+
+1. Tablas (migración sin borrar datos):
+   - proceso: id, nombre, descripcion, area, responsable_id, creado_en
+   - actividad: id, proceso_id, orden INTEGER, nombre, descripcion, creado_en
+   - actividad_saber: id, actividad_id, saber_id, UNIQUE(actividad_id, saber_id)
+   - cobertura: id, actividad_id, procedimiento_id, persona_id (autor), fragmento TEXT, modo ('ia' | 'sin_internet' | 'manual'), confirmada INTEGER DEFAULT 0, creado_en. Es el registro de qué pasos respaldó cada persona; nunca se borra.
+   Todo por el repositorio y la bitácora.
+2. Cálculos (core/calculos.py, con pruebas):
+   - nivel_respaldo_actividad:
+     - 'sin_respaldo': ningún saber ligado con alguien de nivel >= 2;
+     - 'declarado': hay quien lo sabe, sin cobertura confirmada de un procedimiento validado;
+     - 'documentado': con cobertura confirmada de un procedimiento validado;
+     - 'probado': además, algún relevo de un saber ligado terminó con simulacro aprobado.
+   - cobertura_proceso(conn, proceso_id) -> {porcentaje_documentado, porcentaje_probado, actividades: [...], capital_riesgo (saberes ligados sin duplicar), paso_mas_debil}
+   - cobertura_procesos(conn) -> list
+3. Flujo:
+   - Cuando el responsable valida un procedimiento en Validar, llama a ia.mapear_procedimiento con las actividades ligadas al saber, guarda las coberturas propuestas y el responsable las confirma con casillas. Si la función aún no existe, permite marcar la cobertura a mano.
+   - Al iniciar un café, pasa en el dict saber la lista "actividades_pendientes" (actividades ligadas que aún no están documentadas).
+4. Configuración de empresa para cualquier sector: una página "Configurar empresa" (responsable), que también aparece como asistente la primera vez si la base no tiene procesos. Pasos:
+   a) Datos de la empresa (nombre, sector, descripción libre, empleados, valor hora, costo por día de parada).
+   b) Elegir cómo crear los procesos: "Usar una plantilla de mi sector" (lista de plantillas/*.json), "Que la IA me sugiera procesos" (ia.sugerir_procesos) o "Crearlos yo".
+   c) Revisar y editar procesos y pasos antes de guardar.
+   d) Para cada proceso, sugerir saberes (ia.sugerir_saberes) o crearlos a mano, y ligarlos a los pasos.
+   e) Registrar personas y su nivel en cada saber.
+   Todo editable después.
+5. Página pages/10_Procesos.py (responsable):
+   - Crear y editar procesos, pasos y ligas con saberes.
+   - Mapa visual: cada proceso como una fila de pasos con el semáforo de respaldo, el % de cobertura y el capital en riesgo.
+   - Al abrir un paso: saberes ligados, quién lo respaldó y cuándo, el fragmento del procedimiento y las evidencias.
+   En Mis relevos y en la hoja de vida de la persona: "Pasos de procesos que respaldaste".
+6. Escenario demo genérico:
+   - seed/escenario_demo.py debe cargar cualquier plantilla de plantillas/ con --plantilla <id> (por defecto cafe_exportadora).
+   - Arma el escenario a partir de la sección "demo" del JSON: relevo pasado completo con bono pagado, relevo en vivo en estado 'cafe', la laguna y las coberturas del relevo pasado.
+   - Sigue funcionando con --desde-cero.
+   - Si plantillas/ todavía no existe, conserva el piloto actual como respaldo.
+   - Quita del código cualquier dato o texto amarrado a café o exportación; solo puede vivir en las plantillas.
+   - Actualiza tests/test_demo_completa.py para que corra la demo en vivo con al menos 2 plantillas distintas, en modo sin internet, y verifique que al validar el procedimiento sube la cobertura del proceso correspondiente.
+7. Cierre: suite completa 3 veces, python -m seed.escenario_demo --desde-cero, commit, y actualiza docs/resumen_relevo_claude.md y su lista de verificación. Anota en docs/notas_claude.md las cifras de la demo de cada plantilla para Gemini.

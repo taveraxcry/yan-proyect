@@ -305,6 +305,77 @@ def resumen_relevo(
 
 
 # ---------------------------------------------------------------------------
+# Mapa de procesos: respaldo de cada paso y cobertura de cada proceso
+# ---------------------------------------------------------------------------
+
+def nivel_respaldo_actividad(niveles_dominio: Iterable[int], coberturas: Iterable[Mapping[str, Any]],
+                             relevo_probado: bool) -> str:
+    """Nivel de respaldo de un paso.
+
+    - 'sin_respaldo': ningún saber ligado con alguien de nivel >= 2;
+    - 'declarado': hay quien lo sabe, sin cobertura confirmada de un procedimiento validado;
+    - 'documentado': con cobertura confirmada de un procedimiento validado;
+    - 'probado': además, algún relevo de un saber ligado terminó con simulacro aprobado.
+    """
+    documentado = any(c.get("confirmada") and c.get("procedimiento_estado") == "validado" for c in coberturas)
+    if documentado:
+        return "probado" if relevo_probado else "documentado"
+    if any(n >= config.NIVEL_MINIMO_DOMINIO for n in niveles_dominio):
+        return "declarado"
+    return "sin_respaldo"
+
+
+def resumen_coberturas(datos: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """Cobertura de cada proceso a partir de filas crudas (función pura).
+
+    Por proceso: porcentaje_documentado, porcentaje_probado, actividades (con su nivel),
+    capital_riesgo (de sus saberes ligados, sin contar dos veces un saber) y paso_mas_debil.
+    """
+    saberes_por_act: dict[int, list[int]] = {}
+    for liga in datos["ligas"]:
+        saberes_por_act.setdefault(liga["actividad_id"], []).append(liga["saber_id"])
+    niveles_por_saber: dict[int, list[int]] = {}
+    for d in datos["dominios"]:
+        niveles_por_saber.setdefault(d["saber_id"], []).append(int(d["nivel"]))
+    cob_por_act: dict[int, list] = {}
+    for c in datos["coberturas"]:
+        cob_por_act.setdefault(c["actividad_id"], []).append(c)
+    completos = set(datos["saberes_con_relevo_completo"])
+    capital = datos["capital_por_saber"]
+    orden_nivel = {n: i for i, n in enumerate(config.NIVELES_RESPALDO)}
+
+    resultado = []
+    for proc in datos["procesos"]:
+        acts = [a for a in datos["actividades"] if a["proceso_id"] == proc["id"]]
+        filas = []
+        for a in acts:
+            saberes = saberes_por_act.get(a["id"], [])
+            nivel = nivel_respaldo_actividad(
+                [n for s in saberes for n in niveles_por_saber.get(s, [])],
+                cob_por_act.get(a["id"], []), any(s in completos for s in saberes))
+            filas.append({
+                "id": a["id"], "orden": a["orden"], "nombre": a["nombre"], "descripcion": a.get("descripcion"),
+                "saber_ids": saberes, "nivel": nivel,
+                "capital_riesgo": sum(capital.get(s, 0.0) for s in set(saberes)),
+            })
+        total = len(filas)
+        documentadas = sum(1 for f in filas if f["nivel"] in ("documentado", "probado"))
+        probadas = sum(1 for f in filas if f["nivel"] == "probado")
+        saberes_proceso = {s for f in filas for s in f["saber_ids"]}
+        debil = min(filas, key=lambda f: (orden_nivel[f["nivel"]], -f["capital_riesgo"], f["orden"]), default=None)
+        resultado.append({
+            "id": proc["id"], "nombre": proc["nombre"], "area": proc.get("area"),
+            "responsable_nombre": proc.get("responsable_nombre"),
+            "porcentaje_documentado": documentadas / total * 100 if total else 0.0,
+            "porcentaje_probado": probadas / total * 100 if total else 0.0,
+            "actividades": filas,
+            "capital_riesgo": sum(capital.get(s, 0.0) for s in saberes_proceso),
+            "paso_mas_debil": debil,
+        })
+    return resultado
+
+
+# ---------------------------------------------------------------------------
 # Atajos con conexión (firmas acordadas con Gemini). Leen con core/repositorio.py
 # y calculan con las funciones puras de arriba.
 # ---------------------------------------------------------------------------
@@ -315,6 +386,23 @@ def tabla_saberes(conn: "sqlite3.Connection") -> list[dict[str, Any]]:
     from core import repositorio  # import local: repositorio importa este módulo
 
     return repositorio.evaluaciones(conn)
+
+
+def cobertura_procesos(conn: "sqlite3.Connection") -> list[dict[str, Any]]:
+    """Cobertura de conocimiento de todos los procesos (ver resumen_coberturas)."""
+    from core import repositorio
+
+    return resumen_coberturas(repositorio.datos_cobertura(conn))
+
+
+def cobertura_proceso(conn: "sqlite3.Connection", proceso_id: int) -> dict[str, Any] | None:
+    """{porcentaje_documentado, porcentaje_probado, actividades, capital_riesgo, paso_mas_debil} de un proceso."""
+    return next((p for p in cobertura_procesos(conn) if p["id"] == proceso_id), None)
+
+
+def niveles_actividades(conn: "sqlite3.Connection") -> dict[int, str]:
+    """{actividad_id: nivel de respaldo} de todos los pasos."""
+    return {a["id"]: a["nivel"] for p in cobertura_procesos(conn) for a in p["actividades"]}
 
 
 def indicadores_relevo(conn: "sqlite3.Connection") -> dict[str, Any]:
