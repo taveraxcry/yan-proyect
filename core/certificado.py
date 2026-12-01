@@ -10,9 +10,9 @@ from fpdf import FPDF
 
 from core import calculos, config, repositorio
 
-_RGB_PRIMARIO = (0, 128, 128)     # #008080
-_RGB_ACENTO = (229, 169, 60)      # #E5A93C
-_RGB_TEXTO = (10, 37, 64)         # #0A2540
+_RGB_PRIMARIO = (30, 58, 138)    # #1E3A8A
+_RGB_ACENTO = (37, 99, 235)      # #2563EB
+_RGB_TEXTO = (15, 23, 42)        # #0F172A
 _RGB_GRIS = (100, 116, 139)
 
 _CANDIDATOS_FUENTE = (

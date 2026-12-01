@@ -18,7 +18,7 @@ def conn(tmp_path, monkeypatch):
     conexion = db.conectar()
     from seed.escenario_demo import cargar_escenario
 
-    cargar_escenario(conexion)
+    cargar_escenario(conexion, "cafe_exportadora")
     yield conexion
     conexion.close()
 
@@ -305,3 +305,49 @@ def test_compartir_algo_que_se_guarda_procedimiento_con_autoria(conn):
     assert any(p["autor_id"] == diana and p["estado"] == "aprobado_autor" for p in pendientes)
     m_laura = conversacion.abrir(conn, laura)
     assert "Diana documentó" in _texto(m_laura)
+
+
+# --- Especialistas de Negocios Internacionales (Exportadora Andina S.A.S.) ------------------------------
+
+def test_especialistas_negocios_internacionales_y_documentacion_en_vivo(tmp_path, monkeypatch):
+    from core import especialistas
+    from seed.escenario_demo import cargar_escenario
+
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(config, "DB_PATH", tmp_path / "sigci.db")
+    monkeypatch.setattr(config, "EVIDENCIAS_DIR", tmp_path / "evidencias")
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    monkeypatch.setenv("RELEVO_SIN_INTERNET", "1")
+    c = db.conectar()
+    try:
+        assert cargar_escenario(c)  # plantilla predeterminada: negocios_internacionales
+        assert repositorio.obtener_empresa(c)["nombre"] == "Exportadora Andina S.A.S."
+        esps = especialistas.listar_especialistas(c)
+        assert len(esps) == 6
+        por_nombre = {e["nombre"]: e for e in esps}
+        andres = por_nombre["Andrés Gómez"]
+        camila = por_nombre["Camila Restrepo"]
+
+        # 4 procedimientos internos validados al arrancar
+        assert len(repositorio.procedimientos_validados(c)) == 4
+
+        # Andrés tiene procedimiento interno validado -> cita autoría interna
+        r_int = conversacion.conversar_con_especialista(c, andres["id"], andres["id"], "¿Cómo tramito el DEX ante la DIAN?")
+        assert "📌 Procedimiento interno documentado por Andrés Gómez." in r_int["texto"]
+
+        # Camila aún no tiene procedimiento interno -> guía general de referencia (nunca 'no sé')
+        r_gen = conversacion.conversar_con_especialista(c, andres["id"], camila["id"], "¿Cómo saco un certificado de origen?")
+        assert "ℹ️ Guía general de referencia" in r_gen["texto"]
+        assert "Todavía no lo tengo" not in r_gen["texto"]
+
+        # Documentar en vivo para Camila reduce el Capital en Riesgo en el Panel
+        riesgo_antes = calculos.indicadores_empresa(c)["capital_riesgo_total"]
+        res_doc = conversacion.documentar_proceso_en_vivo(
+            c,
+            autor_id=camila["id"],
+            texto="Primero radico la declaración juramentada de origen en la DIAN y luego emito el certificado preferencial del TLC.",
+        )
+        assert res_doc["validado"] is True
+        assert res_doc["despues"]["capital_riesgo_total"] < riesgo_antes
+    finally:
+        c.close()

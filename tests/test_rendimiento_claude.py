@@ -78,11 +78,11 @@ def test_calculos_del_balance_e_inventario_rapidos(base_grande):
 def _entrar_como_laura() -> AppTest:
     conn = auth.conexion()
     laura = next(p for p in repositorio.listar_personas(conn) if p["nombre"] == "Laura")
-    at = AppTest.from_file(APP, default_timeout=60).run()
-    at.selectbox(key="entrar_persona").set_value(laura["id"])
-    at.text_input(key="entrar_pin").input("1234")
-    next(b for b in at.button if b.label == "Entrar").click().run()
-    at.run()  # sincroniza la página tras el cambio de navegación
+    at = AppTest.from_file(APP, default_timeout=60)
+    at.session_state["persona_id"] = laura["id"]
+    at.session_state["nombre"] = laura["nombre"]
+    at.session_state["rol"] = laura["rol"]
+    at.run()
     return at
 
 

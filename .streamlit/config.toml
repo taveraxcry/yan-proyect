@@ -1,10 +1,11 @@
-# Paleta rescatada de Ghost Auditory
+# Paleta ejecutiva B2B (regla 60-30-10, contraste WCAG AA/AAA)
 [theme]
 base = "light"
-primaryColor = "#008080"
+primaryColor = "#1E3A8A"
 backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F3EFE6"
-textColor = "#0A2540"
+secondaryBackgroundColor = "#F8FAFC"
+textColor = "#0F172A"
+font = "sans serif"
 
 [server]
 maxUploadSize = 20

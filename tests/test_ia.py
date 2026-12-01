@@ -245,3 +245,37 @@ def test_responder_consulta_saludo_no_registra_laguna():
     assert res["es_laguna"] is False
     assert res.get("es_saludo") is True
     assert res["fuentes"] == []
+
+
+def test_responder_como_especialista_interno_general_y_saludo():
+    esp = {
+        "id": 2,
+        "nombre": "Andrés Gómez",
+        "cargo": "Especialista en Aduanas y Exportaciones",
+        "area": "Aduanas",
+        "etiqueta_corta": "Aduanas y DEX",
+        "guia_referencia": "Valida la subpartida arancelaria de 10 dígitos y radica la SAE en MUISCA.",
+    }
+    procs = [
+        {
+            "id": 1,
+            "saber_id": 1,
+            "saber": "Tramitar el DEX y declaraciones ante la DIAN",
+            "autor": "Andrés Gómez",
+            "autor_id": 2,
+            "contenido_md": "1. Verificar factura y peso neto.\n2. Radicar la SAE en MUISCA con la agencia de aduanas.",
+        }
+    ]
+
+    r_sal = ia.responder_como_especialista("Hola", esp, procs)
+    assert r_sal["es_saludo"] is True
+    assert "Andrés Gómez" in r_sal["respuesta"]
+
+    r_int = ia.responder_como_especialista("¿Cómo radico la SAE y el DEX en MUISCA?", esp, procs)
+    assert r_int["uso_interno"] is True
+    assert "📌 Procedimiento interno documentado por Andrés Gómez." in r_int["respuesta"]
+
+    r_gen = ia.responder_como_especialista("¿Qué es un régimen de zona franca?", esp, [])
+    assert r_gen["uso_interno"] is False
+    assert "ℹ️ Guía general de referencia" in r_gen["respuesta"]
+    assert "Todavía no lo tengo" not in r_gen["respuesta"]

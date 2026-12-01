@@ -23,7 +23,7 @@ def conn(tmp_path, monkeypatch):
 
 @pytest.fixture
 def conn_plantilla(conn):
-    procesos.aplicar_plantilla(conn, procesos.cargar_plantilla(config.PLANTILLA_PREDETERMINADA))
+    procesos.aplicar_plantilla(conn, procesos.cargar_plantilla("cafe_exportadora"))
     return conn
 
 

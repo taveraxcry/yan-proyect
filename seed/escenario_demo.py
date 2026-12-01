@@ -97,6 +97,21 @@ def cargar_escenario(conn: sqlite3.Connection, plantilla_id: str | None = None) 
             repositorio.aceptar_pacto(conn, persona_id)
 
         demo = plantilla.get("demo") or {}
+        for item in demo.get("procedimientos_iniciales") or []:
+            saber_id = saberes.get(item["saber"])
+            autor_id = personas.get(item["autor"])
+            if not saber_id or not autor_id:
+                continue
+            validador = _responsable_distinto(conn, autor_id)
+            proc_id = relevo.crear_procedimiento_libre(conn, autor_id, saber_id, item["contenido_md"])
+            relevo.aprobar_procedimiento(conn, autor_id, proc_id)
+            validacion = relevo.validar_procedimiento(conn, validador, proc_id)
+            for cid in validacion["coberturas_propuestas"]:
+                repositorio.confirmar_cobertura(conn, validador, cid)
+            if not validacion["coberturas_propuestas"]:
+                for act in repositorio.actividades_de_saber(conn, saber_id):
+                    relevo.cubrir_a_mano(conn, validador, proc_id, act["id"], act["descripcion"])
+
         pasado, en_vivo = demo.get("relevo_pasado"), demo.get("relevo_en_vivo")
         if pasado:
             mentor, aprendiz = personas[pasado["mentor"]], personas[pasado["aprendiz"]]

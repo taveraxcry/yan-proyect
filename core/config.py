@@ -38,13 +38,17 @@ MAX_BYTES_ARCHIVO = 20 * 1024 * 1024
 EXT_FOTO = ("jpg", "jpeg", "png", "heic")
 EXT_AUDIO = ("m4a", "mp3", "wav")
 
-# --- Paleta (rescatada de Ghost Auditory) ------------------------------------
-COLOR_ROJO = "#D32F2F"
-COLOR_AMARILLO = "#F57C00"
-COLOR_VERDE = "#388E3C"
-COLOR_PRIMARIO = "#008080"
-COLOR_ACENTO = "#E5A93C"
-COLOR_TEXTO = "#0A2540"
+# --- Paleta ejecutiva B2B (60-30-10, WCAG AA/AAA) ----------------------------
+COLOR_ROJO = "#DC2626"       # Carmesí profesional (riesgo crítico)
+COLOR_AMARILLO = "#D97706"   # Ámbar sobrio (alertas / pendientes)
+COLOR_VERDE = "#059669"      # Verde esmeralda (respaldado / en línea)
+COLOR_PRIMARIO = "#1E3A8A"   # Azul marino institucional (autoridad / acción)
+COLOR_ACENTO = "#2563EB"     # Azul zafiro (foco / interacciones)
+COLOR_TEXTO = "#0F172A"      # Pizarra oscuro (texto principal)
+COLOR_SUBTEXTO = "#475569"   # Pizarra medio (subtítulos)
+COLOR_FONDO = "#FFFFFF"      # Blanco limpio (60 % dominante)
+COLOR_PANEL = "#F8FAFC"      # Pizarra muy claro (30 % barra lateral)
+COLOR_BORDE = "#E2E8F0"      # Borde sutil
 
 # --- Escalas y textos ----------------------------------------------------------
 ESCALA_DOMINIO = {
@@ -82,7 +86,7 @@ ACCIONES_BITACORA = ("crear", "modificar", "adjuntar", "validar", "rechazar", "c
 ETIQUETA_PILOTO = "Datos ilustrativos"
 PIN_PILOTO = "1234"
 NOTA_PILOTO = "Carga del piloto (datos ilustrativos)"  # marca en la bitácora
-PLANTILLA_PREDETERMINADA = "cafe_exportadora"
+PLANTILLA_PREDETERMINADA = "negocios_internacionales"
 PLANTILLAS_DIR = BASE_DIR / "plantillas"
 
 SEMAFORO_ETIQUETA = {"rojo": "🔴 Alto", "amarillo": "🟠 Medio", "verde": "🟢 Bajo"}

@@ -240,3 +240,18 @@ El código de `app.py`, `pages/1_Aportar.py`, `pages/2_Inventario.py` y `pages/3
   - Modo libre sin hoja en blanco: 3 botones compactos de preguntas sugeridas sobre saberes reales de la empresa.
   - Botones de respuesta rápida compactos alineados a la izquierda (`width="content"` en `st.container(horizontal=True)`).
 - **Pruebas:** actualizadas y ampliadas (`tests/test_ia.py`, `tests/test_conversacion.py`, `tests/test_interfaz_claude.py`) con cobertura para saludos/preguntas en café, directorio de expertos sin cambio de sesión, sugerencias en modo libre y aporte proactivo con autoría.
+
+---
+
+## 16. Chat de Especialistas en Negocios Internacionales + Ingeniería de Color B2B + Producción — LISTO ✅
+
+- **Escenario demo de Negocios Internacionales ([plantillas/negocios_internacionales.json](file:///c:/Users/estad/OneDrive/Escritorio/tavera%20work/proyecto%20yanki/plantillas/negocios_internacionales.json), `seed/escenario_demo.py`, `core/especialistas.py`):**
+  - Empresa predeterminada **Exportadora Andina S.A.S.** con los 6 especialistas (*Andrés Gómez — Aduanas y DEX*, *Camila Restrepo — Origen y TLC*, *Mateo Vargas — Logística e Incoterms*, *Sofía Mendoza — Divisas y Pagos*, *Julián Ortiz — VUCE / INVIMA / ICA*, *Valentina Cruz — Negociación Comercial*) y *Laura* como Gerente General.
+  - 4 procedimientos internos validados al arrancar (`SAB-001`, `SAB-003`, `SAB-004`, `SAB-006`) y 2 saberes críticos pendientes de documentar (`SAB-002`, `SAB-005`) para mostrar Capital en Riesgo real y demostración en vivo.
+- **Interfaz directa estilo WhatsApp Corporativo (`app.py`, `pages/0_Chat.py`):**
+  - Entrada directa al Chat sin pantalla bloqueante de PIN; barra lateral con los 6 especialistas, `✨ Documentar un proceso` (texto o audio con actualización en tiempo real del Panel) y `📊 Panel de Gerencia`.
+  - Cabecera ejecutiva con estado *● En línea · Asistente entrenado*, historial persistido por contacto en SQLite y 3 chips compactos de preguntas frecuentes por especialidad.
+- **IA real por especialista (`core/ia.py`, `core/conversacion.py`):**
+  - `ia.responder_como_especialista` (Groq `openai/gpt-oss-120b` con fallback a `openai/gpt-oss-20b` y `qwen/qwen3.8-27b`) responde siempre útil en español colombiano neutro, citando `📌 Procedimiento interno documentado por <Nombre>.` o `ℹ️ Guía general de referencia...` según corresponda.
+- **Ingeniería de color B2B (60-30-10, WCAG AA/AAA):**
+  - Retirado 100 % el tema beige/crema y teal de Ghost Auditory en `.streamlit/config.toml`, `core/config.py`, `core/reporte_pdf.py` y `core/certificado.py`; aplicada paleta Blanco `#FFFFFF` + Slate `#F8FAFC`/`#0F172A` + Azul Marino `#1E3A8A` + Zafiro `#2563EB` + semánticos desaturados (`#059669`, `#D97706`, `#DC2626`).

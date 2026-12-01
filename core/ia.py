@@ -795,6 +795,173 @@ def responder_consulta(
     }
 
 
+def responder_como_especialista(
+    pregunta: str,
+    especialista: dict[str, Any],
+    procedimientos_internos: list[dict[str, Any]],
+    historial_chat: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Asistente IA por rol de especialista en Negocios Internacionales.
+
+    Regla de oro:
+    - Responde SIEMPRE útil y claro en español colombiano neutro (máx. 6-8 líneas).
+    - Si existe procedimiento interno de ese experto -> cita:
+      «📌 Procedimiento interno documentado por <Nombre>.»
+    - Si no existe procedimiento interno -> da guía práctica en contexto colombiano y cierra con:
+      «ℹ️ Guía general de referencia. Puedes guardar el proceso interno de la empresa en «✨ Documentar un proceso».»
+    - Si es un saludo -> saluda naturalmente en primera persona como ese especialista.
+    """
+    pregunta_limpia = (pregunta or "").strip()
+    nombre = str(especialista.get("nombre") or "Especialista").strip()
+    cargo = str(especialista.get("cargo") or "Especialista").strip()
+    area = str(especialista.get("area") or "Negocios Internacionales").strip()
+    etiqueta = str(especialista.get("etiqueta_corta") or cargo).strip()
+    guia_ref = str(especialista.get("guia_referencia") or "").strip()
+
+    pie_interno = f"📌 Procedimiento interno documentado por {nombre}."
+    pie_general = (
+        "ℹ️ Guía general de referencia. Puedes guardar el proceso interno de la empresa "
+        "en «✨ Documentar un proceso»."
+    )
+
+    if not pregunta_limpia or es_saludo_o_vacio(pregunta_limpia):
+        if _obtener_api_key() and pregunta_limpia:
+            sistema = (
+                f"Eres {nombre}, {cargo} en el área de {area} ({etiqueta}) de una empresa colombiana "
+                "de Negocios Internacionales. El usuario te acaba de saludar. Responde en primera persona "
+                "con calidez y profesionalismo en español colombiano neutro (máximo 3 líneas) e invítalo "
+                "a hacerte su consulta sobre tu especialidad."
+            )
+            salida = _llamar_groq(
+                [{"role": "system", "content": sistema}, {"role": "user", "content": pregunta_limpia}],
+                esperar_json=False,
+            )
+            if salida:
+                return {
+                    "respuesta": _acortar_respuesta(salida, max_lineas=4),
+                    "fuentes": [],
+                    "uso_interno": False,
+                    "es_saludo": True,
+                    "modo": "ia",
+                }
+        return {
+            "respuesta": (
+                f"¡Hola! Qué gusto saludarte. Soy **{nombre}** ({cargo}). "
+                f"Pregúntame lo que necesites sobre {etiqueta.lower()} y te oriento paso a paso."
+            ),
+            "fuentes": [],
+            "uso_interno": False,
+            "es_saludo": True,
+            "modo": "sin_internet",
+        }
+
+    # Filtrar únicamente procedimientos internos del especialista consultado
+    tokens_preg = _tokens_clave(pregunta_limpia)
+    procs_propios = [p for p in (procedimientos_internos or []) if p.get("autor_id") == especialista.get("id")]
+    procs_evaluar = procs_propios
+
+    puntuados: list[tuple[int, dict[str, Any]]] = []
+    for p in procs_evaluar:
+        texto_p = f"{p.get('saber', '')} {p.get('contenido_md', '')}"
+        pts = len(tokens_preg & _tokens_clave(texto_p))
+        pts += 2 * len(tokens_preg & _tokens_clave(p.get("saber", "")))
+        if pts > 0:
+            puntuados.append((pts, p))
+    puntuados.sort(key=lambda x: x[0], reverse=True)
+    relevantes = [p for _, p in puntuados[:2]]
+
+    # 1. Intento con Groq real
+    if _obtener_api_key():
+        contexto_procs = (
+            "\n\n".join(
+                f"[ID={p['id']} | Saber={p.get('saber', '')} | Autor={p.get('autor', nombre)}]\n{p.get('contenido_md', '')}"
+                for p in (relevantes or procs_propios[:2])
+            )
+            if (relevantes or procs_propios)
+            else "Ningún procedimiento interno documentado todavía para este especialista."
+        )
+        sistema = (
+            f"Eres {nombre}, {cargo} del área de {area} ({etiqueta}) en Exportadora Andina S.A.S. (Colombia). "
+            "Responde SIEMPRE en primera persona, de forma práctica, precisa y clara en español colombiano neutro "
+            "(máximo 6 líneas cortas).\n"
+            "REGLAS ESTRICTAS:\n"
+            "1. Si los procedimientos internos entregados responden la pregunta, responde basándote en ellos "
+            "y marca uso_interno=true.\n"
+            "2. Si NO hay procedimiento interno que responda la pregunta, responde igualmente con una guía práctica, "
+            "correcta y útil en contexto colombiano de Negocios Internacionales (DIAN, VUCE, Banco de la República, "
+            "Incoterms 2020, TLC, etc.) y marca uso_interno=false.\n"
+            "3. NUNCA respondas que no sabes ni que no encontraste a nadie. Siempre ayuda al usuario.\n"
+            "4. NO agregues firmas ni notas al final (el sistema añade automáticamente el pie correspondiente).\n"
+            f"Procedimientos internos disponibles:\n{contexto_procs}\n\n"
+            'Devuelve SOLO JSON válido: {"respuesta": "...", "uso_interno": true}.'
+        )
+        mensajes_llm: list[dict[str, str]] = [{"role": "system", "content": sistema}]
+        for h in (historial_chat or [])[-6:]:
+            rol = "user" if h.get("autor") == "persona" else "assistant"
+            txt_h = str(h.get("texto") or "").strip()
+            if txt_h:
+                mensajes_llm.append({"role": rol, "content": txt_h[:400]})
+        mensajes_llm.append({"role": "user", "content": pregunta_limpia})
+
+        parsed = _extraer_json(_llamar_groq(mensajes_llm, esperar_json=True))
+        if parsed and isinstance(parsed.get("respuesta"), str) and parsed["respuesta"].strip():
+            uso_interno = bool(parsed.get("uso_interno", False)) and bool(relevantes or procs_propios)
+            cuerpo = _acortar_respuesta(parsed["respuesta"].strip(), max_lineas=6)
+            pie = pie_interno if uso_interno else pie_general
+            fuentes = [
+                {
+                    "procedimiento_id": p["id"],
+                    "saber": p.get("saber", ""),
+                    "autor": p.get("autor", nombre),
+                }
+                for p in (relevantes or procs_propios[:1])
+            ] if uso_interno else []
+            return {
+                "respuesta": f"{cuerpo}\n\n_{pie}_",
+                "fuentes": fuentes,
+                "uso_interno": uso_interno,
+                "es_saludo": False,
+                "modo": "ia",
+            }
+
+    # 2. Respaldo offline útil (para pruebas automáticas y sin internet)
+    if relevantes:
+        principal = relevantes[0]
+        oraciones = _extraer_oraciones(principal.get("contenido_md", ""))
+        oraciones_rank = sorted(
+            oraciones,
+            key=lambda o: len(tokens_preg & _tokens_clave(o)),
+            reverse=True,
+        )
+        extracto = oraciones_rank[:3] if oraciones_rank else [principal.get("contenido_md", "").strip()[:280]]
+        cuerpo = "\n".join(f"- {o}" for o in extracto if o)
+        return {
+            "respuesta": f"Así lo manejamos internamente en **{area}**:\n\n{cuerpo}\n\n_{pie_interno}_",
+            "fuentes": [
+                {
+                    "procedimiento_id": principal["id"],
+                    "saber": principal.get("saber", ""),
+                    "autor": principal.get("autor", nombre),
+                }
+            ],
+            "uso_interno": True,
+            "es_saludo": False,
+            "modo": "sin_internet",
+        }
+
+    cuerpo_ref = guia_ref or (
+        f"En **{area}** te recomiendo verificar primero los requisitos normativos y soportes del embarque, "
+        "validar cifras con el área financiera y documentar el paso a paso antes de cerrar la operación."
+    )
+    return {
+        "respuesta": f"{cuerpo_ref}\n\n_{pie_general}_",
+        "fuentes": [],
+        "uso_interno": False,
+        "es_saludo": False,
+        "modo": "sin_internet",
+    }
+
+
 # ---------------------------------------------------------------------------
 # 4. Simulacro práctico: generar_simulacro
 # ---------------------------------------------------------------------------

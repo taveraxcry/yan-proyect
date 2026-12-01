@@ -867,3 +867,145 @@ def _boton_simulacro(c: _Charla, accion: str, arg: str, tema: dict[str, Any]) ->
             c.decir(f"Sacaste {pct} y se necesita {round(config.UMBRAL_SIMULACRO * 100)} %. No pasa nada: ¿lo "
                     "repasamos y lo intentas otra vez?",
                     [_b("leer", "Leer otra vez"), _b("prueba", "Intentar de nuevo"), _b("mas_tarde", "Más tarde")])
+
+
+# ---------------------------------------------------------------------------
+# Chat de Especialistas (estilo WhatsApp corporativo) + Documentación en vivo
+# ---------------------------------------------------------------------------
+
+def historial_contacto(
+    conn: sqlite3.Connection, persona_id: int, contacto_id: int, limite: int = 80
+) -> list[dict[str, Any]]:
+    """Mensajes persistidos en SQLite para la conversación con un especialista específico."""
+    todos = repositorio.listar_chat(conn, persona_id, limite=400)
+    filtrados = [m for m in todos if (m.get("extra") or {}).get("contacto_id") == contacto_id]
+    return filtrados[-limite:]
+
+
+def conversar_con_especialista(
+    conn: sqlite3.Connection, persona_id: int, contacto_id: int, texto: str
+) -> dict[str, Any]:
+    """Envía un mensaje a un especialista, obtiene respuesta IA por rol y persiste ambos turnos en SQLite."""
+    from core import especialistas
+
+    limpio = (texto or "").strip()
+    if not limpio:
+        return {"autor": "bot", "texto": "", "botones": [], "extra": {"contacto_id": contacto_id}}
+
+    contacto = repositorio.obtener_persona(conn, contacto_id)
+    if contacto is None:
+        raise ErrorSIGCI("El especialista seleccionado no existe.")
+    perfil = especialistas.perfil_especialista(contacto)
+
+    hist = historial_contacto(conn, persona_id, contacto_id, limite=10)
+    repositorio.agregar_chat(conn, persona_id, "persona", limpio, [], {"contacto_id": contacto_id})
+
+    validados = repositorio.procedimientos_validados(conn)
+    resp = relevo._llamar_ia(
+        "responder_como_especialista",
+        limpio,
+        perfil,
+        validados,
+        historial_chat=hist,
+    )
+    texto_bot = (resp.get("respuesta") or "").strip() or perfil["guia_referencia"]
+    uso_interno = bool(resp.get("uso_interno", False))
+    es_saludo = bool(resp.get("es_saludo", False))
+    fuentes = resp.get("fuentes") or []
+
+    if not es_saludo:
+        saberes_exp = repositorio.saberes_dominados_persona(conn, contacto_id, nivel_minimo=2)
+        saber_id = None
+        if fuentes:
+            por_id = {p["id"]: p for p in validados}
+            saber_id = (por_id.get(fuentes[0].get("procedimiento_id")) or {}).get("saber_id")
+        if saber_id is None and saberes_exp:
+            saber_id = saberes_exp[0]["id"]
+        repositorio.registrar_consulta(
+            conn, persona_id, limpio, texto_bot, fuentes, not uso_interno, saber_id
+        )
+
+    extra = {
+        "contacto_id": contacto_id,
+        "uso_interno": uso_interno,
+        "es_saludo": es_saludo,
+        "modo": resp.get("modo", "sin_internet"),
+    }
+    repositorio.agregar_chat(conn, persona_id, "bot", texto_bot, [], extra)
+    return {"autor": "bot", "texto": texto_bot, "botones": [], "extra": extra}
+
+
+def documentar_proceso_en_vivo(
+    conn: sqlite3.Connection,
+    autor_id: int,
+    texto: str,
+    saber_id: int | None = None,
+    audio: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Genera un procedimiento con autoría del especialista, lo guarda y actualiza el Panel en tiempo real."""
+    from core import especialistas
+
+    autor = repositorio.obtener_persona(conn, autor_id)
+    if autor is None:
+        raise ErrorSIGCI("El especialista autor no existe.")
+    contenido_entrada = (texto or "").strip()
+    if not contenido_entrada and not audio:
+        raise ErrorSIGCI("Describe el proceso por texto o adjunta un audio.")
+
+    if saber_id is None:
+        c_tmp = _Charla(conn, autor_id)
+        saber_id = _saber_relacionado(c_tmp, contenido_entrada) if contenido_entrada else None
+        if saber_id is None:
+            saberes_autor = repositorio.saberes_dominados_persona(conn, autor_id, nivel_minimo=2)
+            if saberes_autor:
+                saber_id = saberes_autor[0]["id"]
+            else:
+                saber_id = repositorio.crear_saber(
+                    conn,
+                    autor_id,
+                    {
+                        "nombre": _titulo_saber_libre(contenido_entrada or f"Procedimiento de {autor['area']}"),
+                        "area": autor.get("area") or "General",
+                        "componente": "estructural",
+                        "criticidad": 4,
+                    },
+                    nota="Creado desde «Documentar un proceso»",
+                )
+
+    if audio:
+        repositorio.registrar_evidencia(conn, autor_id, audio, saber_id=saber_id)
+
+    saber_ctx = relevo._saber_para_ia(conn, saber_id)
+    mensajes_ia = [
+        {"autor": "ia", "texto": f"Cuéntame paso a paso cómo ejecutas «{saber_ctx['nombre']}»."},
+        {"autor": "persona", "texto": contenido_entrada or "(explicación grabada en audio)"},
+    ]
+    gen = relevo._llamar_ia("generar_procedimiento", saber_ctx, autor["nombre"], mensajes_ia)
+    contenido_md = (gen.get("contenido_md") or "").strip()
+    proc_id = relevo.crear_procedimiento_libre(
+        conn, autor_id, saber_id, contenido_md, modo_ia=str(gen.get("modo") or "sin_internet")
+    )
+    relevo.aprobar_procedimiento(conn, autor_id, proc_id)
+
+    antes = repositorio.balance(conn)
+    validador = especialistas.obtener_responsable_panel(conn)
+    validado = False
+    if validador and validador["id"] != autor_id:
+        res_val = relevo.validar_procedimiento(conn, validador["id"], proc_id)
+        for cid in res_val["coberturas_propuestas"]:
+            repositorio.confirmar_cobertura(conn, validador["id"], cid)
+        validado = True
+    despues = repositorio.balance(conn)
+
+    saber = repositorio.obtener_saber(conn, saber_id)
+    return {
+        "proc_id": proc_id,
+        "saber_id": saber_id,
+        "saber_nombre": saber["nombre"],
+        "saber_codigo": saber["codigo"],
+        "autor_nombre": autor["nombre"],
+        "contenido_md": contenido_md,
+        "validado": validado,
+        "antes": antes,
+        "despues": despues,
+    }

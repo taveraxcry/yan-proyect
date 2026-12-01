@@ -1,84 +1,147 @@
-"""Chat: la pantalla única de Relevo. Todo se hace conversando con el asistente (core/conversacion.py)."""
+"""Chat de Especialistas en Negocios Internacionales + Captura de Procesos (Relevo)."""
 from __future__ import annotations
 
 import streamlit as st
 
-from core import auth, config, conversacion, evidencias, repositorio
+from core import auth, calculos, config, conversacion, especialistas, evidencias, repositorio
 
-auth.requerir_sesion()
 conn = auth.conexion()
-yo = st.session_state["persona_id"]
+lista_esp = especialistas.listar_especialistas(conn)
 
-st.title(f"🤝 {config.NOMBRE_APP}")
-st.caption(config.LEMA)
-if repositorio.es_piloto(conn):
-    st.caption(f"🏷️ {config.ETIQUETA_PILOTO}")
+if not lista_esp:
+    st.info("Todavía no hay especialistas registrados. Configura el equipo desde el Panel de Gerencia.")
+    st.stop()
 
-# Al abrir el chat (una vez por sesión): celebraciones y el tema de mayor prioridad.
-if st.session_state.get("chat_abierto") != yo:
-    conversacion.abrir(conn, yo)
-    st.session_state["chat_abierto"] = yo
-
-
-def certificado(relevo_id: int) -> bytes | None:
-    """PDF del certificado de mentoría (módulo de Gemini), o None si no está disponible."""
-    try:
-        from core import certificado as cert
-        return cert.generar_certificado_relevo(conn, relevo_id)
-    except Exception:  # noqa: BLE001
-        return None
+usuario_chat_id = st.session_state.get("usuario_chat_id") or st.session_state.get("persona_id") or lista_esp[0]["id"]
+contacto_id = st.session_state.get("contacto_activo_id")
+contacto = next((e for e in lista_esp if e["id"] == contacto_id), lista_esp[0])
+st.session_state["contacto_activo_id"] = contacto["id"]
 
 
-mensajes = conversacion.historial(conn, yo)
-for m in mensajes:
-    with st.chat_message("assistant" if m["autor"] == "bot" else "user",
-                         avatar="🤝" if m["autor"] == "bot" else "🙂"):
-        st.markdown(m["texto"] or "")
-        relevo_id = (m.get("extra") or {}).get("certificado_relevo")
-        if relevo_id:
-            pdf = certificado(relevo_id)
-            if pdf:
-                st.download_button("📄 Descargar mi certificado", pdf, file_name=f"certificado_mentor_{relevo_id}.pdf",
-                                   mime="application/pdf", key=f"cert_{m['id']}")
+# ---------------------------------------------------------------------------
+# Modo 1: ✨ Documentar un proceso (texto o audio con autoría)
+# ---------------------------------------------------------------------------
+if st.session_state.get("modo_documentar"):
+    st.markdown("### ✨ Documentar un proceso interno")
+    st.caption(
+        "Guarda el paso a paso con el nombre del especialista responsable. "
+        "Al guardarlo se actualiza automáticamente el Capital en Riesgo y la cobertura en el Panel de Gerencia."
+    )
 
-# Botones de respuesta rápida compactos alineados a la izquierda debajo del último mensaje del bot.
-ultimo = mensajes[-1] if mensajes else None
-if ultimo and ultimo["autor"] == "bot" and ultimo["botones"]:
-    with st.container(horizontal=True):
-        for i, boton in enumerate(ultimo["botones"]):
-            if st.button(boton["texto"], key=f"b{ultimo['id']}_{i}", width="content"):
-                if boton["accion"] == "panel":
-                    st.switch_page("pages/0_Panel.py")
-                conversacion.responder(conn, yo, accion=boton["accion"], etiqueta=boton["texto"])
-                st.rerun()
+    saberes = repositorio.listar_saberes(conn)
+    opciones_esp = {e["id"]: f"{e['avatar']} {e['nombre']} — {e['etiqueta_corta']}" for e in lista_esp}
+    indice_default = list(opciones_esp).index(contacto["id"]) if contacto["id"] in opciones_esp else 0
 
-# En el café o en aporte voluntario, la persona puede responder con un audio.
-estado = repositorio.obtener_conversacion(conn, yo)
-if estado["modo"] in ("cafe", "aporte_libre"):
-    with st.expander("🎙️ Responder con un audio"):
-        n = len(mensajes)
-        grabacion = st.audio_input("Graba tu respuesta", key=f"voz_{n}")
-        subido = st.file_uploader("…o sube un audio", type=list(config.EXT_AUDIO), key=f"archivo_voz_{n}")
-        if st.button("Enviar audio", key=f"enviar_voz_{n}", width="content"):
-            if grabacion is None and subido is None:
-                st.warning("Graba o sube un audio primero.")
+    col_a, col_b = st.columns(2)
+    with col_a:
+        autor_id = st.selectbox(
+            "Especialista autor del proceso",
+            list(opciones_esp),
+            index=indice_default,
+            format_func=opciones_esp.get,
+            key="doc_autor_id",
+        )
+    with col_b:
+        opciones_sab = {0: "Detectar automáticamente según lo que escriba"}
+        for s in saberes:
+            opciones_sab[s["id"]] = f"{s['codigo']} · {s['nombre']}"
+        saber_sel = st.selectbox(
+            "Proceso o saber asociado",
+            list(opciones_sab),
+            format_func=opciones_sab.get,
+            key="doc_saber_id",
+        )
+
+    explicacion = st.text_area(
+        "Explica el paso a paso, documentos clave y errores frecuentes",
+        height=150,
+        placeholder="Ej.: Para emitir el certificado de origen ante la DIAN primero verifico la declaración juramentada...",
+        key="doc_texto",
+    )
+
+    with st.expander("🎙️ O adjunta una nota de voz / audio"):
+        grabacion = st.audio_input("Graba tu explicación", key="doc_audio_grabado")
+        subido = st.file_uploader("…o sube un archivo de audio", type=list(config.EXT_AUDIO), key="doc_audio_subido")
+
+    c1, c2 = st.columns([1, 1])
+    with c1:
+        guardar = st.button("Guardar y documentar proceso", type="primary", width="content", key="btn_guardar_doc")
+    with c2:
+        if st.button("💬 Volver al chat", width="content", key="btn_volver_chat_doc"):
+            st.session_state["modo_documentar"] = False
+            st.rerun()
+
+    if guardar:
+        if not (explicacion or "").strip() and grabacion is None and subido is None:
+            st.warning("Escribe los pasos del proceso o adjunta un audio antes de guardar.")
+        else:
+            meta_audio = None
+            saber_id_final = saber_sel if saber_sel != 0 else None
+            codigo_sab = (repositorio.obtener_saber(conn, saber_id_final) or {}).get("codigo") if saber_id_final else None
+            try:
+                if grabacion is not None:
+                    meta_audio = evidencias.procesar_audio_grabado(grabacion, codigo_sab)
+                elif subido is not None:
+                    meta_audio = evidencias.procesar_archivo(subido, codigo_sab)
+                resultado = conversacion.documentar_proceso_en_vivo(
+                    conn,
+                    autor_id=autor_id,
+                    texto=explicacion,
+                    saber_id=saber_id_final,
+                    audio=meta_audio,
+                )
+            except (repositorio.ErrorSIGCI, ValueError) as exc:
+                st.error(str(exc))
             else:
-                tema = estado["datos"].get("tema") or {}
-                codigo = None
-                if tema.get("relevo_id"):
-                    codigo = (repositorio.obtener_relevo(conn, tema["relevo_id"]) or {}).get("saber_codigo")
-                elif tema.get("saber_id"):
-                    codigo = (repositorio.obtener_saber(conn, tema["saber_id"]) or {}).get("codigo")
-                try:
-                    meta = (evidencias.procesar_audio_grabado(grabacion, codigo) if grabacion is not None
-                            else evidencias.procesar_archivo(subido, codigo))
-                except ValueError as e:
-                    st.error(str(e))
-                else:
-                    conversacion.responder(conn, yo, audio=meta)
-                    st.rerun()
+                antes_cr = calculos.formato_pesos(resultado["antes"]["capital_riesgo_total"])
+                despues_cr = calculos.formato_pesos(resultado["despues"]["capital_riesgo_total"])
+                st.success(
+                    f"Procedimiento guardado con autoría de **{resultado['autor_nombre']}** "
+                    f"en **{resultado['saber_codigo']} · {resultado['saber_nombre']}**. "
+                    f"Capital en riesgo actualizado: {antes_cr} → **{despues_cr}**."
+                )
+                with st.expander("Ver procedimiento generado", expanded=True):
+                    st.markdown(resultado["contenido_md"])
+    st.stop()
 
-texto = st.chat_input("Escribe aquí…", key="chat")
+
+# ---------------------------------------------------------------------------
+# Modo 2: Chat estilo WhatsApp Corporativo con el especialista activo
+# ---------------------------------------------------------------------------
+st.markdown(
+    f"""
+    <div class="relevo-header">
+        <div class="relevo-avatar">{contacto['avatar']}</div>
+        <div>
+            <div class="relevo-nombre">{contacto['nombre']}</div>
+            <div class="relevo-cargo">{contacto['cargo']} · {contacto['area']}</div>
+            <div class="relevo-status">● En línea · Asistente entrenado</div>
+        </div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+mensajes = conversacion.historial_contacto(conn, usuario_chat_id, contacto["id"])
+
+if not mensajes:
+    # Cero hoja en blanco: saludo en primera persona + 3 chips compactos de su especialidad
+    with st.chat_message("assistant", avatar=contacto["avatar"]):
+        st.markdown(contacto["saludo"])
+    with st.container(horizontal=True):
+        for idx, pregunta_chip in enumerate(contacto["chips"][:3]):
+            if st.button(pregunta_chip, key=f"chip_{contacto['id']}_{idx}", width="content"):
+                conversacion.conversar_con_especialista(conn, usuario_chat_id, contacto["id"], pregunta_chip)
+                st.rerun()
+else:
+    for m in mensajes:
+        es_bot = m["autor"] == "bot"
+        with st.chat_message("assistant" if es_bot else "user",
+                             avatar=contacto["avatar"] if es_bot else "🙂"):
+            st.markdown(m["texto"] or "")
+
+primer_nombre = contacto["nombre"].split()[0]
+texto = st.chat_input(f"Escribe tu pregunta para {primer_nombre}...", key="chat")
 if texto:
-    conversacion.responder(conn, yo, texto=texto)
+    conversacion.conversar_con_especialista(conn, usuario_chat_id, contacto["id"], texto)
     st.rerun()

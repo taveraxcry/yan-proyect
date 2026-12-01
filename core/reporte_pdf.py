@@ -21,14 +21,14 @@ from fpdf import FPDF
 
 from core import analisis, bitacora, calculos, config, evidencias, repositorio
 
-_RGB_PRIMARIO = (0, 128, 128)      # #008080
-_RGB_ACENTO = (229, 169, 60)       # #E5A93C
-_RGB_TEXTO = (10, 37, 64)          # #0A2540
-_RGB_ROJO = (211, 47, 47)          # #D32F2F
-_RGB_AMARILLO = (245, 124, 0)      # #F57C00
-_RGB_VERDE = (56, 142, 60)         # #388E3C
-_RGB_GRIS = (100, 116, 139)
-_RGB_FONDO_SUAVE = (244, 248, 249)
+_RGB_PRIMARIO = (30, 58, 138)      # #1E3A8A
+_RGB_ACENTO = (37, 99, 235)        # #2563EB
+_RGB_TEXTO = (15, 23, 42)          # #0F172A
+_RGB_ROJO = (220, 38, 38)          # #DC2626
+_RGB_AMARILLO = (217, 119, 6)      # #D97706
+_RGB_VERDE = (5, 150, 105)         # #059669
+_RGB_GRIS = (71, 85, 105)          # #475569
+_RGB_FONDO_SUAVE = (248, 250, 252) # #F8FAFC
 
 _SEMAFORO_RGB = {
     "rojo": _RGB_ROJO,

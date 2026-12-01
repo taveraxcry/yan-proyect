@@ -1,0 +1,150 @@
+{
+  "id": "negocios_internacionales",
+  "nombre_plantilla": "Exportadora de Negocios Internacionales",
+  "sector": "Negocios Internacionales y Comercio Exterior",
+  "descripcion": "Empresa colombiana especializada en exportación, trámites aduaneros DIAN, origen y TLC, logística internacional, finanzas y divisas, vistos buenos VUCE/INVIMA/ICA y negociación comercial.",
+  "empresa": {
+    "nombre": "Exportadora Andina S.A.S.",
+    "sector": "Negocios Internacionales y Comercio Exterior",
+    "num_empleados": 7,
+    "valor_hora": 35000,
+    "costo_dia_parada": 2000000
+  },
+  "personas": [
+    {"nombre": "Laura", "cargo": "Gerente General", "area": "Gerencia", "rol": "responsable"},
+    {"nombre": "Andrés Gómez", "cargo": "Especialista en Aduanas y Exportaciones", "area": "Aduanas", "rol": "colaborador"},
+    {"nombre": "Camila Restrepo", "cargo": "Especialista en Origen y TLC", "area": "Comercio Exterior", "rol": "colaborador"},
+    {"nombre": "Mateo Vargas", "cargo": "Coordinador de Logística Internacional", "area": "Logística", "rol": "colaborador"},
+    {"nombre": "Sofía Mendoza", "cargo": "Analista de Finanzas y Divisas", "area": "Finanzas Internacionales", "rol": "colaborador"},
+    {"nombre": "Julián Ortiz", "cargo": "Líder de Vistos Buenos y Normativa", "area": "Cumplimiento", "rol": "colaborador"},
+    {"nombre": "Valentina Cruz", "cargo": "Negociadora Comercial", "area": "Comercial", "rol": "colaborador"}
+  ],
+  "saberes": [
+    {
+      "codigo": "SAB-001",
+      "nombre": "Tramitar el DEX y declaraciones ante la DIAN",
+      "area": "Aduanas",
+      "componente": "estructural",
+      "criticidad": 5,
+      "horas_aprendizaje": 160,
+      "dias_parada": 8,
+      "nivel_doc": 2,
+      "dominio": [{"persona": "Andrés Gómez", "nivel": 4}, {"persona": "Camila Restrepo", "nivel": 2}]
+    },
+    {
+      "codigo": "SAB-002",
+      "nombre": "Emitir certificados de origen y aprovechar TLC",
+      "area": "Comercio Exterior",
+      "componente": "estructural",
+      "criticidad": 5,
+      "horas_aprendizaje": 140,
+      "dias_parada": 7,
+      "nivel_doc": 0,
+      "dominio": [{"persona": "Camila Restrepo", "nivel": 4}]
+    },
+    {
+      "codigo": "SAB-003",
+      "nombre": "Coordinar Incoterms 2020, fletes, navieras y Bill of Lading",
+      "area": "Logística",
+      "componente": "relacional",
+      "criticidad": 4,
+      "horas_aprendizaje": 120,
+      "dias_parada": 6,
+      "nivel_doc": 2,
+      "dominio": [{"persona": "Mateo Vargas", "nivel": 4}, {"persona": "Andrés Gómez", "nivel": 2}]
+    },
+    {
+      "codigo": "SAB-004",
+      "nombre": "Gestionar cartas de crédito, divisas y Formulario 2",
+      "area": "Finanzas Internacionales",
+      "componente": "estructural",
+      "criticidad": 5,
+      "horas_aprendizaje": 150,
+      "dias_parada": 8,
+      "nivel_doc": 2,
+      "dominio": [{"persona": "Sofía Mendoza", "nivel": 4}, {"persona": "Laura", "nivel": 2}]
+    },
+    {
+      "codigo": "SAB-005",
+      "nombre": "Tramitar vistos buenos VUCE, INVIMA e ICA",
+      "area": "Cumplimiento",
+      "componente": "estructural",
+      "criticidad": 5,
+      "horas_aprendizaje": 130,
+      "dias_parada": 9,
+      "nivel_doc": 0,
+      "dominio": [{"persona": "Julián Ortiz", "nivel": 4}]
+    },
+    {
+      "codigo": "SAB-006",
+      "nombre": "Negociar contratos y cotizaciones internacionales",
+      "area": "Comercial",
+      "componente": "relacional",
+      "criticidad": 4,
+      "horas_aprendizaje": 180,
+      "dias_parada": 6,
+      "nivel_doc": 2,
+      "dominio": [{"persona": "Valentina Cruz", "nivel": 4}, {"persona": "Laura", "nivel": 3}]
+    }
+  ],
+  "procesos": [
+    {
+      "nombre": "Negociación comercial y cierre financiero",
+      "descripcion": "Cotización internacional, contrato de compraventa, medio de pago y reintegro de divisas.",
+      "area": "Comercial",
+      "responsable": "Laura",
+      "actividades": [
+        {"orden": 1, "nombre": "Preparar cotización y condiciones comerciales", "descripcion": "Definir precio, Incoterm, moneda y términos de entrega.", "saberes": ["SAB-006"]},
+        {"orden": 2, "nombre": "Cerrar contrato internacional con el comprador", "descripcion": "Acordar cláusulas de entrega, calidad y resolución de disputas.", "saberes": ["SAB-006"]},
+        {"orden": 3, "nombre": "Validar medio de pago y carta de crédito", "descripcion": "Revisar condiciones bancarias, fechas límite y documentos exigidos.", "saberes": ["SAB-004"]},
+        {"orden": 4, "nombre": "Legalizar reintegro de divisas (Formulario 2)", "descripcion": "Canalizar divisas por intermediario cambiario ante el Banco de la República.", "saberes": ["SAB-004"]}
+      ]
+    },
+    {
+      "nombre": "Cumplimiento normativo, origen y vistos buenos",
+      "descripcion": "Gestión de permisos sanitarios y fitosanitarios en VUCE y acreditación de origen bajo TLC.",
+      "area": "Cumplimiento",
+      "responsable": "Laura",
+      "actividades": [
+        {"orden": 1, "nombre": "Verificar vistos buenos aplicables en VUCE", "descripcion": "Identificar requisitos INVIMA, ICA y etiquetado por país de destino.", "saberes": ["SAB-005"]},
+        {"orden": 2, "nombre": "Tramitar permisos INVIMA e ICA", "descripcion": "Radicar soportes técnicos e inspecciones antes del despacho.", "saberes": ["SAB-005"]},
+        {"orden": 3, "nombre": "Validar criterio de origen y declaración juramentada", "descripcion": "Confirmar cumplimiento de reglas de origen del TLC vigente.", "saberes": ["SAB-002"]},
+        {"orden": 4, "nombre": "Emitir certificado de origen ante DIAN o FNC", "descripcion": "Generar y verificar el certificado preferencial antes del embarque.", "saberes": ["SAB-002"]}
+      ]
+    },
+    {
+      "nombre": "Despacho aduanero y logística internacional",
+      "descripcion": "Trámite del DEX en MUISCA, coordinación con agencia de aduanas, naviera, transporte y Bill of Lading.",
+      "area": "Aduanas",
+      "responsable": "Laura",
+      "actividades": [
+        {"orden": 1, "nombre": "Validar subpartida arancelaria y factura comercial", "descripcion": "Confirmar clasificación de 10 dígitos, peso neto y lista de empaque.", "saberes": ["SAB-001"]},
+        {"orden": 2, "nombre": "Presentar SAE y obtener DEX ante la DIAN", "descripcion": "Transmitir Solicitud de Autorización de Embarque con la agencia de aduanas.", "saberes": ["SAB-001"]},
+        {"orden": 3, "nombre": "Reservar booking, flete y seguro de carga", "descripcion": "Coordinar naviera, contenedor y póliza según el Incoterm 2020 pactado.", "saberes": ["SAB-003"]},
+        {"orden": 4, "nombre": "Verificar y liberar el Bill of Lading (BL)", "descripcion": "Confirmar datos del consignatario, puertos y emisión del BL final.", "saberes": ["SAB-003"]}
+      ]
+    }
+  ],
+  "demo": {
+    "relevo_pasado": {"saber": "SAB-001", "mentor": "Andrés Gómez", "aprendiz": "Camila Restrepo"},
+    "relevo_en_vivo": {"saber": "SAB-002", "mentor": "Camila Restrepo", "aprendiz": "Andrés Gómez"},
+    "laguna": "¿Cómo acreditar el criterio de origen de un producto con insumos importados bajo el TLC con Estados Unidos?",
+    "procedimientos_iniciales": [
+      {
+        "saber": "SAB-003",
+        "autor": "Mateo Vargas",
+        "contenido_md": "# SAB-003 — Coordinar Incoterms 2020, fletes, navieras y Bill of Lading\n\n**Autor:** Mateo Vargas (Coordinador de Logística Internacional)  \n**Área:** Logística\n\n## 1. Selección y control de Incoterms 2020\n- Validar desde la cotización si la venta es EXW, FOB, CIF o DDP para definir exactamente quién paga flete, seguro y aduana.\n- En ventas FOB, nuestra responsabilidad termina cuando la carga queda a bordo del buque en puerto colombiano; en CIF debemos contratar además el seguro mínimo cláusula C (o A si lo pide el cliente).\n\n## 2. Reserva con naviera y emisión del Bill of Lading (BL)\n1. Solicitar booking a la naviera o agente de carga con mínimo 10 días de anticipación, confirmando cut-off documental y físico.\n2. Coordinar transporte interno con carta de porte y precinto de seguridad hacia el puerto de embarque.\n3. Revisar minuciosamente el borrador del Bill of Lading (BL): shipper, consignee, notify, descripción, subpartida y peso.\n4. Autorizar la emisión del BL (original o telex release) solo cuando Finanzas confirme el estado del pago."
+      },
+      {
+        "saber": "SAB-004",
+        "autor": "Sofía Mendoza",
+        "contenido_md": "# SAB-004 — Gestionar cartas de crédito, divisas y Formulario 2\n\n**Autor:** Sofía Mendoza (Analista de Finanzas y Divisas)  \n**Área:** Finanzas Internacionales\n\n## 1. Costeo y revisión de medios de pago\n- Validar la matriz de costeo de exportación (costo producto, empaque, transporte interno, gastos portuarios, agencia de aduanas y comisión bancaria) antes de aprobar precios.\n- Si el pago es con carta de crédito (L/C), revisar cada cláusula contra el contrato y confirmar que podemos cumplir todas las fechas de embarque y presentación documental sin discrepancias.\n\n## 2. Reintegro de divisas y Formulario 2\n1. Recibir el aviso de giro internacional en el banco intermediario del mercado cambiario (IMC).\n2. Negociar la tasa de cambio y diligenciar la Declaración de Cambio por Exportación de Bienes (Formulario 2) ante el Banco de la República.\n3. Relacionar exactamente el número del DEX, valor FOB, numeral cambiario (1040 para exportaciones generales) y fecha de declaración.\n4. Archivar el soporte cambiario junto con el DEX y la factura para auditoría cambiaria."
+      },
+      {
+        "saber": "SAB-006",
+        "autor": "Valentina Cruz",
+        "contenido_md": "# SAB-006 — Negociar contratos y cotizaciones internacionales\n\n**Autor:** Valentina Cruz (Negociadora Comercial)  \n**Área:** Comercial\n\n## 1. Cotización de exportación estructurada\n- Enviar siempre cotizaciones formales indicando moneda (USD/EUR), Incoterm 2020 con lugar exacto (ej. FOB Cartagena), vigencia de la oferta, tiempo de producción y forma de pago.\n- Validar costos logísticos con Logística y márgenes cambiarios con Finanzas antes de enviar el precio final.\n\n## 2. Cierre de contrato internacional\n1. Incluir especificaciones técnicas del producto, tolerancias de calidad, empaque y etiquetado exigido por el país destino.\n2. Definir condiciones de pago claras (anticipo + saldo contra copia de BL, o carta de crédito irrevocable confirmada).\n3. Acordar cláusula de fuerza mayor, ley aplicable y mecanismo de solución de controversias.\n4. Emitir factura proforma firmada por el comprador para activar compras, producción y reserva logística."
+      }
+    ]
+  }
+}

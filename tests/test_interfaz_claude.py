@@ -33,7 +33,7 @@ def base(tmp_path, monkeypatch):
     st.cache_resource.clear()
     auth.limpiar_fallos()
     conn = db.conectar()
-    procesos.aplicar_plantilla(conn, procesos.cargar_plantilla(config.PLANTILLA_PREDETERMINADA))
+    procesos.aplicar_plantilla(conn, procesos.cargar_plantilla("cafe_exportadora"))
     for p in repositorio.listar_personas(conn):
         if p["nombre"] != "Luis":          # Luis queda sin pacto para probar esa pantalla
             repositorio.aceptar_pacto(conn, p["id"])
@@ -61,12 +61,16 @@ def _textos(at: AppTest) -> str:
 
 
 def entrar(persona_id: int, pin: str = "1234") -> AppTest:
-    at = AppTest.from_file(APP, default_timeout=60).run()
-    at.selectbox(key="entrar_persona").set_value(persona_id)
-    at.text_input(key="entrar_pin").input(pin)
-    _boton(at, "Entrar").click().run()
-    if "persona_id" in at.session_state:
-        at.run()  # AppTest necesita una ejecución más para sincronizar la página tras el cambio de navegación
+    """Abre la app con la sesión de `persona_id` activa (entrada directa sin pantalla de PIN)."""
+    conn = auth.conexion()
+    persona = repositorio.obtener_persona(conn, persona_id)
+    at = AppTest.from_file(APP, default_timeout=60)
+    at.session_state["persona_id"] = persona["id"]
+    at.session_state["usuario_chat_id"] = persona["id"]
+    at.session_state["nombre"] = persona["nombre"]
+    at.session_state["rol"] = persona["rol"]
+    at.run()
+    at.run()  # sincroniza la página tras el cambio de navegación de st.navigation
     assert not at.exception, [e.value for e in at.exception]
     return at
 
@@ -95,54 +99,21 @@ def _hasta_aprobado(conn, ids) -> tuple[int, int]:
     return rid, proc
 
 
-# --- Entrar y pacto --------------------------------------------------------------------------
+# --- Entrada directa y protección de páginas por rol -----------------------------------------
 
-def test_entrar_con_pin_correcto_e_incorrecto(base):
-    ids = _ids(base)
-    at = entrar(ids["Laura"], "0000")
-    assert "persona_id" not in at.session_state
-    assert "El PIN no coincide" in _textos(at) and "4 intentos" in _textos(at)
-    at = entrar(ids["Laura"], "12a")
-    assert "exactamente 4 números" in _textos(at)
-    at = entrar(ids["Laura"])
-    assert at.session_state["rol"] == "responsable" and [t.value for t in at.title] == [f"🤝 {config.NOMBRE_APP}"]
-    assert config.NOMBRE_APP == "Relevo"
-    at.switch_page("pages/0_Panel.py").run()
-    assert not at.exception and [t.value for t in at.title] == ["📊 Balance"]
-
-
-def test_bloqueo_tras_cinco_pin_errados(base):
-    ids = _ids(base)
-    for _ in range(config.MAX_INTENTOS_PIN):
-        at = entrar(ids["Diana"], "9999")
-    assert "Fallaste 5 veces" in _textos(at)
-    at = entrar(ids["Diana"])
-    assert "persona_id" not in at.session_state and "Demasiados intentos" in _textos(at)
-
-
-def test_pacto_la_primera_vez(base):
-    ids = _ids(base)
-    at = entrar(ids["Luis"])
-    assert at.title[0].value.startswith("🤝 Bienvenido a Relevo")
-    assert config.TEXTO_PACTO in _textos(at)
-    assert at.button(key="btn_pacto").disabled
-    at.checkbox(key="acepta_pacto").check().run()
-    at.button(key="btn_pacto").click().run()
-    at.run()
+def test_entrada_directa_abre_chat_sin_pin(base):
+    at = AppTest.from_file(APP, default_timeout=60).run()
     assert not at.exception
-    p = repositorio.obtener_persona(base, ids["Luis"])
-    assert p["acepta_pacto"] == 1 and p["fecha_pacto"]
-    assert [t.value for t in at.title] == [f"🤝 {config.NOMBRE_APP}"]
+    assert "persona_id" in at.session_state
+    assert "contacto_activo_id" in at.session_state
+    assert config.NOMBRE_APP == "Relevo"
+    assert "btn_documentar_proceso" in [b.key for b in at.sidebar.button]
+    assert "ir_panel" in [b.key for b in at.sidebar.button]
 
 
-# --- Menú por rol -----------------------------------------------------------------------------
-
-def test_colaborador_va_al_chat_y_no_ve_paginas_de_responsable(base):
+def test_colaborador_no_puede_abrir_paginas_de_responsable(base):
     at = entrar(_ids(base)["Andrés"])
-    assert [t.value for t in at.title] == [f"🤝 {config.NOMBRE_APP}"]
-    assert "ir_panel" not in [b.key for b in at.sidebar.button]
     for pagina in ("pages/0_Panel.py", VALIDAR, RELEVOS, "pages/8_Reporte_y_configuracion.py", "pages/4_Acciones.py"):
-        # No está en su menú; y aunque alguien llegue a la página, esta se detiene con el aviso de rol.
         try:
             at.switch_page(pagina).run()
         except ValueError:
@@ -309,13 +280,11 @@ def test_validar_aporte_y_rechazo_siguen_funcionando(base):
     assert repositorio.obtener_aporte(base, a1)["estado"] == "rechazado"
 
 
-def test_chat_muestra_validacion_pendiente_y_barra_lateral_minima(base):
+def test_chat_muestra_especialista_y_abre_panel(base):
     ids = _ids(base)
-    _hasta_aprobado(base, ids)
     at = entrar(ids["Laura"])
-    textos_bot = " ".join(str(m.children[0].value) for m in at.chat_message if m.avatar == "🤝")
-    assert "Andrés documentó" in textos_bot
-    assert {"Aprobar", "Ver", "Rechazar"}.issubset({b.label for b in at.button})
+    assert not at.exception
+    assert any("En línea" in str(m.value) for m in at.markdown)
     at.switch_page("pages/0_Panel.py").run()
     assert not at.exception and [t.value for t in at.title] == ["📊 Balance"]
 
@@ -435,36 +404,14 @@ def test_mis_relevos_muestra_los_pasos_respaldados(base):
     assert pasos[0]["actividad_nombre"] in texto
 
 
-def test_barra_lateral_directorio_expertos_no_cambia_sesion(base):
-    ids = _ids(base)
+def test_barra_lateral_muestra_contactos_y_documentar(base):
+    from core import especialistas
+
+    esps = especialistas.listar_especialistas(base)
     at = AppTest.from_file(APP, default_timeout=60).run()
-    at.selectbox(key="entrar_persona").set_value(ids["Diana"])
-    at.text_input(key="entrar_pin").input("1234")
-    _boton(at, "Entrar").click().run()
     assert not at.exception
-    assert at.session_state["persona_id"] == ids["Diana"]
-    assert at.session_state["nombre"] == "Diana"
-
-    # Barra lateral muestra perfil con cargo/área, botón proactivo y directorio
     claves_sidebar = [b.key for b in at.sidebar.button]
-    assert "btn_compartir_saber" in claves_sidebar
-    assert "dir_general" in claves_sidebar
-    assert f"dir_exp_{ids['Andrés']}" in claves_sidebar
-    assert f"dir_exp_{ids['Diana']}" not in claves_sidebar
-    assert "ir_panel" not in claves_sidebar  # colaboradora no ve el Panel
-
-    # Hacer clic en Andrés enfoca el chat en él SIN cambiar el usuario logueado
-    at2 = AppTest.from_file(APP, default_timeout=60)
-    at2.session_state["persona_id"] = ids["Diana"]
-    at2.session_state["nombre"] = "Diana"
-    at2.session_state["rol"] = "colaborador"
-    at2.run()
-    conversacion.enfocar_experto(base, ids["Diana"], ids["Andrés"])
-    at2.run()
-    assert not at2.exception
-    assert at2.session_state["persona_id"] == ids["Diana"]
-    assert at2.session_state["nombre"] == "Diana"
-    assert conversacion.experto_enfocado(base, ids["Diana"]) == ids["Andrés"]
-    textos_bot = " ".join(str(m.children[0].value) for m in at2.chat_message if m.avatar == "🤝")
-    assert "Estás consultando lo que sabe **Andrés**" in textos_bot
-    assert "Jefe de exportaciones" in textos_bot
+    assert "btn_documentar_proceso" in claves_sidebar
+    assert "ir_panel" in claves_sidebar
+    for e in esps:
+        assert f"contacto_{e['id']}" in claves_sidebar
