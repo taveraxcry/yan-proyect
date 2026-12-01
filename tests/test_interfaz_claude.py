@@ -8,7 +8,7 @@ import pytest
 import streamlit as st
 from streamlit.testing.v1 import AppTest
 
-from core import auth, config, db, relevo, repositorio
+from core import auth, calculos, config, db, procesos, relevo, repositorio
 from seed.piloto_cafe import cargar_piloto
 
 APP = str(Path(__file__).resolve().parent.parent / "app.py")
@@ -18,11 +18,13 @@ SIMULACRO = "pages/4_Simulacro.py"
 INVENTARIO = "pages/5_Inventario.py"
 VALIDAR = "pages/6_Validar.py"
 RELEVOS = "pages/7_Relevos.py"
+PROCESOS = "pages/10_Procesos.py"
 
 
 @pytest.fixture
 def base(tmp_path, monkeypatch):
-    """Base temporal con el piloto y el pacto aceptado por todos; la app la usa vía auth.conexion()."""
+    """Base temporal con la plantilla predeterminada (mismos datos del piloto + procesos) y el pacto aceptado
+    por todos menos Luis; la app la usa vía auth.conexion()."""
     monkeypatch.setattr(config, "DATA_DIR", tmp_path)
     monkeypatch.setattr(config, "DB_PATH", tmp_path / "sigci.db")
     monkeypatch.setattr(config, "EVIDENCIAS_DIR", tmp_path / "evidencias")
@@ -31,7 +33,7 @@ def base(tmp_path, monkeypatch):
     st.cache_resource.clear()
     auth.limpiar_fallos()
     conn = db.conectar()
-    cargar_piloto(conn)
+    procesos.aplicar_plantilla(conn, procesos.cargar_plantilla(config.PLANTILLA_PREDETERMINADA))
     for p in repositorio.listar_personas(conn):
         if p["nombre"] != "Luis":          # Luis queda sin pacto para probar esa pantalla
             repositorio.aceptar_pacto(conn, p["id"])
@@ -301,3 +303,99 @@ def test_barra_lateral_cuenta_lo_que_espera_validacion(base):
     at = entrar(ids["Laura"])   # Balance: página de función, AppTest sí muestra la barra lateral
     aviso = " ".join(str(w.value) for w in at.sidebar.warning)
     assert "**1** aporte y **1** procedimiento por validar" in aviso
+
+
+# --- Procesos, coberturas y configuración de empresa --------------------------------------------
+
+def test_validar_confirma_los_pasos_que_cubre_el_procedimiento(base):
+    ids = _ids(base)
+    rid, proc = _hasta_aprobado(base, ids)
+    sab = _saber(base, "SAB-001")
+    proceso_id = repositorio.actividades_de_saber(base, sab["id"])[0]["proceso_id"]
+    antes = calculos.cobertura_proceso(base, proceso_id)["porcentaje_documentado"]
+    at = entrar(ids["Laura"])
+    at.switch_page(VALIDAR).run()
+    at.button(key=f"validar_proc_{proc}").click().run()
+    propuestas = repositorio.listar_coberturas(base, procedimiento_id=proc, confirmada=False)
+    assert propuestas
+    assert all(at.checkbox(key=f"cob_{c['id']}").value for c in propuestas)   # vienen marcadas
+    at.button(key=f"confirmar_cob_{proc}").click().run()
+    assert not at.exception
+    assert not repositorio.listar_coberturas(base, procedimiento_id=proc, confirmada=False)
+    assert calculos.cobertura_proceso(base, proceso_id)["porcentaje_documentado"] > antes
+    assert "Confirmaste" in _textos(at)
+
+
+def test_mapa_de_procesos_y_detalle_de_un_paso(base):
+    ids = _ids(base)
+    at = entrar(ids["Laura"])
+    at.switch_page(PROCESOS).run()
+    assert not at.exception
+    assert len([m for m in at.metric if m.label == "Documentado"]) == repositorio.contar_procesos(base)
+    paso = repositorio.listar_actividades(base)[0]
+    at.button(key=f"paso_{paso['id']}").click().run()
+    assert any(h.value.startswith(f"📍 Paso {paso['orden']}") for h in at.subheader)
+    assert "Saberes que necesita este paso" in " ".join(str(m.value) for m in at.markdown)
+
+
+def test_editar_procesos_crear_paso_y_ligar_saber(base):
+    ids = _ids(base)
+    at = entrar(ids["Jorge"])
+    at.switch_page(PROCESOS).run()
+    at.text_input(key="np_nombre").input("Atención de reclamos")
+    next(b for b in at.button if b.label == "Crear proceso").click().run()
+    nuevo = next(p for p in repositorio.listar_procesos(base) if p["nombre"] == "Atención de reclamos")
+    at.selectbox(key="editar_proceso").set_value(nuevo["id"]).run()
+    at.text_input(key=f"npaso_nombre_{nuevo['id']}").input("Recibir el reclamo")
+    next(b for b in at.button if b.label == "Agregar paso").click().run()
+    paso = repositorio.listar_actividades(base, nuevo["id"])[0]
+    at.selectbox(key=f"editar_paso_{nuevo['id']}").set_value(paso["id"]).run()
+    at.multiselect(key=f"ligar_sel_{paso['id']}").select(_saber(base, "SAB-003")["id"])
+    next(b for b in at.button if b.label == "Ligar").click().run()
+    assert not at.exception
+    assert [s["codigo"] for s in repositorio.saberes_de_actividad(base, paso["id"])] == ["SAB-003"]
+
+
+def test_primera_vez_sin_procesos_abre_el_asistente_y_carga_una_plantilla(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(config, "DB_PATH", tmp_path / "sigci.db")
+    monkeypatch.setattr(config, "EVIDENCIAS_DIR", tmp_path / "evidencias")
+    monkeypatch.setenv("RELEVO_SIN_INTERNET", "1")
+    st.cache_resource.clear()
+    auth.limpiar_fallos()
+    conn = db.conectar()
+    cargar_piloto(conn)                      # personas y saberes, pero ningún proceso
+    for p in repositorio.listar_personas(conn):
+        repositorio.aceptar_pacto(conn, p["id"])
+    laura = _ids(conn)["Laura"]
+    at = entrar(laura)
+    assert [t.value for t in at.title] == ["⚙️ Configurar empresa"]
+    at.text_area(key="cfg_descripcion").input("Pyme que atiende pacientes con citas programadas.")
+    next(b for b in at.button if b.label == "Guardar y seguir").click().run()
+    assert repositorio.obtener_empresa(conn)["descripcion"].startswith("Pyme que atiende")
+    at.selectbox(key="cfg_plantilla").set_value("salud_consultorio")
+    at.button(key="cfg_usar_plantilla").click().run()
+    at.button(key="cfg_guardar_procesos").click().run()
+    assert not at.exception
+    assert repositorio.contar_procesos(conn) == len(procesos.cargar_plantilla("salud_consultorio")["procesos"])
+    primero = repositorio.listar_procesos(conn)[0]
+    at.button(key=f"cfg_sugerir_saberes_{primero['id']}").click().run()
+    at.button(key=f"cfg_guardar_saberes_{primero['id']}").click().run()
+    assert not at.exception
+    pasos = repositorio.listar_actividades(conn, primero["id"])
+    assert any(repositorio.saberes_de_actividad(conn, a["id"]) for a in pasos)
+    conn.close()
+    st.cache_resource.clear()
+
+
+def test_mis_relevos_muestra_los_pasos_respaldados(base):
+    from seed.escenario_demo import completar_relevo
+
+    ids = _ids(base)
+    rid = relevo.crear_relevo(base, ids["Laura"], _saber(base, "SAB-001")["id"], ids["Andrés"], ids["Felipe"])
+    completar_relevo(base, rid, ["Reviso los documentos del trámite antes de transmitir."], ids["Laura"])
+    at = entrar(ids["Andrés"])
+    pasos = repositorio.listar_coberturas(base, persona_id=ids["Andrés"], confirmada=True)
+    assert pasos
+    texto = " ".join(str(m.value) for m in at.markdown)
+    assert pasos[0]["actividad_nombre"] in texto

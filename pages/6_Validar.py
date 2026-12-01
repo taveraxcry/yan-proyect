@@ -173,6 +173,60 @@ for pr in procs:
                 st.rerun()
 
 # ---------------------------------------------------------------------------
+# Pasos de procesos que cubre cada procedimiento validado (coberturas)
+# ---------------------------------------------------------------------------
+pendientes_cob = []
+for pv in repositorio.procedimientos_validados(conn):
+    ligadas = repositorio.actividades_de_saber(conn, pv["saber_id"])
+    coberturas = repositorio.listar_coberturas(conn, procedimiento_id=pv["id"])
+    confirmadas = {c["actividad_id"] for c in coberturas if c["confirmada"]}
+    por_confirmar = [c for c in coberturas if not c["confirmada"]]
+    sin_marcar = [a for a in ligadas if a["id"] not in confirmadas and a["id"] not in {c["actividad_id"] for c in por_confirmar}]
+    if por_confirmar or sin_marcar:
+        pendientes_cob.append((pv, por_confirmar, sin_marcar))
+
+st.divider()
+st.subheader(f"Pasos de procesos por confirmar ({len(pendientes_cob)})")
+if not pendientes_cob:
+    st.info("No hay pasos de procesos por confirmar.")
+else:
+    st.caption("Marca los pasos que el procedimiento realmente explica. Al confirmarlos, esos pasos quedan "
+               "🟢 documentados en el mapa de procesos y a nombre de su autor.", help=config.RESPALDO_AYUDA)
+for pv, por_confirmar, sin_marcar in pendientes_cob:
+    with st.expander(f"📍 {pv['codigo']} · {pv['saber']} — procedimiento de {pv['autor']}",
+                     expanded=bool(por_confirmar)):
+        if pv["autor_id"] == yo:
+            st.info("Este procedimiento es tuyo: otro responsable debe confirmar qué pasos cubre.")
+            continue
+        marcadas = []
+        for c in por_confirmar:
+            if st.checkbox(f"{c['proceso_nombre']} · paso {c['actividad_orden']}: {c['actividad_nombre']}",
+                           value=True, key=f"cob_{c['id']}",
+                           help=f"Propuesto por la IA ({c['modo']})."):
+                marcadas.append(("confirmar", c["id"], None))
+            if c["fragmento"]:
+                st.caption(f"«{c['fragmento']}»")
+        for a in sin_marcar:
+            if st.checkbox(f"{a['proceso_nombre']} · paso {a['orden']}: {a['nombre']} (marcar a mano)",
+                           value=False, key=f"cob_mano_{pv['id']}_{a['id']}"):
+                marcadas.append(("mano", a["id"], a["descripcion"]))
+        if st.button("✅ Confirmar pasos marcados", key=f"confirmar_cob_{pv['id']}", type="primary"):
+            if not marcadas:
+                st.warning("Marca al menos un paso.")
+            else:
+                try:
+                    for tipo, ident, fragmento in marcadas:
+                        if tipo == "confirmar":
+                            repositorio.confirmar_cobertura(conn, yo, ident)
+                        else:
+                            relevo.cubrir_a_mano(conn, yo, pv["id"], ident, fragmento)
+                except repositorio.ErrorSIGCI as e:
+                    st.error(str(e))
+                else:
+                    auth.avisar(f"Confirmaste {len(marcadas)} paso(s) cubierto(s) por el procedimiento de {pv['autor']}.")
+                    st.rerun()
+
+# ---------------------------------------------------------------------------
 # Evidencias sueltas (p. ej. de acciones de mejora)
 # ---------------------------------------------------------------------------
 st.subheader("Evidencias de acciones de mejora por comprobar")

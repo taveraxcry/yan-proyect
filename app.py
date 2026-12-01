@@ -166,12 +166,16 @@ def menu() -> list:
         pagina_si_existe("5_Inventario.py", "Inventario", "📚"),
     ]
     if responsable:
+        # La primera vez (sin procesos), el responsable entra al asistente «Configurar empresa».
+        primera_vez = repositorio.contar_procesos(conn) == 0 and (RAIZ / "pages" / "11_Configurar_empresa.py").exists()
         paginas = [
-            st.Page(pagina_balance, title="Balance", icon="📊", url_path="balance", default=True),
+            st.Page(pagina_balance, title="Balance", icon="📊", url_path="balance", default=not primera_vez),
             *comunes,
             pagina_si_existe("6_Validar.py", f"Validar ({pendientes})" if pendientes else "Validar", "✅"),
             pagina_si_existe("7_Relevos.py", "Relevos", "🔁"),
+            pagina_si_existe("10_Procesos.py", "Procesos", "🗺️"),
             pagina_si_existe("8_Reporte_y_configuracion.py", "Reporte y configuración", "📄"),
+            pagina_si_existe("11_Configurar_empresa.py", "Configurar empresa", "⚙️", default=primera_vez),
             pagina_si_existe("9_Ayuda.py", "Ayuda", "❓"),
         ]
     else:

@@ -33,6 +33,8 @@ def base_grande(tmp_path_factory):
     for p in personas:
         repositorio.aceptar_pacto(conn, p["id"])
     ids = {p["nombre"]: p["id"] for p in personas}
+    proceso = repositorio.crear_proceso(conn, ids["Laura"], {"nombre": "Proceso de prueba"})
+    repositorio.crear_actividad(conn, ids["Laura"], proceso, {"nombre": "Paso de prueba"})
     areas = ["Producción", "Calidad", "Bodega", "Comercial", "Contabilidad", "Compras"]
     for i in range(N_SABERES - 12):
         saber_id = repositorio.crear_saber(conn, ids["Laura"], {

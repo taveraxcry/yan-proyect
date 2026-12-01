@@ -88,3 +88,14 @@ with col_a:
                 "responde con lo que ya enseñaron tus compañeros.")
     for r in como_aprendiz:
         tarjeta(r, False)
+
+# --- Pasos de procesos que respaldó esta persona ------------------------------------
+st.divider()
+st.subheader("📍 Pasos de procesos que respaldaste")
+mis_pasos = repositorio.listar_coberturas(conn, persona_id=yo, confirmada=True)
+if not mis_pasos:
+    st.info("Todavía no respaldas pasos de procesos. Cuando un procedimiento tuyo se valide, los pasos que explica "
+            "quedarán a tu nombre.")
+for c in mis_pasos:
+    st.markdown(f"- **{c['proceso_nombre']}** · paso {c['actividad_orden']}: {c['actividad_nombre']} "
+                f"— con tu procedimiento de {c['saber_codigo']} ({calculos.formato_fecha(c['creado_en'])})")
