@@ -25,7 +25,7 @@ from typing import Any
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from core import config, procesos, relevo, repositorio  # noqa: E402
+from core import cerebro, config, procesos, relevo, repositorio  # noqa: E402
 from seed.piloto_cafe import cargar_piloto  # noqa: E402
 
 
@@ -107,6 +107,16 @@ def completar_relevo(conn: sqlite3.Connection, relevo_id: int, respuestas: list[
     return resultado
 
 
+def _aplicar_estado_demo(conn: sqlite3.Connection, consulta_id: int, q: dict[str, Any],
+                        personas: dict[str, int]) -> None:
+    """Lleva una respuesta del escenario demo a su estado (validada / confirmada) con las mismas reglas de la app."""
+    estado = q.get("estado") or "pendiente"
+    if estado in ("validada", "confirmada") and q.get("validado_por") in personas:
+        cerebro.validar(conn, personas[q["validado_por"]], consulta_id)
+    if estado == "confirmada" and q.get("confirmado_por") in personas:
+        cerebro.validar(conn, personas[q["confirmado_por"]], consulta_id)
+
+
 def cargar_escenario(conn: sqlite3.Connection, plantilla_id: str | None = None) -> bool:
     """Carga el escenario en una base vacía. Devuelve True si cargó y False si la base ya tenía empresa."""
     if repositorio.obtener_empresa(conn) is not None:
@@ -182,19 +192,25 @@ def cargar_escenario(conn: sqlite3.Connection, plantilla_id: str | None = None) 
                 for act in repositorio.actividades_de_saber(conn, saber_id):
                     relevo.cubrir_a_mano(conn, validador, proc_id, act["id"], act["descripcion"])
         if en_vivo and demo.get("laguna"):
-            repositorio.registrar_consulta(
+            laguna_id = repositorio.registrar_consulta(
                 conn, personas[en_vivo["aprendiz"]], demo["laguna"],
                 "Guía general de referencia. Pendiente documentar el procedimiento interno de origen y TLC.", [], True,
-                saberes[en_vivo["saber"]], especialista_id=personas[en_vivo["mentor"]])
+                saberes[en_vivo["saber"]], especialista_id=personas[en_vivo["mentor"]], origen="general")
+            if demo.get("laguna_descartada_por") in personas:
+                # La experta descarta la respuesta genérica: no entra al Cerebro y el vacío sigue abierto.
+                cerebro.descartar(conn, personas[demo["laguna_descartada_por"]], laguna_id,
+                                  "La guía general no responde el caso de la empresa: hay que documentarlo.")
         for q in demo.get("consultas_iniciales") or []:
             esp_id = personas.get(q.get("especialista"))
             sab_id = saberes.get(q.get("saber"))
             if not esp_id:
                 continue
-            repositorio.registrar_consulta(
-                conn, esp_id, q["pregunta"], q.get("respuesta") or "", [],
-                bool(q.get("es_laguna", False)), sab_id, especialista_id=esp_id,
+            quien = personas.get(q.get("preguntado_por")) or esp_id
+            cid = repositorio.registrar_consulta(
+                conn, quien, q["pregunta"], q.get("respuesta") or "", [],
+                bool(q.get("es_laguna", False)), sab_id, especialista_id=esp_id, origen="general",
             )
+            _aplicar_estado_demo(conn, cid, q, personas)
         if en_vivo:
             mentor, aprendiz = personas[en_vivo["mentor"]], personas[en_vivo["aprendiz"]]
             relevo.crear_relevo(conn, _responsable_distinto(conn, mentor, aprendiz), saberes[en_vivo["saber"]],
@@ -225,6 +241,9 @@ def base_demo_obsoleta(conn: sqlite3.Connection) -> bool:
         return True
     if repositorio.es_piloto(conn) and len(repositorio.listar_procedimientos(conn)) < 18:
         return True
+    if repositorio.es_piloto(conn) and not conn.execute(
+            "SELECT 1 FROM consulta WHERE estado_validacion = 'confirmada' LIMIT 1").fetchone():
+        return True   # demo anterior al Cerebro (sin respuestas confirmadas): se recrea con el escenario nuevo
     return False
 
 

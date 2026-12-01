@@ -161,12 +161,25 @@ if not mensajes:
                 _enviar(pregunta_chip)
                 st.rerun()
 else:
+    from core import cerebro, ia as modulo_ia
+    from ui.cerebro import botones_validacion
+
+    consultas = cerebro.obtener_varias(
+        conn, [(m.get("extra") or {}).get("consulta_id") for m in mensajes if (m.get("extra") or {}).get("consulta_id")])
     for m in mensajes:
         es_bot = m["autor"] == "bot"
         with st.chat_message("assistant" if es_bot else "user",
                              avatar=contacto["avatar"] if es_bot else "🙂"):
-            st.markdown(m["texto"] or "")
+            consulta = consultas.get((m.get("extra") or {}).get("consulta_id")) if es_bot else None
+            if consulta and consulta.get("respuesta_validada"):
+                st.markdown(modulo_ia.formatear_markdown(consulta["respuesta_validada"]))   # versión corregida
+            else:
+                st.markdown(modulo_ia.formatear_markdown(m["texto"]) if es_bot else (m["texto"] or ""))
+            if consulta:
+                # Pie del nivel (pendiente / ✓ validado / ✓✓ confirmado) y [Validar] [Corregir y validar] [Descartar]
+                botones_validacion(conn, consulta, "chat")
 
+auth.mostrar_aviso()
 aviso_chat = st.session_state.pop("_aviso_chat", None)
 if aviso_chat:
     st.warning(aviso_chat)

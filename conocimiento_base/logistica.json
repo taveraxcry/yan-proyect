@@ -1,0 +1,497 @@
+{
+  "agente_id": "logistica",
+  "area": "Logística e Incoterms",
+  "actualizado": "2026-12-01",
+  "fichas": [
+    {
+      "id": "LOG-001",
+      "tema": "Los 11 Incoterms® 2020: estructura general",
+      "pregunta_tipo": "¿Cuáles son los 11 Incoterms 2020 y cómo se clasifican?",
+      "respuesta_md": "Los **Incoterms® 2020**, publicados por la **Cámara de Comercio Internacional (ICC)**, son 11 reglas estandarizadas que definen **obligaciones, costos y punto de transferencia del riesgo** entre vendedor y comprador en el comercio internacional.\n\n- **Reglas para cualquier modo de transporte (7 reglas multimodales):** `EXW`, `FCA`, `CPT`, `CIP`, `DAP`, `DPU` (reemplazó a DAT) y `DDP`.\n- **Reglas exclusivas para transporte marítimo y vías navegables interiores (4 reglas):** `FAS`, `FOB`, `CFR` y `CIF`.\n- **Regla clave:** los Incoterms NO transfieren la propiedad de la mercancía ni regulan la forma de pago; siempre deben citarse con el lugar/puerto exacto y el año (ej.: `FCA Cartagena, Incoterms® 2020`).",
+      "pasos": [
+        "Definir primero el modo de transporte (aéreo, terrestre, multimodal en contenedor o marítimo convencional).",
+        "Seleccionar solo entre las 7 reglas multimodales si la carga viaja por avión o en contenedor multimodal; reservar FAS/FOB/CFR/CIF para carga marítima.",
+        "Escribir siempre el término completo con lugar o puerto preciso y la mención 'Incoterms® 2020' en la cotización, contrato y factura."
+      ],
+      "entidades": [
+        "Cámara de Comercio Internacional (ICC)",
+        "ProColombia"
+      ],
+      "normas": [
+        {
+          "nombre": "Publicación ICC Incoterms",
+          "numero": "723",
+          "anio": "2020"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Incoterms® 2020 — International Chamber of Commerce (ICC)",
+          "url": "https://iccwbo.org/business-solutions/incoterms-rules/incoterms-2020/",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "ProColombia — Herramientas del Exportador",
+          "url": "https://procolombia.co/colombiatrade",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "Incoterms 2020",
+        "ICC",
+        "EXW",
+        "FCA",
+        "CPT",
+        "CIP",
+        "DAP",
+        "DPU",
+        "DDP",
+        "FAS",
+        "FOB",
+        "CFR",
+        "CIF"
+      ],
+      "vigencia": "verificado",
+      "nota": "Verificado directamente en la página oficial de Incoterms® 2020 de la Cámara de Comercio Internacional (iccwbo.org)."
+    },
+    {
+      "id": "LOG-002",
+      "tema": "Incoterms EXW y FCA",
+      "pregunta_tipo": "¿Cuándo conviene usar EXW y cuándo es mejor FCA para una pyme en Colombia?",
+      "respuesta_md": "Tanto **EXW** como **FCA** son reglas multimodales de entrega en origen, pero tienen una diferencia operativa crítica en exportación:\n\n- **EXW (Ex Works):** el vendedor solo pone la mercancía a disposición en sus instalaciones; el comprador asume cargue, transporte y **trámites aduaneros de exportación**. En Colombia suele ser problemático porque un comprador extranjero normalmente no tiene RUT para tramitar el DEX ante la DIAN.\n- **FCA (Free Carrier):** el vendedor realiza el despacho de exportación y entrega la carga al transportista designado por el comprador (ya sea cargada en el vehículo en planta del vendedor o en una terminal/aeropuerto acordado). **Es la alternativa recomendada frente a EXW** en exportaciones y carga aérea o en contenedor.",
+      "pasos": [
+        "Preferir FCA sobre EXW cuando se exporta desde Colombia para mantener el control del DEX y la exención de IVA.",
+        "Precisar en FCA si la entrega ocurre en las instalaciones del vendedor (vendedor carga el camión) o en otro lugar convenido (vendedor entrega listo para descarga).",
+        "En Incoterms® 2020, bajo FCA las partes pueden acordar que el comprador instruya al transportista emitir un B/L con mención 'a bordo' al vendedor si lo exige una Carta de Crédito."
+      ],
+      "entidades": [
+        "Cámara de Comercio Internacional (ICC)",
+        "ProColombia"
+      ],
+      "normas": [
+        {
+          "nombre": "Publicación ICC Incoterms",
+          "numero": "723",
+          "anio": "2020"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Incoterms® 2020 — International Chamber of Commerce (ICC)",
+          "url": "https://iccwbo.org/business-solutions/incoterms-rules/incoterms-2020/",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "EXW",
+        "FCA",
+        "Incoterms 2020",
+        "entrega en origen",
+        "carga aerea",
+        "DEX"
+      ],
+      "vigencia": "verificado",
+      "nota": "Verificado con las reglas oficiales Incoterms® 2020 de la ICC."
+    },
+    {
+      "id": "LOG-003",
+      "tema": "Incoterms CPT y CIP",
+      "pregunta_tipo": "¿Cómo funcionan CPT y CIP y qué cobertura de seguro exige CIP en Incoterms 2020?",
+      "respuesta_md": "**CPT** y **CIP** son reglas multimodales en las que el **punto de transferencia del costo** y el **punto de transferencia del riesgo** son distintos:\n\n- **CPT (Carriage Paid To):** el vendedor contrata y paga el transporte principal hasta el destino acordado, pero el **riesgo se transfiere al comprador** en origen en cuanto la mercancía se entrega al primer transportista.\n- **CIP (Carriage and Insurance Paid To):** igual que CPT, pero el vendedor está obligado además a contratar un **seguro de carga** a favor del comprador.\n- **Cambio clave en Incoterms® 2020:** en **CIP** la cobertura mínima obligatoria subió a **Institute Cargo Clauses (A)** (cobertura amplia / todo riesgo), salvo acuerdo en contrario.",
+      "pasos": [
+        "Especificar con claridad tanto el punto de entrega en origen (si es relevante) como el lugar de destino hasta donde se paga el flete.",
+        "En CIP, contratar una póliza con cobertura mínima Cláusula A (usualmente sobre el 110 % del valor del contrato) endosable al comprador.",
+        "Dejar claro al cliente que el riesgo durante el tránsito internacional corre por cuenta del comprador (respaldado por el seguro en CIP)."
+      ],
+      "entidades": [
+        "Cámara de Comercio Internacional (ICC)"
+      ],
+      "normas": [
+        {
+          "nombre": "Publicación ICC Incoterms",
+          "numero": "723",
+          "anio": "2020"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Incoterms® 2020 — International Chamber of Commerce (ICC)",
+          "url": "https://iccwbo.org/business-solutions/incoterms-rules/incoterms-2020/",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "CPT",
+        "CIP",
+        "Incoterms 2020",
+        "Clausula A",
+        "seguro de carga",
+        "riesgo y costo"
+      ],
+      "vigencia": "verificado",
+      "nota": "Verificado con las reglas oficiales Incoterms® 2020 de la ICC."
+    },
+    {
+      "id": "LOG-004",
+      "tema": "Incoterms DAP, DPU y DDP",
+      "pregunta_tipo": "¿Qué implican DAP, DPU y DDP y por qué una pyme debe tener cautela con DDP?",
+      "respuesta_md": "Las reglas del grupo **D** implican máxima responsabilidad para el vendedor, quien asume costos y **riesgos hasta el lugar convenido en el país de destino**:\n\n- **DAP (Delivered at Place):** el vendedor entrega la mercancía lista para descargar en el lugar acordado en destino; el comprador hace la aduana de importación y paga impuestos.\n- **DPU (Delivered at Place Unloaded):** única regla donde el vendedor asume también la **descarga** en destino (reemplazó a DAT en 2020).\n- **DDP (Delivered Duty Paid):** el vendedor asume absolutamente todo, incluida la **nacionalización y el pago de aranceles e impuestos en el país del comprador**. **Cautela:** no conviene pactar DDP si el exportador no tiene entidad/registro fiscal o agente aduanero autorizado en destino para pagar tributos locales.",
+      "pasos": [
+        "Confirmar si la empresa cuenta con socio logístico y capacidad legal para nacionalizar en destino antes de cotizar DDP.",
+        "Si se busca ofrecer entrega en puerta sin asumir la aduana de importación, preferir DAP (o DPU si se incluye descarga).",
+        "Incluir en el precio todos los gastos locales en destino, demoras potenciales y seguro completo durante todo el trayecto."
+      ],
+      "entidades": [
+        "Cámara de Comercio Internacional (ICC)"
+      ],
+      "normas": [
+        {
+          "nombre": "Publicación ICC Incoterms",
+          "numero": "723",
+          "anio": "2020"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Incoterms® 2020 — International Chamber of Commerce (ICC)",
+          "url": "https://iccwbo.org/business-solutions/incoterms-rules/incoterms-2020/",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "DAP",
+        "DPU",
+        "DDP",
+        "entrega en destino",
+        "impuestos importacion",
+        "Incoterms 2020"
+      ],
+      "vigencia": "verificado",
+      "nota": "Verificado con las reglas oficiales Incoterms® 2020 de la ICC."
+    },
+    {
+      "id": "LOG-005",
+      "tema": "Incoterms marítimos: FAS, FOB, CFR y CIF",
+      "pregunta_tipo": "¿Cuándo se usan FAS, FOB, CFR y CIF y en qué se diferencian?",
+      "respuesta_md": "Estas 4 reglas son exclusivas para **transporte marítimo y fluvial** (idealmente carga a granel o no contenerizada, aunque en la práctica comercial se siguen usando ampliamente en puerto):\n\n- **FAS (Free Alongside Ship):** entrega al costado del buque en el puerto de embarque.\n- **FOB (Free On Board):** el vendedor entrega la carga **a bordo del buque** en el puerto de embarque (trámite de exportación incluido); desde ahí riesgo y flete pasan al comprador.\n- **CFR (Cost and Freight):** el vendedor paga el flete marítimo hasta el puerto de destino, pero el **riesgo se transfiere al comprador al subir la carga al buque en origen**.\n- **CIF (Cost, Insurance and Freight):** igual que CFR, más **seguro marítimo** obligatorio a cargo del vendedor con cobertura mínima **Institute Cargo Clauses (C)** (salvo pacto de mayor cobertura).",
+      "pasos": [
+        "Usar estas reglas solo en transporte marítimo o fluvial (nunca en aéreo ni terrestre).",
+        "Indicar siempre el puerto exacto (ej.: 'FOB Puerto de Cartagena' o 'CIF Puerto de Miami').",
+        "En CIF, confirmar si el comprador o la Carta de Crédito exigen cobertura Cláusula A en lugar de la Cláusula C mínima."
+      ],
+      "entidades": [
+        "Cámara de Comercio Internacional (ICC)"
+      ],
+      "normas": [
+        {
+          "nombre": "Publicación ICC Incoterms",
+          "numero": "723",
+          "anio": "2020"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Incoterms® 2020 — International Chamber of Commerce (ICC)",
+          "url": "https://iccwbo.org/business-solutions/incoterms-rules/incoterms-2020/",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "FAS",
+        "FOB",
+        "CFR",
+        "CIF",
+        "transporte maritimo",
+        "Clausula C",
+        "Incoterms 2020"
+      ],
+      "vigencia": "verificado",
+      "nota": "Verificado con las reglas oficiales Incoterms® 2020 de la ICC."
+    },
+    {
+      "id": "LOG-006",
+      "tema": "Principales puertos marítimos de Colombia",
+      "pregunta_tipo": "¿Cuáles son los principales puertos de Colombia y para qué rutas se usa cada uno?",
+      "respuesta_md": "El comercio exterior marítimo de Colombia se apoya en dos litorales con vocaciones complementarias (monitoreados por la **Superintendencia de Transporte**):\n\n- **Cartagena (Caribe):** principal hub de contenedores del país y centro de transbordo regional; ideal para rutas hacia **Estados Unidos (costa este), Europa, Caribe y Centroamérica**.\n- **Buenaventura (Pacífico):** principal puerta de entrada y salida hacia **Asia-Pacífico y costa oeste de América**, y clave para el occidente colombiano (Valle del Cauca, Eje Cafetero).\n- **Santa Marta (Caribe):** puerto de aguas profundas natural, fuerte en graneles, agroexportación (como banano/café) y contenedores.\n- **Barranquilla (Caribe / río Magdalena):** puerto multipropósito marítimo-fluvial; requiere monitorear condiciones de calado en el canal de acceso.",
+      "pasos": [
+        "Elegir el puerto según el destino internacional (Caribe para EE. UU./Europa; Pacífico para Asia) y el costo del flete terrestre interno desde la planta.",
+        "Consultar rutas, frecuencias y perfiles logísticos en las herramientas de ProColombia.",
+        "Revisar reportes de tráfico portuario y alertas operativas de la Superintendencia de Transporte y terminales portuarias."
+      ],
+      "entidades": [
+        "Superintendencia de Transporte",
+        "ProColombia",
+        "Sociedad Portuaria de Buenaventura"
+      ],
+      "normas": [],
+      "fuentes": [
+        {
+          "titulo": "Superintendencia de Transporte de Colombia",
+          "url": "https://www.supertransporte.gov.co/",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "Sociedad Portuaria Regional de Buenaventura",
+          "url": "http://www.sprbun.com/web/portal/inicio",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "ProColombia — Herramientas Logísticas",
+          "url": "https://procolombia.co/colombiatrade",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "puertos Colombia",
+        "Cartagena",
+        "Buenaventura",
+        "Santa Marta",
+        "Barranquilla",
+        "contenedores",
+        "rutas maritimas"
+      ],
+      "vigencia": "verificado",
+      "nota": "Verificado en portales oficiales de Supertransporte, SPRBUN y ProColombia. Las frecuencias y tarifas varían por naviera y temporada."
+    },
+    {
+      "id": "LOG-007",
+      "tema": "Bill of Lading (B/L) y modalidades de liberación",
+      "pregunta_tipo": "¿Qué es el Bill of Lading (B/L) y cuándo usar B/L original frente a Telex Release?",
+      "respuesta_md": "El **Conocimiento de Embarque o Bill of Lading (B/L)** es el documento fundamental del transporte marítimo y cumple **tres funciones**: recibo de la mercancía a bordo, contrato de transporte y **título representativo de la mercancía** (permite reclamarla en destino).\n\n- **B/L Original (juego 3/3):** necesario cuando se negocia con Carta de Crédito o cuando el vendedor quiere retener el control documental hasta recibir el pago.\n- **Telex Release / Sea Waybill:** liberación electrónica sin envío físico de originales por courier; agiliza el retiro en destino, pero **solo debe autorizarse cuando el pago ya esté recibido o asegurado**.",
+      "pasos": [
+        "Revisar cuidadosamente el borrador (Draft B/L) enviado por la naviera: Shipper, Consignee, Notify, descripción, pesos, contenedor, precinto y flete (Prepaid/Collect).",
+        "Confirmar con Finanzas que se cumplió la condición de pago antes de autorizar Telex Release o enviar originales.",
+        "Conservar copia del B/L definitivo para soporte aduanero y cambiario."
+      ],
+      "entidades": [
+        "ProColombia",
+        "DIAN"
+      ],
+      "normas": [],
+      "fuentes": [
+        {
+          "titulo": "ProColombia — Herramientas del Exportador",
+          "url": "https://procolombia.co/colombiatrade",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "Decreto 1165 de 2019 — Régimen de Aduanas (Función Pública)",
+          "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=96870",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "Bill of Lading",
+        "B/L",
+        "conocimiento de embarque",
+        "Telex Release",
+        "Sea Waybill",
+        "naviera"
+      ],
+      "vigencia": "verificado",
+      "nota": "Verificar siempre las condiciones de emisión del B/L exigidas en el contrato o en la Carta de Crédito (UCP 600)."
+    },
+    {
+      "id": "LOG-008",
+      "tema": "Guía aérea (Air Waybill - AWB)",
+      "pregunta_tipo": "¿Qué es la guía aérea (AWB) y en qué se diferencia del Bill of Lading?",
+      "respuesta_md": "La **Guía Aérea o Air Waybill (AWB)** es el contrato de transporte internacional por vía aérea y el recibo de carga emitido por la aerolínea o agente de carga (Master AWB / House AWB).\n\n- A diferencia del B/L marítimo, la guía aérea **no es un título negociable**: la carga se entrega directamente al consignatario indicado en el documento al llegar al aeropuerto.\n- Es ideal para mercancías de alto valor, muestras comerciales, perecederos o envíos urgentes de bajo volumen/peso.\n- En transporte aéreo el flete se cobra según el mayor valor entre el **peso bruto real** y el **peso volumétrico**.",
+      "pasos": [
+        "Confirmar el Incoterm multimodal apropiado (como FCA Aeropuerto, CPT o CIP; nunca FOB).",
+        "Calcular peso real y peso volumétrico de los bultos antes de cotizar flete aéreo.",
+        "Verificar los datos del consignatario en el borrador de la AWB antes del despacho, ya que la entrega en destino es rápida."
+      ],
+      "entidades": [
+        "ProColombia",
+        "DIAN"
+      ],
+      "normas": [],
+      "fuentes": [
+        {
+          "titulo": "ProColombia — Herramientas del Exportador",
+          "url": "https://procolombia.co/colombiatrade",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "Incoterms® 2020 — International Chamber of Commerce (ICC)",
+          "url": "https://iccwbo.org/business-solutions/incoterms-rules/incoterms-2020/",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "guia aerea",
+        "Air Waybill",
+        "AWB",
+        "transporte aereo",
+        "peso volumetrico"
+      ],
+      "vigencia": "verificado",
+      "nota": "En ventas aéreas a crédito sin garantía bancaria, evaluar el riesgo de cobro porque la AWB no bloquea la entrega en destino como un B/L original."
+    },
+    {
+      "id": "LOG-009",
+      "tema": "Seguro de carga internacional",
+      "pregunta_tipo": "¿Qué cubre el seguro de transporte internacional y qué diferencia hay entre Cláusula A y Cláusula C?",
+      "respuesta_md": "El **seguro de transporte internacional de mercancías** protege al titular del riesgo frente a pérdidas o daños durante el tránsito marítimo, aéreo o terrestre. Las coberturas estándar se basan en las **Institute Cargo Clauses (ICC)** de Londres:\n\n- **Cláusula A (Todo Riesgo):** cobertura más amplia contra pérdidas o daños físicos accidentales (con exclusiones estándar como embalaje inadecuado o vicio propio). Obligatoria como mínimo en **CIP** (Incoterms® 2020).\n- **Cláusula C (Cobertura básica):** cubre únicamente eventos mayores tasados (incendio, hundimiento, colisión, avería gruesa). Es el mínimo exigido en **CIF** (Incoterms® 2020), aunque suele convenir ampliar a Cláusula A.",
+      "pasos": [
+        "Confirmar según el Incoterm pactado quién asume el riesgo en tránsito y quién debe contratar la póliza.",
+        "Emitir el certificado de seguro ANTES de la fecha de embarque (requisito crítico en Cartas de Crédito).",
+        "Asegurar usualmente por el 110 % del valor CIF/CIP para cubrir gastos adicionales y margen esperado."
+      ],
+      "entidades": [
+        "Cámara de Comercio Internacional (ICC)",
+        "ProColombia"
+      ],
+      "normas": [
+        {
+          "nombre": "Publicación ICC Incoterms",
+          "numero": "723",
+          "anio": "2020"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Incoterms® 2020 — International Chamber of Commerce (ICC)",
+          "url": "https://iccwbo.org/business-solutions/incoterms-rules/incoterms-2020/",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "ProColombia — Herramientas del Exportador",
+          "url": "https://procolombia.co/colombiatrade",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "seguro de carga",
+        "Institute Cargo Clauses",
+        "Clausula A",
+        "Clausula C",
+        "CIF",
+        "CIP",
+        "poliza"
+      ],
+      "vigencia": "verificado",
+      "nota": "Confirmar condiciones particulares, deducibles y exclusiones directamente con la aseguradora o corredor de seguros."
+    },
+    {
+      "id": "LOG-010",
+      "tema": "Contenedores marítimos y modalidades FCL vs. LCL",
+      "pregunta_tipo": "¿Qué tipos de contenedores existen y cuándo conviene carga suelta (LCL) vs. contenedor completo (FCL)?",
+      "respuesta_md": "En transporte marítimo de carga contenerizada se manejan dos modalidades principales:\n\n- **FCL (Full Container Load):** un contenedor completo para un solo embarcador. Menor manipulación, menor riesgo de daño y mejor costo unitario cuando el volumen llena gran parte del equipo.\n- **LCL (Less than Container Load):** carga consolidada compartiendo espacio con otros exportadores/importadores; ideal para envíos pequeños de pymes.\n- **Equipos más usados:** contenedor estándar seco de **20 pies (20' ST)** para carga pesada, **40 pies estándar o High Cube (40' HC)** para carga voluminosa, y **Reefer** (refrigerado) para alimentos y perecederos.",
+      "pasos": [
+        "Calcular volumen total (m³) y peso bruto de la mercancía paletizada para comparar cotizaciones LCL vs. FCL.",
+        "Si es carga perecedera, definir temperatura, humedad y ventilación exacta del contenedor Reefer.",
+        "Verificar límites de peso máximo por carretera en Colombia para evitar sobrecostos o infracciones en el transporte interno."
+      ],
+      "entidades": [
+        "ProColombia",
+        "Superintendencia de Transporte"
+      ],
+      "normas": [],
+      "fuentes": [
+        {
+          "titulo": "ProColombia — Herramientas Logísticas",
+          "url": "https://procolombia.co/colombiatrade",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "Superintendencia de Transporte de Colombia",
+          "url": "https://www.supertransporte.gov.co/",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "contenedores",
+        "FCL",
+        "LCL",
+        "20 pies",
+        "40 HC",
+        "Reefer",
+        "cubicaje"
+      ],
+      "vigencia": "verificado",
+      "nota": "Las capacidades máximas exactas varían ligeramente según la naviera y el equipo; validar ficha técnica del contenedor al reservar el booking."
+    },
+    {
+      "id": "LOG-011",
+      "tema": "Tiempos logísticos, cut-offs y demoras (demurrage / detention)",
+      "pregunta_tipo": "¿Cómo planear los tiempos de embarque y evitar cobros por demoras (demurrage y detention) en puerto?",
+      "respuesta_md": "En logística internacional los tiempos varían según ruta, transbordos y congestión portuaria, por lo que deben validarse en cada cotización con el agente de carga o en las herramientas de rutas de **ProColombia**.\n\n- **Cut-offs en exportación:** son las fechas límite fijadas por la naviera para entregar documentos (cut-off documental), declarar peso verificado (VGM) e ingresar el contenedor al puerto (cut-off físico). Incumplirlos genera *roll-over* al siguiente buque.\n- **Demurrage (demora en puerto):** cargo cobrado por la naviera cuando un contenedor permanece en terminal más allá de los días libres.\n- **Detention (detención de equipo):** cargo por retener el contenedor vacío o lleno fuera del puerto más allá del plazo pactado.",
+      "pasos": [
+        "Consultar tiempos de tránsito estimados y frecuencias vigentes en ProColombia (Rutas y Tarifas) y con al menos dos agentes de carga.",
+        "Negociar por escrito en la cotización los 'días libres' de demurrage y detention antes de confirmar el booking.",
+        "Programar el ingreso a puerto con margen suficiente para inspecciones y trámites aduaneros."
+      ],
+      "entidades": [
+        "ProColombia",
+        "Superintendencia de Transporte"
+      ],
+      "normas": [],
+      "fuentes": [
+        {
+          "titulo": "ProColombia — Herramientas Logísticas",
+          "url": "https://procolombia.co/colombiatrade",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "Superintendencia de Transporte de Colombia",
+          "url": "https://www.supertransporte.gov.co/",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "tiempos logisticos",
+        "cut-off",
+        "demurrage",
+        "detention",
+        "dias libres",
+        "roll-over"
+      ],
+      "vigencia": "verificado",
+      "nota": "Los tiempos de tránsito y tarifas de demurrage/detention cambian según temporada y naviera; confirmar siempre en la confirmación de booking."
+    },
+    {
+      "id": "LOG-012",
+      "tema": "Embalaje de madera bajo norma NIMF-15",
+      "pregunta_tipo": "¿Qué exige la norma NIMF-15 para las estibas y embalajes de madera en comercio exterior?",
+      "respuesta_md": "La **Norma Internacional para Medidas Fitosanitarias N.° 15 (NIMF-15)** regula los embalajes de madera en bruto (estibas/palets, cajas, guacales) en el comercio internacional para evitar la dispersión de plagas cuarentenarias.\n\n- En Colombia, el **ICA** regula y autoriza a los operadores que aplican el tratamiento fitosanitario (usualmente tratamiento térmico HT) y estampan el **sello oficial NIMF-15**.\n- Despachar mercancía en estibas de madera sin sello legible puede causar la inmovilización, devolución o destrucción de la carga en el puerto de destino.",
+      "pasos": [
+        "Comprar estibas y embalajes de madera únicamente a proveedores registrados y autorizados por el ICA.",
+        "Verificar visualmente que cada estiba tenga el sello NIMF-15 legible (código de país CO, número de operador ICA y tipo de tratamiento HT).",
+        "Solicitar al proveedor el certificado de tratamiento y conservarlo en la carpeta del embarque."
+      ],
+      "entidades": [
+        "ICA"
+      ],
+      "normas": [
+        {
+          "nombre": "Resolución ICA",
+          "numero": "38438",
+          "anio": "2018"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Instituto Colombiano Agropecuario (ICA)",
+          "url": "https://www.ica.gov.co/",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "ICA — Plataforma SISPAP",
+          "url": "https://www.ica.gov.co/servicios_linea/sispap_principal.aspx",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "NIMF-15",
+        "estibas",
+        "embalaje de madera",
+        "tratamiento termico",
+        "ICA",
+        "palets"
+      ],
+      "vigencia": "verificado",
+      "nota": "Verificado en información oficial del ICA sobre adopción de la NIMF-15 y operadores autorizados."
+    }
+  ]
+}

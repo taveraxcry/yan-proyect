@@ -128,6 +128,15 @@ def test_nadie_aprueba_lo_propio(conn):
         relevo.aprobar_desde_pendientes(conn, laura["id"], proc_id)
 
 
+def _como_laura(at: AppTest, conn) -> AppTest:
+    """La bandeja es por persona: los procesos en cuarentena los ve y los aprueba un responsable."""
+    laura = _laura(conn)
+    for clave, valor in (("persona_id", laura["id"]), ("nombre", laura["nombre"]), ("rol", "responsable"),
+                         ("usuario_chat_id", laura["id"])):
+        at.session_state[clave] = valor
+    return at
+
+
 def _boton_pendientes(at: AppTest) -> str:
     return at.sidebar.button(key="btn_pendientes").label
 
@@ -135,14 +144,14 @@ def _boton_pendientes(at: AppTest) -> str:
 def test_contador_y_bandeja_en_vivo_sin_errores(conn):
     camila = _esp(conn, "Camila Restrepo")
     res = conversacion.documentar_proceso_en_vivo(conn, autor_id=camila["id"], texto=TEXTO_CAMILA)
-    total = relevo.contar_bandeja(conn)["total"]
+    total = relevo.contar_bandeja(conn, _laura(conn)["id"])["total"]
 
-    at = AppTest.from_file(APP, default_timeout=90).run()
+    at = _como_laura(AppTest.from_file(APP, default_timeout=90), conn).run()
     assert not at.exception
     assert _boton_pendientes(at) == f"🔔 Pendientes ({total})"
 
     # La bandeja: los dos bloques, la nota Beta y ✅ Aprobar sin errores
-    at = AppTest.from_file(PENDIENTES, default_timeout=90).run()
+    at = _como_laura(AppTest.from_file(PENDIENTES, default_timeout=90), conn).run()
     assert not at.exception
     sub = " ".join(s.value for s in at.subheader)
     assert "cuarentena" in sub and "sin respaldo" in sub
@@ -152,23 +161,23 @@ def test_contador_y_bandeja_en_vivo_sin_errores(conn):
     assert any("quedó aprobado" in s.value for s in at.success)
     assert repositorio.obtener_procedimiento(conn, res["proc_id"])["estado"] == config.ESTADO_OFICIAL
 
-    nuevo_total = relevo.contar_bandeja(conn)["total"]
+    nuevo_total = relevo.contar_bandeja(conn, _laura(conn)["id"])["total"]
     assert nuevo_total < total
-    at = AppTest.from_file(APP, default_timeout=90).run()
+    at = _como_laura(AppTest.from_file(APP, default_timeout=90), conn).run()
     assert _boton_pendientes(at) == f"🔔 Pendientes ({nuevo_total})"
 
 
 def test_rechazar_y_documentar_desde_la_bandeja(conn):
     camila = _esp(conn, "Camila Restrepo")
     res = conversacion.documentar_proceso_en_vivo(conn, autor_id=camila["id"], texto=TEXTO_CAMILA)
-    at = AppTest.from_file(PENDIENTES, default_timeout=90).run()
+    at = _como_laura(AppTest.from_file(PENDIENTES, default_timeout=90), conn).run()
     at.text_input(key=f"pend_motivo_{res['proc_id']}").input("Le falta el criterio de origen.")
     at.button(key=f"pend_rechazar_{res['proc_id']}").click().run()
     assert not at.exception and not at.error
     assert repositorio.obtener_procedimiento(conn, res["proc_id"])["estado"] == "borrador"
 
     vacio = repositorio.lagunas_abiertas(conn)[-1]
-    at = AppTest.from_file(PENDIENTES, default_timeout=90).run()
+    at = _como_laura(AppTest.from_file(PENDIENTES, default_timeout=90), conn).run()
     at.button(key=f"pend_documentar_{vacio['id']}").click().run()
     assert not at.exception
     assert at.session_state["modo_documentar"] is True

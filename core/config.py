@@ -103,6 +103,30 @@ ETIQUETA_ESTADO_PROCEDIMIENTO = {
     ESTADO_CUARENTENA: "Pendiente de validación",
     ESTADO_OFICIAL: "Aprobado",
 }
+# --- Cerebro de la empresa y base oficial (conocimiento_base/) ------------------
+# agente_id de cada agente especialista. Gemini nombra así los archivos conocimiento_base/<agente_id>.json.
+AGENTES_IDS = {
+    "aduanas": "Andrés Gómez",
+    "origen_tlc": "Camila Restrepo",
+    "logistica": "Mateo Vargas",
+    "finanzas_divisas": "Sofía Mendoza",
+    "vistos_buenos": "Julián Ortiz",
+    "negociacion": "Valentina Cruz",
+}
+CONOCIMIENTO_BASE_DIR = BASE_DIR / "conocimiento_base"
+VIGENCIAS_FICHA = ("verificado", "requiere_verificacion")
+MAX_FICHAS_RELEVANTES = 3
+# Estados de una respuesta del agente (columna consulta.estado_validacion)
+ESTADOS_RESPUESTA = {
+    "pendiente": "Pendiente de validación",
+    "validada": "Validado por el usuario (declarado)",
+    "confirmada": "Confirmado (verificado)",
+    "descartada": "Descartado",
+}
+# Pregunta "casi igual" a una respuesta confirmada: se responde directamente con ella
+SIMILITUD_CONTENCION_MIN = 0.8   # parte de la pregunta nueva que aparece en la confirmada
+SIMILITUD_JACCARD_MIN = 0.5      # parecido total entre las dos preguntas
+
 NOTA_FASE_BETA = ("Fase Beta: bandeja centralizada para validación rápida. En producción, cada alerta se notifica "
                   "directamente al especialista senior del área correspondiente.")
 

@@ -903,39 +903,55 @@ def conversar_con_especialista(
     hist = historial_contacto(conn, persona_id, contacto_id, limite=10)
     repositorio.agregar_chat(conn, persona_id, "persona", limpio, [], {"contacto_id": contacto_id})
 
+    from core import base_oficial, cerebro, ia as modulo_ia
+
     validados = repositorio.procedimientos_validados(conn)
-    resp = relevo._llamar_ia(
-        "responder_como_especialista",
-        limpio,
-        perfil,
-        validados,
-        historial_chat=hist,
-    )
+    directa = None if modulo_ia.es_saludo_o_vacio(limpio) else cerebro.respuesta_confirmada_similar(conn, contacto_id, limpio)
+    if directa:
+        # Pregunta casi igual a una respuesta ya CONFIRMADA en el Cerebro: se responde directamente con ella.
+        resp = {"respuesta": (modulo_ia.formatear_markdown(directa["texto_vigente"])
+                              + f"\n\n_📌 {cerebro.cita(directa)}._"),
+                "fuentes": [], "fichas": directa.get("fichas") or [], "uso_interno": True, "es_saludo": False,
+                "origen": "cerebro_directo", "modo": "cerebro"}
+    else:
+        resp = relevo._llamar_ia(
+            "responder_como_especialista", limpio, perfil, validados, historial_chat=hist,
+            conocimiento_cerebro=cerebro.conocimiento_para_ia(conn, contacto_id, limpio),
+            fichas_oficiales=base_oficial.buscar(base_oficial.agente_id_de(contacto.get("nombre")), limpio),
+        )
     texto_bot = (resp.get("respuesta") or "").strip() or perfil["guia_referencia"]
     uso_interno = bool(resp.get("uso_interno", False))
     es_saludo = bool(resp.get("es_saludo", False))
     fuentes = resp.get("fuentes") or []
     fuera_de_area = bool(resp.get("fuera_de_area", False))
+    origen = resp.get("origen") or ("cerebro" if uso_interno else "general")
 
-    if not es_saludo and not fuera_de_area:  # una redirección a otro compañero no es una laguna
+    consulta_id = None
+    if not es_saludo and not fuera_de_area:  # saludos y redirecciones no son respuestas que validar
         saberes_exp = repositorio.saberes_dominados_persona(conn, contacto_id, nivel_minimo=2)
         saber_id = None
         if fuentes:
             por_id = {p["id"]: p for p in validados}
             saber_id = (por_id.get(fuentes[0].get("procedimiento_id")) or {}).get("saber_id")
+        if saber_id is None and directa:
+            saber_id = directa.get("saber_id")
         if saber_id is None and saberes_exp:
             saber_id = saberes_exp[0]["id"]
-        repositorio.registrar_consulta(
-            conn, persona_id, limpio, texto_bot[:500], fuentes, not uso_interno, saber_id,
-            especialista_id=contacto_id,
+        # Respuesta COMPLETA (antes se cortaba a 500 letras) y pendiente de validación: aparece en 🔔 Pendientes.
+        # Es vacío (laguna) si no la respaldó el conocimiento propio de la empresa.
+        consulta_id = repositorio.registrar_consulta(
+            conn, persona_id, limpio, texto_bot, fuentes, origen not in ("cerebro", "cerebro_directo"), saber_id,
+            especialista_id=contacto_id, origen=origen, fichas=resp.get("fichas") or [], heredar_de=directa,
         )
 
     extra = {
         "contacto_id": contacto_id,
+        "consulta_id": consulta_id,
         "uso_interno": uso_interno,
         "es_saludo": es_saludo,
         "fuera_de_area": fuera_de_area,
         "redirigir_a": resp.get("redirigir_a"),
+        "origen": origen,
         "modo": resp.get("modo", "sin_internet"),
     }
     repositorio.agregar_chat(conn, persona_id, "bot", texto_bot, [], extra)

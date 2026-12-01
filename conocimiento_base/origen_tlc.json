@@ -1,0 +1,250 @@
+{
+  "agente_id": "origen_tlc",
+  "area": "Origen y TLC",
+  "actualizado": "2026-12-01",
+  "fichas": [
+    {
+      "id": "ORI-001",
+      "tema": "Qué es el Certificado de Origen",
+      "pregunta_tipo": "¿Qué es un Certificado de Origen y por qué es clave para exportar o importar con TLC?",
+      "respuesta_md": "El **Certificado de Origen** es el documento oficial que acredita que una mercancía cumple con las **reglas de origen** de un acuerdo comercial vigente y, por tanto, califica para ingresar al país socio con **preferencia arancelaria** (reducción o eliminación del arancel).\n\n- Sin un certificado o prueba de origen válida, la aduana de destino cobrará el arancel general (Nación Más Favorecida), haciendo menos competitivo el producto.\n- El formato y el mecanismo de emisión (entidad certificadora o autocertificación) dependen estrictamente de cada acuerdo comercial.",
+      "pasos": [
+        "Identificar el acuerdo comercial vigente entre Colombia y el país de destino en el portal oficial tlc.gov.co.",
+        "Comprobar que la subpartida arancelaria del producto tenga desgravación arancelaria y cumpla la regla de origen específica del tratado.",
+        "Emitir la prueba de origen conforme al mecanismo del acuerdo (certificación ante la DIAN o autocertificación).",
+        "Entregar el documento al comprador antes de la nacionalización en destino y conservar copia de respaldo."
+      ],
+      "entidades": ["MinCIT", "DIAN"],
+      "normas": [],
+      "fuentes": [
+        {"titulo": "Portal Oficial de Acuerdos Comerciales de Colombia (MinCIT)", "url": "https://www.tlc.gov.co/", "fecha_consulta": "2026-12-01"},
+        {"titulo": "Portal de Aduanas DIAN", "url": "https://www.dian.gov.co/aduanas/Paginas/Inicio.aspx", "fecha_consulta": "2026-12-01"}
+      ],
+      "palabras_clave": ["certificado de origen", "preferencia arancelaria", "TLC", "prueba de origen", "MinCIT", "DIAN"],
+      "vigencia": "verificado",
+      "nota": "Verificado en el portal oficial de acuerdos comerciales del MinCIT (tlc.gov.co)."
+    },
+    {
+      "id": "ORI-002",
+      "tema": "Principales acuerdos comerciales vigentes de Colombia",
+      "pregunta_tipo": "¿Con qué países o bloques tiene Colombia acuerdos comerciales vigentes?",
+      "respuesta_md": "Colombia cuenta con una amplia red de acuerdos comerciales vigentes administrados por el **Ministerio de Comercio, Industria y Turismo (MinCIT)**, entre los que destacan:\n\n- **Bloques regionales:** Comunidad Andina — CAN (Bolivia, Ecuador, Perú y Colombia), Alianza del Pacífico (Chile, México, Perú y Colombia), Unión Europea, EFTA (Suiza, Liechtenstein, Noruega e Islandia), Mercosur (ACE con Argentina, Brasil, Uruguay y Paraguay), Triángulo Norte (El Salvador, Guatemala y Honduras) y CARICOM.\n- **Acuerdos bilaterales:** Estados Unidos, Canadá, México, Chile, Costa Rica, Reino Unido, Corea del Sur, Israel, Panamá, Cuba y acuerdos bilaterales con Venezuela.\n\n**Dónde consultar el listado actualizado:** el texto oficial, anexos de desgravación y estado de cada tratado se consultan en **tlc.gov.co**.",
+      "pasos": [
+        "Ingresar a https://www.tlc.gov.co/ y seleccionar el país o bloque comercial de interés.",
+        "Revisar el cronograma de desgravación arancelaria para la subpartida del producto.",
+        "Descargar el capítulo de Reglas de Origen y los anexos de requisitos específicos del acuerdo elegido."
+      ],
+      "entidades": ["MinCIT", "ProColombia"],
+      "normas": [],
+      "fuentes": [
+        {"titulo": "Portal Oficial de Acuerdos Comerciales de Colombia (MinCIT)", "url": "https://www.tlc.gov.co/", "fecha_consulta": "2026-12-01"},
+        {"titulo": "Ministerio de Comercio, Industria y Turismo (MinCIT)", "url": "https://www.mincit.gov.co/inicio", "fecha_consulta": "2026-12-01"}
+      ],
+      "palabras_clave": ["acuerdos comerciales", "TLC vigentes", "CAN", "Alianza del Pacifico", "Union Europea", "Estados Unidos", "Mercosur"],
+      "vigencia": "verificado",
+      "nota": "Verificado en tlc.gov.co y mincit.gov.co. Revisar periódicamente en tlc.gov.co si entran en vigor nuevos acuerdos o protocolos modificatorios."
+    },
+    {
+      "id": "ORI-003",
+      "tema": "Reglas de origen: totalmente obtenidos vs. transformación sustancial",
+      "pregunta_tipo": "¿Qué son las reglas de origen y cómo sé si mi producto califica como originario de Colombia?",
+      "respuesta_md": "Las **reglas de origen** son los criterios técnicos definidos en cada tratado para evitar la triangulación y asegurar que el producto realmente se obtuvo o transformó sustancialmente en los países socios.\n\n- **Mercancías totalmente obtenidas:** productos cosechados, extraídos o nacidos íntegramente en territorio de las partes (ej. productos agrícolas o minerales locales).\n- **Producidas exclusivamente con materiales originarios:** fabricadas únicamente a partir de insumos que ya cumplen origen.\n- **Transformación sustancial (con insumos no originarios):** cuando se usan materias primas importadas de terceros países, el bien debe cumplir la Regla de Origen Específica (salto arancelario, Valor de Contenido Regional o proceso técnico específico).",
+      "pasos": [
+        "Clasificar el producto final y cada uno de sus insumos a nivel de subpartida (6 dígitos).",
+        "Identificar cuáles insumos son nacionales/originarios del acuerdo y cuáles provienen de terceros países.",
+        "Consultar la Regla de Origen Específica (REO) del acuerdo aplicable en tlc.gov.co.",
+        "Documentar el criterio que cumple el producto antes de emitir cualquier certificado."
+      ],
+      "entidades": ["MinCIT", "DIAN"],
+      "normas": [],
+      "fuentes": [
+        {"titulo": "Portal Oficial de Acuerdos Comerciales de Colombia (MinCIT)", "url": "https://www.tlc.gov.co/", "fecha_consulta": "2026-12-01"}
+      ],
+      "palabras_clave": ["reglas de origen", "totalmente obtenido", "transformacion sustancial", "insumos importados", "REO"],
+      "vigencia": "verificado",
+      "nota": "Cada acuerdo comercial define sus propias Reglas de Origen Específicas (REO) por subpartida; consultar siempre el anexo del tratado correspondiente."
+    },
+    {
+      "id": "ORI-004",
+      "tema": "Criterio de Salto Arancelario",
+      "pregunta_tipo": "¿Qué significa el salto arancelario en las reglas de origen?",
+      "respuesta_md": "El **salto arancelario** (o cambio de clasificación arancelaria) es un criterio de origen que exige que todos los materiales no originarios (importados de terceros países) usados en la fabricación tengan una clasificación arancelaria distinta a la del producto final.\n\n- **Cambio de Capítulo (CC):** difieren en los primeros 2 dígitos.\n- **Cambio de Partida (CTH):** difieren en los primeros 4 dígitos.\n- **Cambio de Subpartida (CTSH):** difieren en los primeros 6 dígitos.\n- Algunos tratados excluyen insumos sensibles de este salto o exigen además un proceso productivo específico.",
+      "pasos": [
+        "Elaborar la lista de materiales (BOM) del producto con la subpartida a 6 dígitos y país de origen de cada insumo.",
+        "Leer la regla específica del acuerdo comercial para la subpartida del bien final (CC, CTH o CTSH).",
+        "Comparar la clasificación de cada insumo no originario contra la del producto final para confirmar que todos cumplen el salto requerido."
+      ],
+      "entidades": ["MinCIT", "DIAN"],
+      "normas": [],
+      "fuentes": [
+        {"titulo": "Portal Oficial de Acuerdos Comerciales de Colombia (MinCIT)", "url": "https://www.tlc.gov.co/", "fecha_consulta": "2026-12-01"}
+      ],
+      "palabras_clave": ["salto arancelario", "cambio de clasificacion", "CC", "CTH", "CTSH", "reglas de origen"],
+      "vigencia": "verificado",
+      "nota": "Validar excepciones por insumo directamente en el anexo de reglas específicas del tratado aplicable."
+    },
+    {
+      "id": "ORI-005",
+      "tema": "Valor de Contenido Regional (VCR)",
+      "pregunta_tipo": "¿Qué es el Valor de Contenido Regional (VCR) y cómo se verifica?",
+      "respuesta_md": "El **Valor de Contenido Regional (VCR)** exige que un porcentaje mínimo del valor del producto final corresponda a materiales originarios y procesos productivos realizados dentro de los países del acuerdo comercial.\n\n- Existen distintos métodos de cálculo según el tratado (por ejemplo, método de reducción basado en materiales no originarios, método de aumento basado en materiales originarios o método de costo neto).\n- Si el costo de un insumo importado sube o baja la tasa de cambio, el porcentaje de VCR puede variar y hacer que el producto deje de calificar.",
+      "pasos": [
+        "Revisar en el texto oficial del TLC en tlc.gov.co la fórmula exacta y el porcentaje mínimo de VCR exigido para la subpartida.",
+        "Recopilar los costos reales auditables de materias primas no originarias (valor CIF) y el valor FOB o EXW del producto final según exija el acuerdo.",
+        "Ejecutar el cálculo y conservar la hoja de costos firmada como respaldo ante auditorías de origen.",
+        "Recalcular el VCR cada vez que cambien proveedores de insumos importados o haya variaciones fuertes de costos."
+      ],
+      "entidades": ["MinCIT", "DIAN"],
+      "normas": [],
+      "fuentes": [
+        {"titulo": "Portal Oficial de Acuerdos Comerciales de Colombia (MinCIT)", "url": "https://www.tlc.gov.co/", "fecha_consulta": "2026-12-01"}
+      ],
+      "palabras_clave": ["VCR", "Valor de Contenido Regional", "costos", "insumos no originarios", "reglas de origen"],
+      "vigencia": "verificado",
+      "nota": "El porcentaje mínimo y el método de cálculo (reducción, aumento o costo neto) cambian según cada tratado; verificar siempre en el capítulo de origen de tlc.gov.co."
+    },
+    {
+      "id": "ORI-006",
+      "tema": "Declaración Juramentada de Origen (DJO) ante la DIAN",
+      "pregunta_tipo": "¿Qué es la Declaración Juramentada de Origen (DJO) y cuándo debo presentarla ante la DIAN?",
+      "respuesta_md": "La **Declaración Juramentada de Origen (DJO)** es el documento que el productor o exportador presenta ante la DIAN, bajo la gravedad de juramento, detallando la estructura de costos, insumos y proceso productivo de un bien para demostrar que cumple las reglas de origen de un acuerdo comercial.\n\n- Es requisito previo obligatorio para solicitar certificados de origen emitidos por la DIAN (como en acuerdos con la Unión Europea, Alianza del Pacífico, CAN o Mercosur).\n- Se tramita de forma electrónica en los servicios informáticos de la DIAN con firma electrónica.\n- Debe mantenerse actualizada si cambian los insumos, costos o proceso productivo.",
+      "pasos": [
+        "Preparar la ficha técnica, proceso productivo y cuadro de costos de insumos nacionales e importados del producto.",
+        "Ingresar al módulo de Origen de los servicios informáticos de la DIAN con firma electrónica autorizada.",
+        "Diligenciar y presentar la Declaración Juramentada de Origen para el acuerdo comercial y la subpartida de 10 dígitos correspondiente.",
+        "Guardar el número de aprobación de la DJO para asociarlo posteriormente a cada solicitud de certificado de origen."
+      ],
+      "entidades": ["DIAN"],
+      "normas": [],
+      "fuentes": [
+        {"titulo": "Portal de Aduanas DIAN", "url": "https://www.dian.gov.co/aduanas/Paginas/Inicio.aspx", "fecha_consulta": "2026-12-01"},
+        {"titulo": "Portal Oficial de Acuerdos Comerciales de Colombia (MinCIT)", "url": "https://www.tlc.gov.co/", "fecha_consulta": "2026-12-01"}
+      ],
+      "palabras_clave": ["DJO", "Declaracion Juramentada de Origen", "DIAN", "MUISCA", "estructura de costos"],
+      "vigencia": "requiere_verificacion",
+      "nota": "Verificar en el portal DIAN la vigencia actual (usualmente 2 años) y el código de formulario/instructivo vigente de la DJO en los servicios informáticos."
+    },
+    {
+      "id": "ORI-007",
+      "tema": "Autocertificación de origen (TLC Estados Unidos y Canadá)",
+      "pregunta_tipo": "¿Cómo se certifica el origen para exportar a Estados Unidos o Canadá bajo el TLC?",
+      "respuesta_md": "En tratados como el **TLC Colombia–Estados Unidos** y el **TLC Colombia–Canadá**, la certificación de origen opera bajo el esquema de **autocertificación**.\n\n- No requiere sellos ni emisión previa por parte de la DIAN.\n- Puede ser emitida y firmada directamente por el **exportador, el productor o el importador** (en formato libre que contenga los datos mínimos exigidos por el acuerdo).\n- Aunque no pasa por revisión previa de la DIAN, la responsabilidad legal es total: la aduana de destino puede auditar directamente al exportador o productor para verificar el cumplimiento de la regla de origen.",
+      "pasos": [
+        "Verificar que el producto cumple exactamente la regla de origen del TLC con Estados Unidos o Canadá.",
+        "Reunir todos los documentos soporte (facturas de insumos, contabilidad de costos y proceso productivo) antes de firmar.",
+        "Diligenciar el certificado con los datos mínimos obligatorios del tratado (identificación de las partes, descripción, subpartida, criterio de origen, período cubierto y firma autorizada).",
+        "Enviar el certificado firmado al importador y archivar los soportes por el plazo exigido en el tratado."
+      ],
+      "entidades": ["MinCIT", "DIAN"],
+      "normas": [],
+      "fuentes": [
+        {"titulo": "Portal Oficial de Acuerdos Comerciales de Colombia (MinCIT)", "url": "https://www.tlc.gov.co/", "fecha_consulta": "2026-12-01"}
+      ],
+      "palabras_clave": ["autocertificacion", "TLC Estados Unidos", "TLC Canada", "certificado de origen", "soportes"],
+      "vigencia": "verificado",
+      "nota": "Consultar en tlc.gov.co el listado exacto de campos mínimos obligatorios y el plazo de conservación documental del acuerdo aplicable."
+    },
+    {
+      "id": "ORI-008",
+      "tema": "Certificación oficial por entidad (Unión Europea y Alianza del Pacífico)",
+      "pregunta_tipo": "¿Cómo se tramita el certificado de origen para la Unión Europea o la Alianza del Pacífico?",
+      "respuesta_md": "En acuerdos como el **Acuerdo Comercial con la Unión Europea** y la **Alianza del Pacífico**, la prueba de origen cuenta con esquemas oficiales gestionados en Colombia ante la **DIAN** (previa presentación de la Declaración Juramentada de Origen).\n\n- **Unión Europea:** opera mediante el **Certificado de Circulación de Mercancías EUR.1** emitido por la DIAN, o mediante declaración en factura para envíos de bajo valor o para **Exportadores Autorizados** por la DIAN.\n- **Alianza del Pacífico:** cuenta con **Certificación de Origen Digital (COD)** interoperable entre Colombia, Chile, México y Perú, agilizando la transmisión electrónica entre aduanas.",
+      "pasos": [
+        "Tener vigente la Declaración Juramentada de Origen (DJO) en los servicios informáticos de la DIAN.",
+        "Emitir la factura comercial definitiva del embarque.",
+        "Radicar la solicitud de certificado de origen (EUR.1 o digital según el acuerdo) ante la DIAN vinculando la DJO y la factura.",
+        "Verificar que todos los datos coincidan exactamente con la factura comercial y el documento de transporte antes de entregarlo al comprador."
+      ],
+      "entidades": ["DIAN", "MinCIT"],
+      "normas": [],
+      "fuentes": [
+        {"titulo": "Portal Oficial de Acuerdos Comerciales de Colombia (MinCIT)", "url": "https://www.tlc.gov.co/", "fecha_consulta": "2026-12-01"},
+        {"titulo": "Portal de Aduanas DIAN", "url": "https://www.dian.gov.co/aduanas/Paginas/Inicio.aspx", "fecha_consulta": "2026-12-01"}
+      ],
+      "palabras_clave": ["EUR.1", "Union Europea", "Alianza del Pacifico", "certificado digital", "Exportador Autorizado", "DIAN"],
+      "vigencia": "verificado",
+      "nota": "Consultar en la DIAN los requisitos actualizados para obtener la calificación de Exportador Autorizado (Unión Europea) y el instructivo de Certificación de Origen Digital."
+    },
+    {
+      "id": "ORI-009",
+      "tema": "Cómo aprovechar las preferencias arancelarias",
+      "pregunta_tipo": "¿Cómo aprovecha una pyme colombiana los beneficios arancelarios de un TLC al exportar o importar?",
+      "respuesta_md": "Para aprovechar efectivamente una preferencia arancelaria (pagar menos o 0 % de arancel), no basta con que exista un TLC vigente: se deben cumplir **cuatro condiciones simultáneas**:\n\n- **1. Desgravación vigente:** la subpartida del producto debe tener preferencia negociada en el cronograma del acuerdo.\n- **2. Cumplimiento de origen:** el bien debe cumplir la regla de origen específica del tratado.\n- **3. Prueba de origen válida:** presentar el certificado o declaración de origen correcta en el formato del acuerdo.\n- **4. Expedición directa:** la mercancía debe viajar directamente entre los países socios (o bajo estricto control aduanero sin transformación en caso de tránsito/transbordo por un tercer país).",
+      "pasos": [
+        "Consultar en tlc.gov.co o ProColombia si el país destino ofrece desgravación arancelaria para la subpartida de 6/10 dígitos.",
+        "Verificar que el producto cumple la regla de origen y que la ruta logística respeta la regla de expedición directa.",
+        "Emitir la prueba de origen sin errores y enviarla oportunamente al importador.",
+        "Si la pyme es importadora en Colombia, entregar el certificado de origen válido a la Agencia de Aduanas antes de presentar la Declaración de Importación."
+      ],
+      "entidades": ["MinCIT", "DIAN", "ProColombia"],
+      "normas": [],
+      "fuentes": [
+        {"titulo": "Portal Oficial de Acuerdos Comerciales de Colombia (MinCIT)", "url": "https://www.tlc.gov.co/", "fecha_consulta": "2026-12-01"},
+        {"titulo": "ProColombia — Herramientas del Exportador", "url": "https://procolombia.co/colombiatrade", "fecha_consulta": "2026-12-01"}
+      ],
+      "palabras_clave": ["preferencias arancelarias", "desgravacion", "expedicion directa", "TLC", "arancel cero"],
+      "vigencia": "verificado",
+      "nota": "Verificar en cada tratado las pruebas documentales exigidas si el contenedor hace transbordo en un país no miembro (p. ej. certificado de no manipulación)."
+    },
+    {
+      "id": "ORI-010",
+      "tema": "Verificación de origen y conservación de soportes",
+      "pregunta_tipo": "¿Qué pasa si la aduana del país destino inicia una verificación de origen a mi exportación?",
+      "respuesta_md": "Las autoridades aduaneras de los países socios tienen facultad para adelantar **procesos de verificación de origen** (mediante cuestionarios escritos, solicitud de información o visitas de verificación a la planta) para comprobar que la mercancía realmente calificaba como originaria.\n\n- Si el exportador o productor no responde dentro del plazo o no puede demostrar el cumplimiento de origen con soportes contables y técnicos, la aduana **niega la preferencia arancelaria** y cobra al importador los aranceles dejados de pagar más intereses y posibles sanciones.\n- Por ello es obligatorio conservar todos los registros de compras de insumos, procesos productivos y certificados emitidos durante el plazo fijado en cada acuerdo.",
+      "pasos": [
+        "Mantener un expediente por cada producto y embarque con facturas de insumos, declaraciones de importación de materias primas, estructura de costos y copia del certificado de origen.",
+        "Al recibir un requerimiento de verificación de origen, verificar la fecha límite de respuesta estipulada en el tratado.",
+        "Responder de forma completa y oportuna con evidencia contable y técnica auditada, apoyándose en el MinCIT o la DIAN si se requiere orientación.",
+        "Informar preventivamente al importador y a la gerencia sobre el estado de la verificación."
+      ],
+      "entidades": ["DIAN", "MinCIT"],
+      "normas": [],
+      "fuentes": [
+        {"titulo": "Portal Oficial de Acuerdos Comerciales de Colombia (MinCIT)", "url": "https://www.tlc.gov.co/", "fecha_consulta": "2026-12-01"},
+        {"titulo": "Portal de Aduanas DIAN", "url": "https://www.dian.gov.co/aduanas/Paginas/Inicio.aspx", "fecha_consulta": "2026-12-01"}
+      ],
+      "palabras_clave": ["verificacion de origen", "auditoria de origen", "cuestionario", "conservacion de documentos", "negacion de preferencia"],
+      "vigencia": "verificado",
+      "nota": "El plazo de conservación documental (frecuentemente 3 a 5 años) y el término de respuesta a cuestionarios varían según el tratado específico; validar en tlc.gov.co."
+    },
+    {
+      "id": "ORI-011",
+      "tema": "Acumulación de origen y regla De Minimis",
+      "pregunta_tipo": "¿Qué son la acumulación de origen y la tolerancia De Minimis en los TLC?",
+      "respuesta_md": "Son dos mecanismos de flexibilización previstos en muchos acuerdos comerciales para facilitar que las pymes cumplan las reglas de origen:\n\n- **Acumulación de origen:** permite considerar como originarios los insumos o procesos realizados en otro país socio del mismo acuerdo (por ejemplo, entre países de la Alianza del Pacífico o la CAN), facilitando cadenas productivas regionales.\n- **Regla De Minimis:** permite que un producto siga siendo originario aun cuando una pequeña proporción de insumos no originarios no cumpla el salto arancelario, siempre que su valor no supere el porcentaje máximo de tolerancia del acuerdo (con excepciones en sectores sensibles como textiles o agroalimentos).",
+      "pasos": [
+        "Revisar en el capítulo de Reglas de Origen del tratado en tlc.gov.co si aplica acumulación bilateral o ampliada.",
+        "Solicitar pruebas de origen a los proveedores ubicados en los países socios cuyos insumos se desean acumular.",
+        "Si un insumo menor no cumple el salto arancelario, verificar el porcentaje De Minimis permitido y si la subpartida tiene exclusiones."
+      ],
+      "entidades": ["MinCIT"],
+      "normas": [],
+      "fuentes": [
+        {"titulo": "Portal Oficial de Acuerdos Comerciales de Colombia (MinCIT)", "url": "https://www.tlc.gov.co/", "fecha_consulta": "2026-12-01"}
+      ],
+      "palabras_clave": ["acumulacion de origen", "De Minimis", "tolerancia", "insumos regionales", "Alianza del Pacifico"],
+      "vigencia": "verificado",
+      "nota": "El porcentaje exacto de De Minimis y las exclusiones sectoriales deben verificarse en el texto oficial de cada tratado en tlc.gov.co."
+    },
+    {
+      "id": "ORI-012",
+      "tema": "Errores frecuentes en certificados de origen",
+      "pregunta_tipo": "¿Cuáles son los errores más comunes que hacen rechazar un certificado de origen en destino?",
+      "respuesta_md": "Un error formal en el certificado de origen puede provocar que la aduana de destino rechace el trato preferencial y cobre el arancel pleno:\n\n- **Usar el formato equivocado:** por ejemplo, pedir certificado DIAN cuando el acuerdo es de autocertificación (TLC EE. UU.) o viceversa.\n- **Inconsistencias documentales:** diferencias entre número/fecha de la factura comercial, cantidades o subpartida frente al certificado.\n- **Emitir sobre factura proforma** en lugar de la factura comercial definitiva.\n- **No acreditar tránsito por terceros países:** cuando el contenedor hace transbordo fuera de los países socios sin documento de control aduanero.",
+      "pasos": [
+        "Emitir el certificado únicamente con la factura comercial definitiva ya cerrada.",
+        "Cruzar línea por línea razón social, subpartida, cantidades, pesos y número de factura antes de enviar.",
+        "Verificar si el acuerdo admite corrección o expedición a posteriori en caso de error detectado después del embarque."
+      ],
+      "entidades": ["DIAN", "MinCIT"],
+      "normas": [],
+      "fuentes": [
+        {"titulo": "Portal Oficial de Acuerdos Comerciales de Colombia (MinCIT)", "url": "https://www.tlc.gov.co/", "fecha_consulta": "2026-12-01"},
+        {"titulo": "Portal de Aduanas DIAN", "url": "https://www.dian.gov.co/aduanas/Paginas/Inicio.aspx", "fecha_consulta": "2026-12-01"}
+      ],
+      "palabras_clave": ["errores certificado de origen", "rechazo aduana", "factura comercial", "transbordo", "a posteriori"],
+      "vigencia": "verificado",
+      "nota": "Las condiciones para emitir certificados a posteriori o corregir errores menores dependen del texto de cada acuerdo."
+    }
+  ]
+}

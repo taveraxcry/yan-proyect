@@ -1,0 +1,499 @@
+{
+  "agente_id": "negociacion",
+  "area": "Negociación Comercial",
+  "actualizado": "2026-12-01",
+  "fichas": [
+    {
+      "id": "NEG-001",
+      "tema": "Cómo elaborar una cotización internacional",
+      "pregunta_tipo": "¿Cómo construye una pyme colombiana una cotización internacional profesional y rentable?",
+      "respuesta_md": "Una **cotización internacional** no es simplemente el precio nacional pasado a dólares: debe construirse con una **matriz de costos de exportación (escandallo)** adaptada al Incoterm acordado.\n\n- Incluye: costo de producción (sin IVA, pues las exportaciones de bienes son exentas), empaque/embalaje de exportación, transporte interno, gastos portuarios, agenciamiento aduanero, vistos buenos, comisiones bancarias y margen de rentabilidad.\n- Debe especificar **moneda**, **Incoterm® 2020 con lugar exacto**, **vigencia de la oferta**, **tiempo de entrega**, **cantidad mínima** y **forma de pago**.",
+      "pasos": [
+        "Confirmar la subpartida arancelaria y los requisitos de empaque y permisos del mercado destino.",
+        "Cotizar fletes internos, agenciamiento aduanero y flete/seguro internacional (si aplica según Incoterm) con proveedores reales.",
+        "Fijar una vigencia corta (ej. 15 días) para protegerse de cambios en fletes marítimos y TRM.",
+        "Enviar la cotización por escrito en inglés o en el idioma del comprador con términos claros."
+      ],
+      "entidades": [
+        "ProColombia",
+        "Cámara de Comercio Internacional (ICC)"
+      ],
+      "normas": [
+        {
+          "nombre": "Publicación ICC Incoterms",
+          "numero": "723",
+          "anio": "2020"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "ProColombia — Guías Prácticas de Exportación",
+          "url": "https://procolombia.co/colombiatrade",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "Incoterms® 2020 — International Chamber of Commerce (ICC)",
+          "url": "https://iccwbo.org/business-solutions/incoterms-rules/incoterms-2020/",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "cotizacion internacional",
+        "precio exportacion",
+        "matriz de costos",
+        "escandallo",
+        "ProColombia"
+      ],
+      "vigencia": "verificado",
+      "nota": "Verificado en las guías prácticas de exportación de ProColombia."
+    },
+    {
+      "id": "NEG-002",
+      "tema": "Factura Proforma vs. Factura Comercial",
+      "pregunta_tipo": "¿Para qué sirve la Factura Proforma y en qué se diferencia de la Factura Comercial definitiva?",
+      "respuesta_md": "Aunque tienen una estructura similar, cumplen funciones completamente distintas en la negociación internacional:\n\n- **Factura Proforma:** es un documento **preliminar y sin valor tributario** que formaliza la oferta aceptada. Permite al comprador solicitar permisos de importación, gestionar divisas o abrir una Carta de Crédito.\n- **Factura Comercial definitiva:** es el documento contable y aduanero oficial que se emite al despachar la mercancía; sirve de soporte para el DEX en Colombia y para la nacionalización en el país de destino.",
+      "pasos": [
+        "Emitir la Factura Proforma rotulada claramente como 'PROFORMA INVOICE' con vigencia, Incoterm, moneda y datos bancarios SWIFT.",
+        "Pedir al comprador la proforma firmada o su Orden de Compra (Purchase Order) antes de iniciar producción.",
+        "Al despachar, emitir la Factura Comercial definitiva cumpliendo los requisitos de facturación vigentes en Colombia y los exigidos por la aduana de destino."
+      ],
+      "entidades": [
+        "ProColombia",
+        "DIAN"
+      ],
+      "normas": [],
+      "fuentes": [
+        {
+          "titulo": "ProColombia — Herramientas del Exportador",
+          "url": "https://procolombia.co/colombiatrade",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "Portal principal DIAN",
+          "url": "https://www.dian.gov.co/",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "Factura Proforma",
+        "Factura Comercial",
+        "Purchase Order",
+        "negociacion",
+        "exportacion"
+      ],
+      "vigencia": "verificado",
+      "nota": "Consultar en la DIAN los requisitos vigentes de facturación electrónica de exportación."
+    },
+    {
+      "id": "NEG-003",
+      "tema": "Términos de pago en la negociación internacional",
+      "pregunta_tipo": "¿Cómo elegir el término de pago adecuado al negociar con un cliente o proveedor extranjero nuevo?",
+      "respuesta_md": "La elección del **medio de pago** equilibra la competitividad comercial con el riesgo de impago (si exportas) o de no entrega (si importas):\n\n- **Cliente nuevo o riesgo país alto:** preferir **pago anticipado** (total o parcial + saldo contra copia de B/L) o **Carta de Crédito irrevocable confirmada** (UCP 600).\n- **Relación comercial intermedia:** **cobranza documentaria contra pago (D/P)** en envíos marítimos.\n- **Clientes consolidados con historial probado:** crédito a plazo (**cuenta abierta**), idealmente respaldado con seguro de crédito a la exportación.",
+      "pasos": [
+        "Investigar la trayectoria y referencias comerciales de la contraparte antes de conceder crédito.",
+        "Proponer un esquema escalonado: primeros pedidos con anticipo o Carta de Crédito y mayor flexibilidad conforme se construye historial.",
+        "Incluir las comisiones bancarias del medio de pago elegido dentro de la cotización."
+      ],
+      "entidades": [
+        "ProColombia",
+        "Bancos comerciales (IMC)"
+      ],
+      "normas": [
+        {
+          "nombre": "Publicación ICC UCP",
+          "numero": "600",
+          "anio": "2007"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "ProColombia — Herramientas del Exportador",
+          "url": "https://procolombia.co/colombiatrade",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "Banco de la República",
+          "url": "https://www.banrep.gov.co/es",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "terminos de pago",
+        "anticipo",
+        "carta de credito",
+        "cobranza",
+        "cuenta abierta",
+        "riesgo de impago"
+      ],
+      "vigencia": "verificado",
+      "nota": "Validar con el banco local los costos de confirmación de Cartas de Crédito según el país del comprador."
+    },
+    {
+      "id": "NEG-004",
+      "tema": "Contratos de compraventa internacional (Convención de Viena - CISG)",
+      "pregunta_tipo": "¿Qué norma rige un contrato de compraventa internacional desde Colombia?",
+      "respuesta_md": "Colombia aprobó mediante la **Ley 518 de 1999** la **Convención de las Naciones Unidas sobre los Contratos de Compraventa Internacional de Mercaderías (CISG o Convención de Viena de 1980)**, vigente en el país desde el 1 de agosto de 2002.\n\n- Cuando una empresa colombiana celebra una compraventa de mercancías con una contraparte ubicada en otro país que también es parte de la CISG, sus reglas se aplican **automáticamente** (salvo que las partes la excluyan expresamente).\n- Regula la formación del contrato (oferta y aceptación), obligaciones de vendedor y comprador, transmisión del riesgo y remedios frente al incumplimiento, reduciendo conflictos sobre qué ley nacional aplica.",
+      "pasos": [
+        "Formalizar siempre por escrito los acuerdos comerciales relevantes en un contrato de compraventa internacional.",
+        "Definir explícitamente la ley aplicable (CISG o legislación pactada) y si se desea mantener o excluir la aplicación de la Convención de Viena.",
+        "Revisar con asesoría legal las cláusulas de incumplimiento, penalidades y resolución de disputas."
+      ],
+      "entidades": [
+        "ProColombia",
+        "MinCIT"
+      ],
+      "normas": [
+        {
+          "nombre": "Ley",
+          "numero": "518",
+          "anio": "1999"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "ProColombia — Herramientas del Exportador",
+          "url": "https://procolombia.co/colombiatrade",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "Ministerio de Comercio, Industria y Turismo (MinCIT)",
+          "url": "https://www.mincit.gov.co/inicio",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "contrato internacional",
+        "CISG",
+        "Convencion de Viena",
+        "Ley 518 de 1999",
+        "compraventa internacional"
+      ],
+      "vigencia": "requiere_verificacion",
+      "nota": "El portal secretariasenado.gov.co presentó timeout durante la consulta; confirmar directamente el texto completo de la Ley 518 de 1999 y la lista actualizada de países parte de la CISG."
+    },
+    {
+      "id": "NEG-005",
+      "tema": "Cláusulas esenciales de un contrato internacional",
+      "pregunta_tipo": "¿Qué cláusulas no pueden faltar en un contrato de exportación o importación para proteger a una pyme?",
+      "respuesta_md": "Para evitar vacíos costosos en caso de demoras o desacuerdos, todo contrato internacional debe contener como mínimo:\n\n- **Identificación plena de las partes** (razón social, registro fiscal y representante con facultades).\n- **Objeto y especificaciones técnicas** (calidad, tolerancias, empaque y etiquetado).\n- **Precio, moneda, Incoterm® 2020 y medio de pago**.\n- **Plazos de entrega y documentos exigidos**.\n- **Plazo de inspección y notificación de reclamos** al recibir la carga.\n- **Fuerza mayor** (paros, cierres portuarios, desastres climáticos) y **mecanismo de solución de controversias** (mediación o arbitraje).",
+      "pasos": [
+        "Redactar un anexo técnico preciso con fichas de calidad y tolerancias aceptables.",
+        "Fijar un plazo claro y corto para que el comprador reporte faltantes o daños tras la llegada de la mercancía.",
+        "Acordar un mecanismo realista de resolución de disputas (como mediación o arbitraje comercial) antes de firmar."
+      ],
+      "entidades": [
+        "Cámara de Comercio Internacional (ICC)",
+        "ProColombia"
+      ],
+      "normas": [
+        {
+          "nombre": "Ley",
+          "numero": "518",
+          "anio": "1999"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "ProColombia — Herramientas del Exportador",
+          "url": "https://procolombia.co/colombiatrade",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "Incoterms® 2020 — International Chamber of Commerce (ICC)",
+          "url": "https://iccwbo.org/business-solutions/incoterms-rules/incoterms-2020/",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "clausulas contrato",
+        "fuerza mayor",
+        "arbitraje",
+        "especificaciones tecnicas",
+        "reclamos"
+      ],
+      "vigencia": "verificado",
+      "nota": "En operaciones de monto alto, validar el borrador con un abogado especialista en comercio exterior."
+    },
+    {
+      "id": "NEG-006",
+      "tema": "Cómo elegir el Incoterm en la negociación",
+      "pregunta_tipo": "¿Cómo decido qué Incoterm proponer al negociar una venta o compra internacional?",
+      "respuesta_md": "La elección del Incoterm es una decisión **comercial, logística y de control de riesgo**:\n\n- **Si eres exportador pyme:** empezar por **FCA** o **FOB** te permite controlar el trámite de exportación (DEX) en Colombia sin asumir el riesgo del transporte internacional ni los impuestos en destino. Si tienes buenas tarifas de flete y quieres dar más servicio al cliente, ofrece **CIF** o **CIP**.\n- **Si eres importador pyme:** comprar en **FOB** o **FCA** te permite controlar tu propio agente de carga y negociar mejores tarifas de flete y días libres en puerto colombiano, evitando cobros ocultos en destino frecuentes en compras CIF/CFR.",
+      "pasos": [
+        "Evaluar qué parte tiene mayor poder de negociación con navieras o agentes de carga.",
+        "Alinear el Incoterm con el modo de transporte (nunca FOB para carga aérea) y con el medio de pago (Carta de Crédito).",
+        "Evitar aceptar EXW al exportar o DDP sin representación fiscal en el país destino."
+      ],
+      "entidades": [
+        "Cámara de Comercio Internacional (ICC)",
+        "ProColombia"
+      ],
+      "normas": [
+        {
+          "nombre": "Publicación ICC Incoterms",
+          "numero": "723",
+          "anio": "2020"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Incoterms® 2020 — International Chamber of Commerce (ICC)",
+          "url": "https://iccwbo.org/business-solutions/incoterms-rules/incoterms-2020/",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "ProColombia — Guías Prácticas de Exportación",
+          "url": "https://procolombia.co/colombiatrade",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "elegir Incoterm",
+        "negociacion",
+        "FOB",
+        "FCA",
+        "CIF",
+        "CIP",
+        "costos ocultos"
+      ],
+      "vigencia": "verificado",
+      "nota": "Verificado con las reglas Incoterms® 2020 de la ICC y guías de ProColombia."
+    },
+    {
+      "id": "NEG-007",
+      "tema": "Riesgos comunes de las pymes en comercio exterior",
+      "pregunta_tipo": "¿Cuáles son los errores y riesgos más frecuentes de una pyme al empezar a exportar o importar?",
+      "respuesta_md": "Los tropiezos más costosos para una pyme colombiana suelen ocurrir antes del embarque por falta de validación previa:\n\n- **Riesgo comercial/impago:** despachar a crédito sin verificar al comprador ni asegurar el pago.\n- **Riesgo regulatorio:** comprometer fechas de entrega sin verificar vistos buenos (INVIMA, ICA, VUCE) o etiquetado del país destino.\n- **Riesgo de costos:** cotizar sin incluir gastos portuarios, inspecciones, seguros o comisiones bancarias.\n- **Riesgo cambiario y aduanero:** recibir pagos fuera del mercado cambiario o equivocarse en la subpartida arancelaria.",
+      "pasos": [
+        "Hacer una lista de verificación previa antes de cotizar: subpartida, vistos buenos, costos logísticos, medio de pago e Incoterm.",
+        "Validar la capacidad productiva real antes de aceptar volúmenes grandes o fechas ajustadas.",
+        "Apoyarse en las herramientas de diagnóstico y formación de ProColombia."
+      ],
+      "entidades": [
+        "ProColombia",
+        "DIAN",
+        "MinCIT"
+      ],
+      "normas": [],
+      "fuentes": [
+        {
+          "titulo": "ProColombia — Herramientas del Exportador",
+          "url": "https://procolombia.co/colombiatrade",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "ProColombia — Portal Institucional",
+          "url": "https://www.procolombia.co/",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "riesgos comunes",
+        "errores pymes",
+        "exportacion",
+        "importacion",
+        "impago",
+        "costos"
+      ],
+      "vigencia": "verificado",
+      "nota": "Basado en las guías prácticas de preparación exportadora de ProColombia."
+    },
+    {
+      "id": "NEG-008",
+      "tema": "Debida diligencia y verificación de contrapartes",
+      "pregunta_tipo": "¿Cómo verifico que un comprador o proveedor extranjero es confiable antes de enviar dinero o mercancía?",
+      "respuesta_md": "Antes de girar un anticipo o despachar carga, toda pyme debe realizar una **debida diligencia comercial** básica:\n\n- Confirmar la existencia legal de la empresa en el registro mercantil de su país, sitio web corporativo, dirección física y teléfono verificable.\n- Solicitar referencias comerciales y bancarias, y verificar coherencia entre la razón social facturadora y el titular de la cuenta bancaria.\n- Desconfiar de cambios repentinos de cuenta bancaria por correo electrónico (fraude *Business Email Compromise*): confirmar siempre por llamada directa antes de girar.",
+      "pasos": [
+        "Solicitar registro tributario/mercantil y referencias comerciales de la contraparte.",
+        "Validar por videollamada o teléfono oficial cualquier instrucción de giro o cambio de cuenta bancaria.",
+        "En importaciones de alto monto, considerar una inspección preembarque independiente (verificación de fábrica y carga antes de pagar el saldo)."
+      ],
+      "entidades": [
+        "ProColombia"
+      ],
+      "normas": [],
+      "fuentes": [
+        {
+          "titulo": "ProColombia — Portal Institucional",
+          "url": "https://www.procolombia.co/",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "debida diligencia",
+        "verificacion contraparte",
+        "fraude",
+        "inspeccion preembarque",
+        "proveedores"
+      ],
+      "vigencia": "verificado",
+      "nota": "Buenas prácticas comerciales recomendadas para operaciones internacionales de pymes."
+    },
+    {
+      "id": "NEG-009",
+      "tema": "Envío de muestras sin valor comercial",
+      "pregunta_tipo": "¿Cómo envío muestras comerciales a un posible cliente en el exterior desde Colombia?",
+      "respuesta_md": "Enviar **muestras sin valor comercial** es un paso habitual para cerrar ventas internacionales, pero siguen estando sujetas a controles aduaneros y sanitarios.\n\n- Incluso siendo muestras gratuitas, deben llevar una **factura proforma con valor solo para fines aduaneros** ('Value for customs purposes only') y descripción clara.\n- Productos agropecuarios, alimentos o cosméticos pueden exigir igualmente permisos sanitarios/fitosanitarios o requisitos del país destino (como registro previo o notificación en EE. UU.).\n- Consultar los límites y condiciones específicas por país antes de despachar por courier.",
+      "pasos": [
+        "Consultar en los Perfiles Logísticos de ProColombia las restricciones para envío de muestras al país destino.",
+        "Emitir factura proforma indicando 'Muestras sin valor comercial / Value for customs purposes only' y la subpartida.",
+        "Confirmar con el courier internacional y la DIAN los topes y requisitos aduaneros vigentes para muestras."
+      ],
+      "entidades": [
+        "ProColombia",
+        "DIAN"
+      ],
+      "normas": [
+        {
+          "nombre": "Decreto",
+          "numero": "1165",
+          "anio": "2019"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "ProColombia — Perfiles Logísticos por País",
+          "url": "https://procolombia.co/colombiatrade",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "Decreto 1165 de 2019 — Régimen de Aduanas (Función Pública)",
+          "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=96870",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "muestras sin valor comercial",
+        "courier",
+        "envio de muestras",
+        "proforma",
+        "ProColombia"
+      ],
+      "vigencia": "requiere_verificacion",
+      "nota": "Verificar en la DIAN el cupo anual y tope en USD vigente para la modalidad de exportación de muestras sin valor comercial."
+    },
+    {
+      "id": "NEG-010",
+      "tema": "Gestión de reclamos posventa por calidad o faltantes",
+      "pregunta_tipo": "¿Cómo debe manejar una empresa un reclamo de un cliente extranjero por daños o faltantes en destino?",
+      "respuesta_md": "Una gestión ordenada de reclamos protege tanto la relación comercial como el cumplimiento cambiario y asegurador:\n\n- Exigir notificación dentro del plazo pactado en el contrato acompañada de **evidencia objetiva** (fotos del precinto antes de abrir, fotos de la carga, reporte de inspección independiente si el monto lo amerita y salvedades en el documento de transporte).\n- Si el daño ocurrió en tránsito y existe seguro (CIF/CIP), notificar de inmediato a la aseguradora dentro de los plazos de la póliza.\n- Si se acuerda un descuento mediante **Nota Crédito**, conservar el acuerdo firmado para justificar ante el banco (IMC) la diferencia en el reintegro de divisas (DCIP-83).",
+      "pasos": [
+        "Abrir expediente del reclamo y recopilar fotos del precinto, del embalaje y de los productos afectados.",
+        "Verificar si el siniestro corresponde a cobertura del seguro de transporte o a responsabilidad de calidad en origen.",
+        "Formalizar cualquier acuerdo comercial (Nota Crédito o reposición) por escrito y entregar copia a Finanzas para el soporte cambiario."
+      ],
+      "entidades": [
+        "Banco de la República",
+        "DIAN"
+      ],
+      "normas": [
+        {
+          "nombre": "Ley",
+          "numero": "518",
+          "anio": "1999"
+        },
+        {
+          "nombre": "Circular Reglamentaria Externa",
+          "numero": "DCIP-83",
+          "anio": "vigente"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Banco de la República — Circular DCIP-83",
+          "url": "https://www.banrep.gov.co/es",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "ProColombia — Portal Institucional",
+          "url": "https://www.procolombia.co/",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "reclamos posventa",
+        "faltantes",
+        "calidad",
+        "Nota Credito",
+        "precinto",
+        "siniestro"
+      ],
+      "vigencia": "verificado",
+      "nota": "En la Circular DCIP-83 se contempla la justificación documental de diferencias por averías, mermas o descuentos comerciales."
+    },
+    {
+      "id": "NEG-011",
+      "tema": "Apoyo y herramientas de ProColombia para pymes",
+      "pregunta_tipo": "¿Qué herramientas y apoyo ofrece ProColombia a una pyme que quiere exportar?",
+      "respuesta_md": "**ProColombia** es la entidad oficial del Gobierno de Colombia encargada de promover las exportaciones no minero-energéticas, el turismo y la inversión. A través de `procolombia.co` y `colombiatrade` ofrece herramientas prácticas y gratuitas para pymes:\n\n- **Guías Prácticas de Exportación:** paso a paso de formalización, requisitos y acuerdos comerciales.\n- **Perfiles Logísticos por País:** condiciones de acceso físico, muestras y restricciones por mercado.\n- **Rutas y Tarifas de Transporte** y **Directorio Logístico de Exportación** (agentes de carga, aduanas, empaque y certificadoras).\n- **Tour Virtual 360° de Logística Portuaria y Aérea** y programas de formación exportadora y ruedas de negocio.",
+      "pasos": [
+        "Ingresar a https://www.procolombia.co/ y https://procolombia.co/colombiatrade.",
+        "Consultar la sección de Herramientas del Exportador y Perfiles Logísticos para el país objetivo.",
+        "Participar en jornadas de capacitación, macrorruedas y asesorías sectoriales según el nivel de madurez exportadora de la pyme."
+      ],
+      "entidades": [
+        "ProColombia",
+        "MinCIT"
+      ],
+      "normas": [],
+      "fuentes": [
+        {
+          "titulo": "ProColombia — Portal Institucional",
+          "url": "https://www.procolombia.co/",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "ProColombia — Colombia Trade (Herramientas del Exportador)",
+          "url": "https://procolombia.co/colombiatrade",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "ProColombia",
+        "Colombia Trade",
+        "apoyo exportadores",
+        "perfiles logisticos",
+        "ruedas de negocio"
+      ],
+      "vigencia": "verificado",
+      "nota": "Verificado directamente en los portales oficiales de ProColombia."
+    },
+    {
+      "id": "NEG-012",
+      "tema": "Selección de mercados y preparación para negociar",
+      "pregunta_tipo": "¿Cómo selecciono el mejor mercado internacional para mi producto y qué preparo antes de una rueda de negocios?",
+      "respuesta_md": "Antes de prospectar clientes internacionales, conviene priorizar mercados con **acuerdo comercial vigente**, conectividad logística favorable y barreras técnicas manejables para una pyme.\n\n- **Preparación comercial mínima:** catálogo y ficha técnica en el idioma del mercado, lista de precios estructurada por Incoterm (ej. FCA/FOB y CIF), capacidad de producción mensual, tiempos de entrega y certificaciones vigentes.\n- Apoyarse en los estudios de oportunidades de **ProColombia** y en la información de preferencias arancelarias de **tlc.gov.co**.",
+      "pasos": [
+        "Identificar 2 o 3 mercados prioritarios cruzando demanda, acuerdos comerciales en tlc.gov.co y conectividad logística en ProColombia.",
+        "Preparar el kit comercial (ficha técnica, precios por Incoterm, tiempos de entrega y condiciones de pago).",
+        "Hacer seguimiento disciplinado tras cada contacto o rueda de negocios enviando cotización formal en menos de 48 horas."
+      ],
+      "entidades": [
+        "ProColombia",
+        "MinCIT"
+      ],
+      "normas": [],
+      "fuentes": [
+        {
+          "titulo": "ProColombia — Portal Institucional",
+          "url": "https://www.procolombia.co/",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "Portal Oficial de Acuerdos Comerciales de Colombia (MinCIT)",
+          "url": "https://www.tlc.gov.co/",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "seleccion de mercados",
+        "rueda de negocios",
+        "kit comercial",
+        "ProColombia",
+        "TLC"
+      ],
+      "vigencia": "verificado",
+      "nota": "Verificado en portales oficiales de ProColombia y MinCIT (tlc.gov.co)."
+    }
+  ]
+}

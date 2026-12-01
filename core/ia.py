@@ -124,11 +124,13 @@ def _llamar_groq(mensajes_llm: list[dict[str, str]], esperar_json: bool = False)
             payload: dict[str, Any] = {
                 "model": modelo,
                 "messages": mensajes_llm,
-                "temperature": 0.35,
-                "max_tokens": 1200,
+                "temperature": 0.2,
+                "max_tokens": 2000,
             }
             if usar_json_fmt:
                 payload["response_format"] = {"type": "json_object"}
+            if modelo.startswith("openai/gpt-oss"):
+                payload["reasoning_effort"] = "medium"
             try:
                 resp = requests.post(_GROQ_URL, headers=headers, json=payload, timeout=_TIMEOUT_SEG)
                 if resp.status_code == 400 and usar_json_fmt:
@@ -225,6 +227,69 @@ def _acortar_respuesta(texto: str, max_lineas: int = 7) -> str:
     if len(lineas) <= max_lineas:
         return "\n".join(lineas)
     return "\n".join(lineas[:max_lineas])
+
+
+_MARCA_NUMERADA = re.compile(r"(?<![\w.,/])(\d{1,2})[.)]\s+(?=\S)")
+_ES_ITEM = re.compile(r"^\s*(\d{1,2}[.)]|[-*•])\s+")
+
+
+def _partir_numeracion_en_linea(linea: str) -> str:
+    """«Resumen. 1. Paso uno 2. Paso dos» → cada paso en su propia línea (solo si los números son seguidos)."""
+    marcas = list(_MARCA_NUMERADA.finditer(linea))
+    if len(marcas) < 2:
+        return linea
+    mejor: list[re.Match] = []
+    actual: list[re.Match] = [marcas[0]]
+    for m in marcas[1:]:
+        if int(m.group(1)) == int(actual[-1].group(1)) + 1:
+            actual.append(m)
+        else:
+            mejor = max(mejor, actual, key=len)
+            actual = [m]
+    mejor = max(mejor, actual, key=len)
+    if len(mejor) < 2:
+        return linea
+    partes, previo = [], 0
+    for m in mejor:
+        if m.start() > previo:
+            partes.append(linea[previo:m.start()].rstrip())
+        previo = m.start()
+    partes.append(linea[previo:])
+    return "\n".join(p for p in partes if p.strip())
+
+
+def formatear_markdown(texto: str | None) -> str:
+    """Deja la respuesta en Markdown real: listas numeradas y viñetas una por línea (hoy salían pegadas en un
+    párrafo) y una línea en blanco entre párrafos y antes/después de cada lista."""
+    if not texto:
+        return ""
+    plano = str(texto).replace("\r\n", "\n").replace("\\n", "\n")
+    lineas: list[str] = []
+    for linea in plano.split("\n"):
+        linea = _partir_numeracion_en_linea(linea.rstrip())
+        linea = re.sub(r"\s+[•·]\s+", "\n- ", linea)
+        lineas.extend(linea.split("\n"))
+    salida: list[str] = []
+    previo = None
+    for linea in lineas:
+        if not linea.strip():
+            previo = "blanco"
+            continue
+        es_item = bool(_ES_ITEM.match(linea))
+        if es_item and linea.lstrip().startswith("•"):
+            linea = linea.replace("•", "-", 1)
+        tipo = "item" if es_item else "texto"
+        if salida and not (tipo == "item" and previo == "item"):
+            salida.append("")
+        salida.append(linea.rstrip() if es_item else linea.strip())
+        previo = tipo
+    return "\n".join(salida)
+
+
+def _limitar_lineas(texto: str, max_lineas: int = 45) -> str:
+    """Recorta respuestas desbordadas sin quitar las líneas en blanco (que separan párrafos y listas)."""
+    lineas = (texto or "").strip().split("\n")
+    return "\n".join(lineas[:max_lineas]).strip()
 
 
 def _extraer_oraciones(contenido_md: str) -> list[str]:
@@ -800,14 +865,27 @@ def responder_consulta(
 # ---------------------------------------------------------------------------
 
 _REGLAS_COMUNES = (
+    "Eres especialista en tu área del comercio exterior en Colombia y respondes para una pyme.\n"
     "REGLAS OBLIGATORIAS:\n"
     "1. SOLO respondes preguntas técnicas de tu alcance exclusivo. Si la pregunta es de otra área, dilo con "
     "cortesía (no es tu especialidad) y redirige por nombre al compañero exacto de la barra lateral según tu "
     "tabla de redirección; no respondas el fondo técnico de esa otra área.\n"
-    "2. Español colombiano profesional, directo y práctico: máximo 6-8 líneas o una lista de pasos concretos.\n"
-    "3. Si hay procedimiento interno de la empresa que responda, úsalo y cita al autor. Si no, responde con "
-    "rigor técnico según la normativa colombiana vigente.\n"
-    "4. Nunca digas que no sabes ni inventes cifras o números de norma que no conozcas con certeza.\n"
+    "2. ESTRUCTURA en Markdown real, cada elemento en su propia línea (omite las secciones que no apliquen):\n"
+    "   - Resumen en UNA línea.\n"
+    "   - **Restricciones o prohibiciones** primero, si existen.\n"
+    "   - **Pasos** numerados (1., 2., 3.), uno por línea.\n"
+    "   - **Requisitos y documentos**.\n"
+    "   - **Entidades** que intervienen.\n"
+    "   - **Costos o tiempos aproximados**, si aplica (aclara que son aproximados).\n"
+    "   - **Advertencias**.\n"
+    "   - Última línea: «Verifica con: <entidades>».\n"
+    "3. Si la pregunta trae datos dudosos o que no coinciden (p. ej. un modelo y un año que no corresponden, un "
+    "formulario o una norma que no existe), señálalo al comienzo antes de responder.\n"
+    "4. Orden de uso del conocimiento: primero lo validado por la empresa (Cerebro), después las fichas oficiales "
+    "y por último tu conocimiento general del área en Colombia.\n"
+    "5. No inventes entidades, normas, números de formulario ni cifras: si no están en las fuentes entregadas y "
+    "no estás seguro, dilo explícitamente («no tengo certeza de …, verifícalo con …»).\n"
+    "6. Español colombiano profesional, directo y práctico, sin relleno.\n"
 )
 
 
@@ -919,8 +997,9 @@ _DATOS_ENTRENAMIENTO: dict[str, dict[str, Any]] = {
             "giros", "cuenta abierta", "divisa", "divisas", "reintegro", "formulario 2", "formulario no. 2",
             "declaracion de cambio", "banco de la republica", "imc", "intermediario del mercado cambiario",
             "cuenta de compensacion", "cuentas de compensacion", "trm", "tasa de cambio", "forward", "forwards",
-            "riesgo cambiario", "costeo", "matriz de costos", "dfi", "medio de pago", "medios de pago",
-            "pago internacional", "numeral cambiario",
+            "riesgo cambiario", "regimen cambiario", "cambiario", "cambiaria", "sancion cambiaria",
+            "sanciones cambiarias", "canalizacion", "costeo", "matriz de costos", "dfi", "medio de pago",
+            "medios de pago", "pago internacional", "numeral cambiario",
         ),
     },
     "Julián Ortiz": {
@@ -1029,21 +1108,78 @@ def _respuesta_redireccion(nombre: str, destino: str) -> dict[str, Any]:
     }
 
 
+def _fecha_corta(texto_utc: Any) -> str:
+    from core import calculos
+
+    return calculos.formato_fecha(texto_utc)[:10] if texto_utc else ""
+
+
+def _pies_de_fuentes(nombre: str, procs: list[dict[str, Any]], cerebro: list[dict[str, Any]],
+                     fichas: list[dict[str, Any]]) -> list[str]:
+    """Pies VERDADEROS de una respuesta: solo se cita lo que de verdad se usó."""
+    pies: list[str] = []
+    for p in procs[:1]:
+        pie = f"📌 Procedimiento interno documentado por {p.get('autor') or nombre}."
+        if p.get("validado_por_nombre"):
+            pie += f" Según lo validado por {p['validado_por_nombre']} el {_fecha_corta(p.get('validado_en'))}."
+        pies.append(pie)
+    for c in cerebro[:2]:
+        pies.append(f"📌 Según lo validado por {c.get('por')} el {c.get('fecha')}.")
+    if fichas:
+        enlaces: list[str] = []
+        for f in fichas:
+            for fu in f.get("fuentes") or []:
+                enlace = f"[{fu.get('titulo')}]({fu.get('url')})"
+                if enlace not in enlaces:
+                    enlaces.append(enlace)
+        if enlaces:
+            pies.append("Fuentes: " + " · ".join(enlaces[:4]))
+        por_verificar = sorted({e for f in fichas if f.get("vigencia") == "requiere_verificacion"
+                                for e in (f.get("entidades") or ["la entidad"])})
+        if por_verificar:
+            pies.append(f"⚠️ Parte de esta información requiere verificación: verificar con la entidad "
+                        f"({', '.join(por_verificar)}).")
+    if not pies:
+        pies.append("ℹ️ Guía general de referencia. Puedes guardar el proceso interno de la empresa "
+                    "en «✨ Documentar un proceso».")
+    return pies
+
+
+def _armar_respuesta(cuerpo: str, pies: list[str]) -> str:
+    return formatear_markdown(cuerpo) + "\n\n" + "\n\n".join(f"_{p}_" for p in pies)
+
+
+def _respuesta_desde_ficha(ficha: dict[str, Any]) -> str:
+    """Respuesta estructurada (sin internet) armada con una ficha oficial."""
+    partes = [str(ficha.get("respuesta_md") or "").strip()]
+    if ficha.get("pasos"):
+        partes.append("**Pasos**\n" + "\n".join(f"{i}. {p}" for i, p in enumerate(ficha["pasos"], start=1)))
+    if ficha.get("normas"):
+        normas = [" ".join(str(n.get(k) or "") for k in ("nombre", "numero", "anio")).strip()
+                  for n in ficha["normas"]]
+        partes.append("**Normas**\n" + "\n".join(f"- {n}" for n in normas if n))
+    if ficha.get("nota"):
+        partes.append(f"**Advertencias**\n- {ficha['nota']}")
+    if ficha.get("entidades"):
+        partes.append(f"Verifica con: {', '.join(ficha['entidades'])}")
+    return "\n\n".join(p for p in partes if p)
+
+
 def responder_como_especialista(
     pregunta: str,
     especialista: dict[str, Any],
     procedimientos_internos: list[dict[str, Any]],
     historial_chat: list[dict[str, Any]] | None = None,
+    conocimiento_cerebro: list[dict[str, Any]] | None = None,
+    fichas_oficiales: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Asistente IA por rol de especialista en Negocios Internacionales.
-
-    Regla de oro:
-    - Responde SIEMPRE útil y claro en español colombiano neutro (máx. 6-8 líneas).
-    - Si existe procedimiento interno de ese experto -> cita:
-      «📌 Procedimiento interno documentado por <Nombre>.»
-    - Si no existe procedimiento interno -> da guía práctica en contexto colombiano y cierra con:
-      «ℹ️ Guía general de referencia. Puedes guardar el proceso interno de la empresa en «✨ Documentar un proceso».»
-    - Si es un saludo -> saluda naturalmente en primera persona como ese especialista.
+    """Agente especialista: responde usando, en este orden,
+    a) el Cerebro de la empresa (procedimientos aprobados del agente + respuestas validadas/confirmadas),
+       citado «Según lo validado por <nombre> el <fecha>»;
+    b) las fichas oficiales de conocimiento_base/<agente_id>.json más relevantes («Fuentes: …» con enlace);
+    c) su conocimiento general del área en Colombia («ℹ️ Guía general de referencia»).
+    Solo cita lo que de verdad usó. Devuelve también `origen` ('cerebro' | 'base_oficial' | 'general'),
+    `fuentes` (procedimientos usados) y `fichas` (fichas usadas).
     """
     pregunta_limpia = (pregunta or "").strip()
     nombre = str(especialista.get("nombre") or "Especialista").strip()
@@ -1051,12 +1187,8 @@ def responder_como_especialista(
     area = str(especialista.get("area") or "Negocios Internacionales").strip()
     etiqueta = str(especialista.get("etiqueta_corta") or cargo).strip()
     guia_ref = str(especialista.get("guia_referencia") or "").strip()
-
-    pie_interno = f"📌 Procedimiento interno documentado por {nombre}."
-    pie_general = (
-        "ℹ️ Guía general de referencia. Puedes guardar el proceso interno de la empresa "
-        "en «✨ Documentar un proceso»."
-    )
+    cerebro_items = list(conocimiento_cerebro or [])
+    fichas = list(fichas_oficiales or [])
 
     if not pregunta_limpia or es_saludo_o_vacio(pregunta_limpia):
         if _obtener_api_key() and pregunta_limpia:
@@ -1074,78 +1206,71 @@ def responder_como_especialista(
                 esperar_json=False,
             )
             if salida:
-                return {
-                    "respuesta": _acortar_respuesta(salida, max_lineas=4),
-                    "fuentes": [],
-                    "uso_interno": False,
-                    "es_saludo": True,
-                    "modo": "ia",
-                }
+                return {"respuesta": _acortar_respuesta(salida, max_lineas=4), "fuentes": [], "fichas": [],
+                        "uso_interno": False, "es_saludo": True, "origen": "general", "modo": "ia"}
         return {
             "respuesta": (
                 f"¡Hola! Qué gusto saludarte. Soy **{nombre}** ({cargo}). "
                 f"Pregúntame lo que necesites sobre {etiqueta.lower()} y te oriento paso a paso."
             ),
-            "fuentes": [],
-            "uso_interno": False,
-            "es_saludo": True,
+            "fuentes": [], "fichas": [], "uso_interno": False, "es_saludo": True, "origen": "general",
             "modo": "sin_internet",
         }
 
     # Bloqueo de especialidad: una pregunta de otra área se redirige al compañero exacto (con o sin internet)
     destino = detectar_fuera_de_area(pregunta_limpia, nombre)
     if destino:
-        return _respuesta_redireccion(nombre, destino)
+        return {**_respuesta_redireccion(nombre, destino), "fichas": [], "origen": None}
 
-    # Filtrar únicamente procedimientos internos del especialista consultado
+    # a) Procedimientos aprobados del agente. Cuarentena: los pendientes de validación o devueltos son
+    #    invisibles aunque lleguen en la lista.
     tokens_preg = _tokens_clave(pregunta_limpia)
-    # Cuarentena: solo procedimientos aprobados (estado 'validado') son respaldo oficial; los pendientes de
-    # validación o devueltos son invisibles para el chat aunque lleguen en la lista.
     procs_propios = [p for p in (procedimientos_internos or [])
                      if p.get("autor_id") == especialista.get("id")
                      and p.get("estado", config.ESTADO_OFICIAL) == config.ESTADO_OFICIAL]
-    procs_evaluar = procs_propios
-
     puntuados: list[tuple[int, dict[str, Any]]] = []
-    for p in procs_evaluar:
+    for p in procs_propios:
         texto_p = f"{p.get('saber', '')} {p.get('contenido_md', '')}"
-        pts = len(tokens_preg & _tokens_clave(texto_p))
-        pts += 2 * len(tokens_preg & _tokens_clave(p.get("saber", "")))
-        if pts > 0:
+        en_titulo = len(tokens_preg & _tokens_clave(p.get("saber", "")))
+        pts = len(tokens_preg & _tokens_clave(texto_p)) + 2 * en_titulo
+        if en_titulo >= 1 or pts >= 4:   # evita falsos positivos por 2 palabras genéricas en textos largos
             puntuados.append((pts, p))
     puntuados.sort(key=lambda x: x[0], reverse=True)
     relevantes = [p for _, p in puntuados[:2]]
 
-    # 1. Intento con Groq real
+    # 1. Con Groq: se le entregan las tres fuentes marcadas con un id y dice cuáles usó
     if _obtener_api_key():
-        contexto_procs = (
-            "\n\n".join(
-                f"[ID={p['id']} | Saber={p.get('saber', '')} | Autor={p.get('autor', nombre)}]\n{p.get('contenido_md', '')}"
-                for p in (relevantes or procs_propios[:2])
-            )
-            if (relevantes or procs_propios)
-            else "Ningún procedimiento interno documentado todavía para este especialista."
-        )
+        bloques = []
+        for p in relevantes:
+            bloques.append(f"[P{p['id']}] Procedimiento interno «{p.get('saber', '')}» de {p.get('autor', nombre)}:\n"
+                           f"{p.get('contenido_md', '')[:3000]}")
+        for c in cerebro_items:
+            bloques.append(f"[C{c['id']}] Respuesta {c.get('nivel')} por {c.get('por')} el {c.get('fecha')}. "
+                           f"Pregunta: {c.get('pregunta')}\nRespuesta: {c.get('respuesta', '')[:1500]}")
+        for f in fichas:
+            fuentes_f = "; ".join(f"{fu.get('titulo')} ({fu.get('url')})" for fu in f.get("fuentes") or [])
+            aviso = " [REQUIERE VERIFICACIÓN con la entidad]" if f.get("vigencia") == "requiere_verificacion" else ""
+            bloques.append(
+                f"[F:{f['id']}] Ficha oficial «{f.get('tema')}»{aviso}. Pregunta tipo: {f.get('pregunta_tipo')}\n"
+                f"{f.get('respuesta_md', '')}\nPasos: {' | '.join(f.get('pasos') or [])}\n"
+                f"Entidades: {', '.join(f.get('entidades') or [])}\n"
+                f"Normas: {', '.join(str(n.get('nombre')) for n in f.get('normas') or [])}\nFuentes: {fuentes_f}")
+        contexto = "\n\n".join(bloques) or "No hay conocimiento de la empresa ni fichas oficiales para esta pregunta."
         entrenamiento = PERFILES_ENTRENAMIENTO.get(nombre)
         encabezado = entrenamiento["system_prompt"] if entrenamiento else (
             f"Eres {nombre}, {cargo} del área de {area} ({etiqueta}) en Exportadora Andina S.A.S. (Colombia). "
-            "Responde SIEMPRE en primera persona, de forma práctica, precisa y clara en español colombiano neutro "
-            "(máximo 6 líneas cortas).\n"
+            "Responde en primera persona, de forma práctica y precisa en español colombiano.\n" + _REGLAS_COMUNES
         )
         sistema = (
             encabezado
-            + "REGLAS DE FORMATO:\n"
-            "1. Si los procedimientos internos entregados responden la pregunta, responde basándote en ellos "
-            "y marca uso_interno=true.\n"
-            "2. Si NO hay procedimiento interno que responda la pregunta, responde igualmente con una guía práctica, "
-            "correcta y útil en contexto colombiano de Negocios Internacionales (DIAN, VUCE, Banco de la República, "
-            "Incoterms 2020, TLC, etc.) y marca uso_interno=false.\n"
-            "3. NUNCA respondas que no sabes ni que no encontraste a nadie. Siempre ayuda al usuario.\n"
-            "4. NO agregues firmas ni notas al final (el sistema añade automáticamente el pie correspondiente).\n"
-            "5. Si la pregunta NO es de tu alcance exclusivo, marca fuera_de_area=true y en redirigir_a escribe el "
+            + "FUENTES ENTREGADAS (en orden de prioridad: P = procedimiento de la empresa, C = respuesta validada "
+            "por la empresa, F = ficha oficial):\n" + contexto + "\n\n"
+            "FORMATO DE SALIDA:\n"
+            "- NO agregues firmas, citas ni pies al final: el sistema los añade según las fuentes que marques.\n"
+            "- En «usados» pon SOLO los ids de las fuentes que de verdad usaste (p. ej. [\"P12\", \"F:ADU-001\"]).\n"
+            "- Si la pregunta NO es de tu alcance exclusivo, marca fuera_de_area=true y en redirigir_a escribe el "
             "nombre exacto del compañero de tu tabla de redirección.\n"
-            f"Procedimientos internos disponibles:\n{contexto_procs}\n\n"
-            'Devuelve SOLO JSON válido: {"respuesta": "...", "uso_interno": true, '
+            'Devuelve SOLO JSON válido: {"respuesta": "<markdown>", "usados": [], '
             '"fuera_de_area": false, "redirigir_a": ""}.'
         )
         mensajes_llm: list[dict[str, str]] = [{"role": "system", "content": sistema}]
@@ -1153,67 +1278,80 @@ def responder_como_especialista(
             rol = "user" if h.get("autor") == "persona" else "assistant"
             txt_h = str(h.get("texto") or "").strip()
             if txt_h:
-                mensajes_llm.append({"role": rol, "content": txt_h[:400]})
+                mensajes_llm.append({"role": rol, "content": txt_h[:600]})
         mensajes_llm.append({"role": "user", "content": pregunta_limpia})
 
         parsed = _extraer_json(_llamar_groq(mensajes_llm, esperar_json=True))
         if (parsed and parsed.get("fuera_de_area") is True and entrenamiento
                 and parsed.get("redirigir_a") in entrenamiento["redirige"].values()):
-            return {**_respuesta_redireccion(nombre, parsed["redirigir_a"]), "modo": "ia"}
+            return {**_respuesta_redireccion(nombre, parsed["redirigir_a"]), "fichas": [], "origen": None, "modo": "ia"}
         if parsed and isinstance(parsed.get("respuesta"), str) and parsed["respuesta"].strip():
-            uso_interno = bool(parsed.get("uso_interno", False)) and bool(relevantes or procs_propios)
-            cuerpo = _acortar_respuesta(parsed["respuesta"].strip(), max_lineas=6)
-            pie = pie_interno if uso_interno else pie_general
-            fuentes = [
-                {
-                    "procedimiento_id": p["id"],
-                    "saber": p.get("saber", ""),
-                    "autor": p.get("autor", nombre),
-                }
-                for p in (relevantes or procs_propios[:1])
-            ] if uso_interno else []
+            usados = {str(u).strip() for u in (parsed.get("usados") or []) if str(u).strip()}
+            procs_usados = [p for p in relevantes if f"P{p['id']}" in usados]
+            if not usados and parsed.get("uso_interno") is True:      # formato anterior del modelo
+                procs_usados = relevantes[:1]
+            cerebro_usado = [c for c in cerebro_items if f"C{c['id']}" in usados]
+            fichas_usadas = [f for f in fichas if f"F:{f['id']}" in usados or f"F{f['id']}" in usados]
+            origen = "cerebro" if (procs_usados or cerebro_usado) else ("base_oficial" if fichas_usadas else "general")
+            cuerpo = _limitar_lineas(parsed["respuesta"].strip())
             return {
-                "respuesta": f"{cuerpo}\n\n_{pie}_",
-                "fuentes": fuentes,
-                "uso_interno": uso_interno,
-                "es_saludo": False,
-                "modo": "ia",
+                "respuesta": _armar_respuesta(cuerpo, _pies_de_fuentes(nombre, procs_usados, cerebro_usado, fichas_usadas)),
+                "fuentes": [{"procedimiento_id": p["id"], "saber": p.get("saber", ""), "autor": p.get("autor", nombre)}
+                            for p in procs_usados],
+                "fichas": [{"id": f["id"], "tema": f.get("tema"), "fuentes": f.get("fuentes") or []}
+                           for f in fichas_usadas],
+                "cerebro": [c["id"] for c in cerebro_usado],
+                "uso_interno": bool(procs_usados or cerebro_usado),
+                "es_saludo": False, "origen": origen, "modo": "ia",
             }
 
-    # 2. Respaldo offline útil (para pruebas automáticas y sin internet)
+    # 2. Sin internet (o si Groq falla): prioriza lo propio, salvo que una ficha oficial responda
+    #    directamente a la pregunta mucho mejor que un procedimiento tangencial.
+    if relevantes and fichas:
+        f0 = fichas[0]
+        en_titulo_proc = len(tokens_preg & _tokens_clave(relevantes[0].get("saber", "")))
+        en_ficha = len(tokens_preg & _tokens_clave(f"{f0.get('tema', '')} {f0.get('pregunta_tipo', '')}"))
+        if en_ficha >= en_titulo_proc + 2:
+            return {
+                "respuesta": _armar_respuesta(_respuesta_desde_ficha(f0), _pies_de_fuentes(nombre, [], [], [f0])),
+                "fuentes": [], "fichas": [{"id": f0["id"], "tema": f0.get("tema"), "fuentes": f0.get("fuentes") or []}],
+                "cerebro": [], "uso_interno": False, "es_saludo": False, "origen": "base_oficial", "modo": "sin_internet",
+            }
     if relevantes:
         principal = relevantes[0]
         oraciones = _extraer_oraciones(principal.get("contenido_md", ""))
-        oraciones_rank = sorted(
-            oraciones,
-            key=lambda o: len(tokens_preg & _tokens_clave(o)),
-            reverse=True,
-        )
+        oraciones_rank = sorted(oraciones, key=lambda o: len(tokens_preg & _tokens_clave(o)), reverse=True)
         extracto = oraciones_rank[:3] if oraciones_rank else [principal.get("contenido_md", "").strip()[:280]]
-        cuerpo = "\n".join(f"- {o}" for o in extracto if o)
+        cuerpo = f"Así lo manejamos internamente en **{area}**:\n\n" + "\n".join(f"- {o}" for o in extracto if o)
         return {
-            "respuesta": f"Así lo manejamos internamente en **{area}**:\n\n{cuerpo}\n\n_{pie_interno}_",
-            "fuentes": [
-                {
-                    "procedimiento_id": principal["id"],
-                    "saber": principal.get("saber", ""),
-                    "autor": principal.get("autor", nombre),
-                }
-            ],
-            "uso_interno": True,
-            "es_saludo": False,
+            "respuesta": _armar_respuesta(cuerpo, _pies_de_fuentes(nombre, [principal], [], [])),
+            "fuentes": [{"procedimiento_id": principal["id"], "saber": principal.get("saber", ""),
+                         "autor": principal.get("autor", nombre)}],
+            "fichas": [], "cerebro": [], "uso_interno": True, "es_saludo": False, "origen": "cerebro",
             "modo": "sin_internet",
         }
-
+    if cerebro_items:
+        c = cerebro_items[0]
+        cuerpo = f"Esto ya lo validamos en la empresa:\n\n{c.get('respuesta', '')}"
+        return {
+            "respuesta": _armar_respuesta(cuerpo, _pies_de_fuentes(nombre, [], [c], [])),
+            "fuentes": [], "fichas": [], "cerebro": [c["id"]], "uso_interno": True, "es_saludo": False,
+            "origen": "cerebro", "modo": "sin_internet",
+        }
+    if fichas:
+        f = fichas[0]
+        return {
+            "respuesta": _armar_respuesta(_respuesta_desde_ficha(f), _pies_de_fuentes(nombre, [], [], [f])),
+            "fuentes": [], "fichas": [{"id": f["id"], "tema": f.get("tema"), "fuentes": f.get("fuentes") or []}],
+            "cerebro": [], "uso_interno": False, "es_saludo": False, "origen": "base_oficial", "modo": "sin_internet",
+        }
     cuerpo_ref = guia_ref or (
         f"En **{area}** te recomiendo verificar primero los requisitos normativos y soportes del embarque, "
         "validar cifras con el área financiera y documentar el paso a paso antes de cerrar la operación."
     )
     return {
-        "respuesta": f"{cuerpo_ref}\n\n_{pie_general}_",
-        "fuentes": [],
-        "uso_interno": False,
-        "es_saludo": False,
+        "respuesta": _armar_respuesta(cuerpo_ref, _pies_de_fuentes(nombre, [], [], [])),
+        "fuentes": [], "fichas": [], "cerebro": [], "uso_interno": False, "es_saludo": False, "origen": "general",
         "modo": "sin_internet",
     }
 

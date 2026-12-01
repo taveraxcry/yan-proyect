@@ -97,6 +97,18 @@ COLUMNAS_RELEVO = [
     ("empresa", "descripcion", "TEXT"),
     ("empresa", "groq_api_key", "TEXT"),
     ("consulta", "especialista_id", "INTEGER REFERENCES persona(id)"),
+    # Cerebro: cada respuesta del agente queda pendiente de validación hasta que alguien la valide o confirme
+    ("consulta", "estado_validacion", "TEXT NOT NULL DEFAULT 'pendiente'"),
+    ("consulta", "respuesta_validada", "TEXT"),
+    ("consulta", "validado_por", "INTEGER REFERENCES persona(id)"),
+    ("consulta", "validado_en", "TEXT"),
+    ("consulta", "confirmado_por", "INTEGER REFERENCES persona(id)"),
+    ("consulta", "confirmado_en", "TEXT"),
+    ("consulta", "corregido_por", "INTEGER REFERENCES persona(id)"),
+    ("consulta", "descartado_por", "INTEGER REFERENCES persona(id)"),
+    ("consulta", "origen", "TEXT"),
+    ("consulta", "fichas_json", "TEXT"),
+    ("consulta", "respuesta_base_id", "INTEGER REFERENCES consulta(id)"),
 ]
 
 TABLAS_RELEVO = """

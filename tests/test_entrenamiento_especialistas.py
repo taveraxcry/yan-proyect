@@ -45,7 +45,8 @@ def test_los_6_especialistas_tienen_prompt_de_entrenamiento():
     for nombre, perfil in ia.PERFILES_ENTRENAMIENTO.items():
         prompt = perfil["system_prompt"]
         assert nombre in prompt and perfil["alcance"] in prompt
-        assert "SOLO respondes" in prompt and "6-8 líneas" in prompt
+        assert "SOLO respondes" in prompt and "Verifica con:" in prompt and "pyme" in prompt
+        assert "No inventes entidades, normas" in prompt and "datos dudosos" in prompt
         destinos = set(perfil["redirige"].values())
         assert destinos == set(SEIS) - {nombre}          # redirige a los otros 5, por nombre
         for destino in destinos:

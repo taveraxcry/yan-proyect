@@ -166,6 +166,7 @@ CHAT = RAIZ / "pages" / "0_Chat.py"
 PANEL = RAIZ / "pages" / "0_Panel.py"
 MAPA = RAIZ / "pages" / "12_Mapa_conocimiento.py"
 PENDIENTES = RAIZ / "pages" / "13_Pendientes.py"
+CEREBRO = RAIZ / "pages" / "14_Cerebro.py"
 
 # Acento sobrio (ámbar #D97706) del botón 🔔 Pendientes cuando hay algo por revisar.
 _CSS_PENDIENTES_ACTIVO = """
@@ -202,7 +203,18 @@ def _inicializar_sesion_directa(conn) -> list[dict]:
         st.session_state["usuario_chat_id"] = st.session_state["persona_id"]
     if lista_esp and st.session_state.get("contacto_activo_id") not in {e["id"] for e in lista_esp}:
         st.session_state["contacto_activo_id"] = lista_esp[0]["id"]
+    # El selector «Entrar como» refleja siempre a la persona de la sesión (se fija antes de dibujarlo)
+    if st.session_state.get("persona_activa_id") != st.session_state.get("persona_id"):
+        st.session_state["persona_activa_id"] = st.session_state.get("persona_id")
     return lista_esp
+
+
+def _entrar_como(conn) -> None:
+    """Callback de «Entrar como»: cambia la persona que usa la app (y su chat, sus pendientes y sus permisos)."""
+    persona = repositorio.obtener_persona(conn, st.session_state.get("persona_activa_id"))
+    if persona is not None:
+        auth.iniciar_sesion(persona)
+        st.session_state["usuario_chat_id"] = persona["id"]
 
 
 def _elegir_contacto(contacto_id: int) -> None:
@@ -221,6 +233,8 @@ def _abrir_panel(conn) -> None:
     resp = especialistas.obtener_responsable_panel(conn)
     if resp is not None:
         auth.iniciar_sesion(resp)
+        st.session_state["usuario_chat_id"] = resp["id"]
+        st.session_state["persona_activa_id"] = resp["id"]
     st.session_state["modo_documentar"] = False
 
 
@@ -231,7 +245,10 @@ def menu(conn) -> list:
     mapa = st.Page(str(MAPA), title="Mapa de Conocimiento", icon="🕸️")
     panel = st.Page(str(PANEL), title="Panel de Gerencia", icon="📊")
     pendientes = st.Page(str(PENDIENTES), title="Pendientes", icon="🔔")
-    total_pendientes = relevo.contar_bandeja(conn)["total"]
+    cerebro_pag = st.Page(str(CEREBRO), title="Cerebro", icon="🧠")
+    # Contador de la persona actual: lo que le toca según su rol y su área
+    total_pendientes = relevo.contar_bandeja(conn, st.session_state.get("persona_id"))["total"]
+    personas = {p["id"]: p for p in repositorio.listar_personas(conn)}
 
     contacto_activo_id = st.session_state.get("contacto_activo_id")
     en_documentar = bool(st.session_state.get("modo_documentar"))
@@ -243,11 +260,18 @@ def menu(conn) -> list:
             unsafe_allow_html=True,
         )
 
+        # Quién está usando la app (define qué le toca validar y confirmar)
+        st.selectbox(
+            "👤 Entrar como", list(personas), key="persona_activa_id",
+            format_func=lambda pid: f"{personas[pid]['nombre']} · {personas[pid].get('cargo') or personas[pid]['rol']}",
+            on_change=_entrar_como, args=(conn,),
+        )
+
         # 🔔 Pendientes: siempre visible, con el contador real (cuarentena + preguntas sin respaldo)
         if total_pendientes > 0:
             st.markdown(_CSS_PENDIENTES_ACTIVO, unsafe_allow_html=True)
         if st.button(f"🔔 Pendientes ({total_pendientes})", width="stretch", key="btn_pendientes",
-                     help="Procesos en cuarentena por validar y preguntas del chat sin respaldo",
+                     help="Respuestas por validar, procesos en cuarentena y preguntas sin respaldo que te tocan",
                      on_click=_modo_documentar, args=(False,)):
             st.switch_page(pendientes)
 
@@ -278,6 +302,9 @@ def menu(conn) -> list:
         ):
             st.switch_page(chat)
 
+        if st.button("🧠 Cerebro", width="stretch", key="ir_cerebro", on_click=_modo_documentar, args=(False,)):
+            st.switch_page(cerebro_pag)
+
         if st.button("🕸️ Mapa de Conocimiento", width="stretch", key="ir_mapa",
                      on_click=_modo_documentar, args=(False,)):
             st.switch_page(mapa)
@@ -286,7 +313,7 @@ def menu(conn) -> list:
                      on_click=_abrir_panel, args=(conn,)):
             st.switch_page(panel)
 
-    return [chat, mapa, panel, pendientes]
+    return [chat, mapa, panel, pendientes, cerebro_pag]
 
 
 try:

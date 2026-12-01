@@ -27,14 +27,17 @@ def _preparar_documentacion(conn: sqlite3.Connection, consulta: dict[str, Any]) 
     st.session_state["doc_texto"] = f"Pregunta que hay que responder: «{consulta['pregunta']}»\n\nPaso a paso: "
 
 
-def _bloque_cuarentena(conn: sqlite3.Connection, procs: list[dict[str, Any]]) -> None:
+def _bloque_cuarentena(conn: sqlite3.Connection, procs: list[dict[str, Any]], persona_id: int | None) -> None:
     st.subheader(f"🛡️ Procesos en cuarentena por validar ({len(procs)})")
-    st.caption("Ningún proceso nuevo llega al chat de los especialistas hasta que alguien lo apruebe aquí.")
+    st.caption("Ningún proceso nuevo llega al chat de los especialistas hasta que un responsable lo apruebe aquí.")
     if not procs:
         st.success("Todos los procedimientos documentados están aprobados y activos en los especialistas.", icon="✅")
         return
+    persona = repositorio.obtener_persona(conn, persona_id) if persona_id else None
     for proc in procs:
-        validador = relevo.responsable_para_validar(conn, proc["autor_id"])   # nadie valida lo propio
+        # Aprueba la persona que está usando la app, si es responsable y no es la autora (nadie valida lo propio)
+        validador = persona if (persona and persona["rol"] == "responsable"
+                                and persona["id"] != proc["autor_id"]) else None
         autor = proc.get("autor_nombre") or "Especialista"
         with st.container(border=True):
             st.markdown(f"**{proc['saber_codigo']} · {proc['saber_nombre']}**")
@@ -54,7 +57,7 @@ def _bloque_cuarentena(conn: sqlite3.Connection, procs: list[dict[str, Any]]) ->
                 rechazar = st.button("❌ Rechazar", key=f"pend_rechazar_{proc['id']}", width="content",
                                      disabled=validador is None)
             if validador is None:
-                st.caption("Hace falta un responsable distinto del autor para validarlo (nadie valida lo propio).")
+                st.caption("Lo aprueba un responsable distinto del autor (nadie valida lo propio).")
                 continue
             if aprobar:
                 try:
@@ -84,7 +87,6 @@ def _bloque_vacios(conn: sqlite3.Connection, lagunas: list[dict[str, Any]]) -> N
     if not lagunas:
         st.success("Todas las preguntas del chat tienen un proceso interno aprobado que las respalda.", icon="✅")
         return
-    responsable = especialistas.obtener_responsable_panel(conn)
     for lag in lagunas:
         proceso = f"{lag['saber_codigo']} · {lag['saber_nombre']}" if lag.get("saber_codigo") else "Tema general"
         with st.container(border=True):
@@ -96,24 +98,32 @@ def _bloque_vacios(conn: sqlite3.Connection, lagunas: list[dict[str, Any]]) -> N
                              on_click=_preparar_documentacion, args=(conn, lag)):
                     st.switch_page("pages/0_Chat.py")
                 if st.button("Descartar", key=f"pend_desc_lag_{lag['id']}", width="content"):
-                    repositorio.marcar_laguna_atendida(conn, responsable["id"] if responsable else None, lag["id"])
+                    repositorio.marcar_laguna_atendida(conn, st.session_state.get("persona_id"), lag["id"])
                     auth.avisar("Pregunta descartada de la bandeja (queda registrada en la bitácora).")
                     st.rerun()
 
 
 def mostrar_pendientes(conn: sqlite3.Connection) -> None:
-    """Renderiza la bandeja: métricas, procesos en cuarentena, preguntas sin respaldo y la nota de la fase Beta."""
+    """Bandeja de la persona actual: respuestas por validar, procesos en cuarentena (responsables), preguntas
+    sin respaldo de su área y la nota de la fase Beta."""
+    from ui.cerebro import bloque_por_validar, persona_actual
+
     st.title("🔔 Pendientes")
     auth.mostrar_aviso()
-    conteo = relevo.contar_bandeja(conn)
-    c1, c2, c3 = st.columns(3)
+    persona_id = persona_actual()
+    conteo = relevo.contar_bandeja(conn, persona_id)
+    c1, c2, c3, c4 = st.columns(4)
     c1.metric("Total pendientes", conteo["total"])
-    c2.metric("Procesos en cuarentena", conteo["cuarentena"])
-    c3.metric("Preguntas sin respaldo", conteo["vacios"])
+    c2.metric("Respuestas por validar", conteo["respuestas"])
+    c3.metric("Procesos en cuarentena", conteo["cuarentena"])
+    c4.metric("Preguntas sin respaldo", conteo["vacios"])
     st.divider()
-    _bloque_cuarentena(conn, relevo.procedimientos_por_validar(conn))
+    bloque_por_validar(conn, "pend")
+    if auth.es_responsable():
+        st.divider()
+        _bloque_cuarentena(conn, relevo.procedimientos_por_validar(conn), persona_id)
     st.divider()
     # más recientes primero
-    _bloque_vacios(conn, list(reversed(repositorio.lagunas_abiertas(conn))))
+    _bloque_vacios(conn, list(reversed(relevo.vacios_de(conn, persona_id))))
     st.divider()
     st.caption(config.NOTA_FASE_BETA)

@@ -392,3 +392,39 @@ Cambios:
 - **Arreglo:** `regenerar_base_demo` arma la demo en una base temporal y la copia encima con `sqlite3.backup`
   (sin borrar el archivo ni cerrar conexiones). `auth.preparar_base` migra / regenera en sitio con un candado
   (`threading.Lock`) para que dos sesiones no lo hagan a la vez; `db.conexion_abierta` detecta conexiones cerradas.
+
+## Cerebro de la empresa + base oficial (conocimiento_base/) — LISTO ✅
+
+### Para Gemini: lista exacta de `agente_id` que usa la app (`core/config.py` → `AGENTES_IDS`)
+| agente_id | Agente | Archivo |
+|---|---|---|
+| `aduanas` | Andrés Gómez | `conocimiento_base/aduanas.json` |
+| `origen_tlc` | Camila Restrepo | `conocimiento_base/origen_tlc.json` |
+| `logistica` | Mateo Vargas | `conocimiento_base/logistica.json` |
+| `finanzas_divisas` | Sofía Mendoza | `conocimiento_base/finanzas_divisas.json` |
+| `vistos_buenos` | Julián Ortiz | `conocimiento_base/vistos_buenos.json` |
+| `negociacion` | Valentina Cruz | `conocimiento_base/negociacion.json` |
+- El nombre del archivo debe ser `<agente_id>.json`; un `agente_id` distinto invalida el archivo.
+- Ojo: el ejemplo del `conocimiento_base/README.md` dice `"agente_id": "aduanas_dex"`; el id real es `aduanas`.
+- Validación (`core/base_oficial.validar_archivo`): `area`, `actualizado` (AAAA-MM-DD), y por ficha `id` único,
+  `tema`, `pregunta_tipo`, `respuesta_md`, al menos una fuente con `titulo` y `url` (`fecha_consulta` AAAA-MM-DD),
+  `normas` con `nombre`, `vigencia` = `verificado` | `requiere_verificacion`. Un archivo con errores se ignora entero.
+- Al 01/12/2026 los 6 archivos cargan con 0 errores (72 fichas).
+
+### Lógica
+- **Error de «no llega a Pendientes»:** la bandeja solo listaba lagunas (`es_laguna`); una respuesta con respaldo
+  nunca aparecía, y se guardaba cortada a 500 letras. Ahora toda respuesta se guarda completa con
+  `estado_validacion = 'pendiente'` (migración: columnas nuevas en `consulta`).
+- `core/cerebro.py`: validar / corregir y validar / descartar. Quien preguntó → `validada` (declarado); experta del
+  área o responsable → `confirmada` (verificado); nadie confirma lo que corrigió; todo con bitácora (antes/después).
+- **Decisión:** una pregunta casi igual a una respuesta confirmada se responde con ella y nace `confirmada`
+  (hereda quién la confirmó y `respuesta_base_id`), para no pedir validar lo ya verificado.
+- Orden de conocimiento del agente: Cerebro (procedimientos aprobados + respuestas validadas/confirmadas) →
+  fichas oficiales (3 mejores) → conocimiento general. Solo se cita lo que de verdad se usó (con Groq, el modelo
+  devuelve los ids usados). La base oficial no es conocimiento propio: esas respuestas siguen contando como vacío.
+- «👤 Entrar como» en la barra lateral: define quién usa la app (contador, Pendientes y botones por persona).
+- Modelo: `openai/gpt-oss-120b` ya es el más capaz disponible en Groq (los otros son más pequeños o de voz);
+  respaldo `gpt-oss-20b` y `qwen3.8-27b`. `reasoning_effort` medio y temperatura 0,2.
+- Las pruebas usan siempre una carpeta `conocimiento_base` temporal vacía (`tests/conftest.py`).
+- Gemini tocó fuera de su carpeta: `core/especialistas.py` (corrigió «Te orientó» → «Te oriento», se conservó) y
+  creó `entrega/demo_preguntas.md` (no se sube al repositorio).

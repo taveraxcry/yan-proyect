@@ -448,3 +448,69 @@ def formato_fecha(texto_utc: str | None) -> str:
     except ValueError:
         return str(texto_utc)
     return fecha.strftime("%d/%m/%Y %H:%M")
+
+
+# ---------------------------------------------------------------------------
+# Indicadores del Cerebro (chat de agentes + base oficial)
+# ---------------------------------------------------------------------------
+
+def indicadores_cerebro(conn: "sqlite3.Connection", fichas_por_agente: Mapping[str, int] | None = None) -> dict[str, Any]:
+    """Indicadores del Cerebro para el Panel. Cada nivel se cuenta dos veces: declarado (validado por un usuario
+    o confirmado) y verificado (confirmado por la persona experta o un responsable).
+
+    fichas_por_agente: {agente_id: cantidad de fichas oficiales} (de core/base_oficial.contar_por_agente()).
+    """
+    fichas_por_agente = fichas_por_agente or {}
+    filas = [dict(r) for r in conn.execute(
+        "SELECT estado_validacion, origen, es_laguna, especialista_id, validado_por, confirmado_por, corregido_por "
+        "FROM consulta WHERE especialista_id IS NOT NULL").fetchall()]
+    preguntas = len(filas)
+
+    def _origen(f: dict[str, Any]) -> str:
+        return f.get("origen") or ("general" if f.get("es_laguna") else "cerebro")
+
+    propias = sum(1 for f in filas if _origen(f) in ("cerebro", "cerebro_directo", "base_oficial"))
+    estados = {e: sum(1 for f in filas if f.get("estado_validacion") == e)
+               for e in ("pendiente", "validada", "confirmada", "descartada")}
+    personas = {p["id"]: p["nombre"] for p in conn.execute("SELECT id, nombre FROM persona").fetchall()}
+    procs = conn.execute(
+        "SELECT pr.autor_id, pr.saber_id FROM procedimiento pr WHERE pr.estado = 'validado'").fetchall()
+
+    aportes: dict[str, int] = {}
+    for autor_id, _ in procs:
+        aportes[personas.get(autor_id, "—")] = aportes.get(personas.get(autor_id, "—"), 0) + 1
+    for f in filas:
+        if f.get("estado_validacion") not in ("validada", "confirmada"):
+            continue
+        for campo in ("validado_por", "confirmado_por"):
+            pid = f.get(campo)
+            if pid and not (campo == "confirmado_por" and pid == f.get("validado_por")):
+                aportes[personas.get(pid, "—")] = aportes.get(personas.get(pid, "—"), 0) + 1
+
+    por_agente = []
+    for agente_id, nombre in config.AGENTES_IDS.items():
+        pid = next((i for i, n in personas.items() if n == nombre), None)
+        procs_agente = sum(1 for autor_id, _ in procs if autor_id == pid)
+        validadas = sum(1 for f in filas if f["especialista_id"] == pid and f.get("estado_validacion") == "validada")
+        confirmadas = sum(1 for f in filas if f["especialista_id"] == pid and f.get("estado_validacion") == "confirmada")
+        por_agente.append({
+            "agente_id": agente_id, "agente": nombre,
+            "conocimiento_declarado": procs_agente + validadas + confirmadas,
+            "conocimiento_verificado": procs_agente + confirmadas,
+            "fichas_oficiales": int(fichas_por_agente.get(agente_id, 0)),
+        })
+    menos = sorted(por_agente, key=lambda a: (a["conocimiento_verificado"], a["conocimiento_declarado"]))[:3]
+    return {
+        "preguntas": preguntas,
+        "respondidas_propias": propias,
+        "porcentaje_respondidas_propias": (propias / preguntas * 100) if preguntas else 0.0,
+        "pendientes": estados["pendiente"],
+        "validadas": estados["validada"],
+        "confirmadas": estados["confirmada"],
+        "descartadas": estados["descartada"],
+        "cerebro_declarado": estados["validada"] + estados["confirmada"],
+        "cerebro_verificado": estados["confirmada"],
+        "aportes_por_persona": sorted(aportes.items(), key=lambda x: (-x[1], x[0])),
+        "por_agente": por_agente,
+        "areas_con_menos": menos,
+    }

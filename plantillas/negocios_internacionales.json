@@ -11,33 +11,394 @@
     "costo_dia_parada": 2000000
   },
   "personas": [
-    {"nombre": "Laura", "cargo": "Gerente General", "area": "Gerencia", "rol": "responsable"},
-    {"nombre": "Andrés Gómez", "cargo": "Especialista en Aduanas y Exportaciones", "area": "Aduanas", "rol": "colaborador"},
-    {"nombre": "Camila Restrepo", "cargo": "Especialista en Origen y TLC", "area": "Comercio Exterior", "rol": "colaborador"},
-    {"nombre": "Mateo Vargas", "cargo": "Coordinador de Logística Internacional", "area": "Logística", "rol": "colaborador"},
-    {"nombre": "Sofía Mendoza", "cargo": "Analista de Finanzas y Divisas", "area": "Finanzas Internacionales", "rol": "colaborador"},
-    {"nombre": "Julián Ortiz", "cargo": "Líder de Vistos Buenos y Normativa", "area": "Cumplimiento", "rol": "colaborador"},
-    {"nombre": "Valentina Cruz", "cargo": "Negociadora Comercial", "area": "Comercial", "rol": "colaborador"}
+    {
+      "nombre": "Laura",
+      "cargo": "Gerente General",
+      "area": "Gerencia",
+      "rol": "responsable"
+    },
+    {
+      "nombre": "Andrés Gómez",
+      "cargo": "Especialista en Aduanas y Exportaciones",
+      "area": "Aduanas",
+      "rol": "colaborador"
+    },
+    {
+      "nombre": "Camila Restrepo",
+      "cargo": "Especialista en Origen y TLC",
+      "area": "Comercio Exterior",
+      "rol": "colaborador"
+    },
+    {
+      "nombre": "Mateo Vargas",
+      "cargo": "Coordinador de Logística Internacional",
+      "area": "Logística",
+      "rol": "colaborador"
+    },
+    {
+      "nombre": "Sofía Mendoza",
+      "cargo": "Analista de Finanzas y Divisas",
+      "area": "Finanzas Internacionales",
+      "rol": "colaborador"
+    },
+    {
+      "nombre": "Julián Ortiz",
+      "cargo": "Líder de Vistos Buenos y Normativa",
+      "area": "Cumplimiento",
+      "rol": "colaborador"
+    },
+    {
+      "nombre": "Valentina Cruz",
+      "cargo": "Negociadora Comercial",
+      "area": "Comercial",
+      "rol": "colaborador"
+    }
   ],
   "saberes": [
-    {"codigo": "SAB-001", "nombre": "Radicación de SAE y obtención de DEX en MUISCA", "area": "Aduanas", "componente": "estructural", "criticidad": 5, "horas_aprendizaje": 120, "dias_parada": 6, "nivel_doc": 2, "dominio": [{"persona": "Andrés Gómez", "nivel": 4}, {"persona": "Camila Restrepo", "nivel": 2}]},
-    {"codigo": "SAB-002", "nombre": "Clasificación arancelaria (10 dígitos) y validación en Arancel DIAN", "area": "Aduanas", "componente": "estructural", "criticidad": 5, "horas_aprendizaje": 100, "dias_parada": 5, "nivel_doc": 2, "dominio": [{"persona": "Andrés Gómez", "nivel": 4}, {"persona": "Julián Ortiz", "nivel": 2}]},
-    {"codigo": "SAB-003", "nombre": "Manejo de selectividad aduanera y coordinación con Agencia de Aduanas", "area": "Aduanas", "componente": "humano", "criticidad": 4, "horas_aprendizaje": 90, "dias_parada": 5, "nivel_doc": 0, "dominio": [{"persona": "Andrés Gómez", "nivel": 4}]},
-    {"codigo": "SAB-004", "nombre": "Presentación de Declaración Juramentada de Origen (DJO) en la DIAN", "area": "Comercio Exterior", "componente": "estructural", "criticidad": 4, "horas_aprendizaje": 80, "dias_parada": 4, "nivel_doc": 2, "dominio": [{"persona": "Camila Restrepo", "nivel": 4}, {"persona": "Andrés Gómez", "nivel": 2}]},
-    {"codigo": "SAB-005", "nombre": "Emisión y validación de Certificado de Origen (TLC EE. UU. / UE / Alianza del Pacífico)", "area": "Comercio Exterior", "componente": "estructural", "criticidad": 5, "horas_aprendizaje": 110, "dias_parada": 6, "nivel_doc": 0, "dominio": [{"persona": "Camila Restrepo", "nivel": 4}]},
-    {"codigo": "SAB-006", "nombre": "Verificación de criterios de origen (salto arancelario y VCR)", "area": "Comercio Exterior", "componente": "humano", "criticidad": 4, "horas_aprendizaje": 90, "dias_parada": 4, "nivel_doc": 2, "dominio": [{"persona": "Camila Restrepo", "nivel": 4}, {"persona": "Sofía Mendoza", "nivel": 2}]},
-    {"codigo": "SAB-007", "nombre": "Selección y aplicación operativa de Incoterms 2020 (FOB, CIF, EXW, DDP)", "area": "Logística", "componente": "estructural", "criticidad": 4, "horas_aprendizaje": 80, "dias_parada": 4, "nivel_doc": 2, "dominio": [{"persona": "Mateo Vargas", "nivel": 4}, {"persona": "Valentina Cruz", "nivel": 2}]},
-    {"codigo": "SAB-008", "nombre": "Reserva (booking) con naviera, cubicaje y emisión de Bill of Lading (B/L)", "area": "Logística", "componente": "relacional", "criticidad": 5, "horas_aprendizaje": 100, "dias_parada": 6, "nivel_doc": 2, "dominio": [{"persona": "Mateo Vargas", "nivel": 4}, {"persona": "Andrés Gómez", "nivel": 2}]},
-    {"codigo": "SAB-009", "nombre": "Elaboración de Packing List, embalaje de exportación y póliza de seguro de carga", "area": "Logística", "componente": "estructural", "criticidad": 4, "horas_aprendizaje": 70, "dias_parada": 4, "nivel_doc": 0, "dominio": [{"persona": "Mateo Vargas", "nivel": 4}]},
-    {"codigo": "SAB-010", "nombre": "Apertura, revisión y cobro de Carta de Crédito irrevocable bajo UCP 600", "area": "Finanzas Internacionales", "componente": "estructural", "criticidad": 5, "horas_aprendizaje": 140, "dias_parada": 7, "nivel_doc": 2, "dominio": [{"persona": "Sofía Mendoza", "nivel": 4}, {"persona": "Laura", "nivel": 2}]},
-    {"codigo": "SAB-011", "nombre": "Reintegro obligatorio de divisas y Declaración de Cambio (Formulario No. 2)", "area": "Finanzas Internacionales", "componente": "estructural", "criticidad": 5, "horas_aprendizaje": 110, "dias_parada": 6, "nivel_doc": 2, "dominio": [{"persona": "Sofía Mendoza", "nivel": 4}, {"persona": "Laura", "nivel": 2}]},
-    {"codigo": "SAB-012", "nombre": "Matriz de Costos de Distribución Física Internacional (DFI) y cobertura cambiaria (TRM)", "area": "Finanzas Internacionales", "componente": "humano", "criticidad": 4, "horas_aprendizaje": 95, "dias_parada": 4, "nivel_doc": 2, "dominio": [{"persona": "Sofía Mendoza", "nivel": 4}, {"persona": "Valentina Cruz", "nivel": 2}]},
-    {"codigo": "SAB-013", "nombre": "Registro y radicación de vistos buenos en la VUCE", "area": "Cumplimiento", "componente": "estructural", "criticidad": 5, "horas_aprendizaje": 90, "dias_parada": 6, "nivel_doc": 2, "dominio": [{"persona": "Julián Ortiz", "nivel": 4}, {"persona": "Andrés Gómez", "nivel": 2}]},
-    {"codigo": "SAB-014", "nombre": "Trámite de Certificado de Inspección Sanitaria (CIS) ante el INVIMA", "area": "Cumplimiento", "componente": "estructural", "criticidad": 5, "horas_aprendizaje": 100, "dias_parada": 6, "nivel_doc": 2, "dominio": [{"persona": "Julián Ortiz", "nivel": 4}, {"persona": "Camila Restrepo", "nivel": 2}]},
-    {"codigo": "SAB-015", "nombre": "Certificado Fitosanitario de Exportación ante el ICA y etiquetado destino (FDA/UE)", "area": "Cumplimiento", "componente": "estructural", "criticidad": 5, "horas_aprendizaje": 110, "dias_parada": 7, "nivel_doc": 0, "dominio": [{"persona": "Julián Ortiz", "nivel": 4}]},
-    {"codigo": "SAB-016", "nombre": "Elaboración de cotización internacional y Factura Proforma", "area": "Comercial", "componente": "estructural", "criticidad": 4, "horas_aprendizaje": 70, "dias_parada": 3, "nivel_doc": 2, "dominio": [{"persona": "Valentina Cruz", "nivel": 4}, {"persona": "Laura", "nivel": 3}]},
-    {"codigo": "SAB-017", "nombre": "Estructuración de Contrato de Compraventa Internacional (Convención de Viena - CISG)", "area": "Comercial", "componente": "relacional", "criticidad": 5, "horas_aprendizaje": 130, "dias_parada": 5, "nivel_doc": 2, "dominio": [{"persona": "Valentina Cruz", "nivel": 4}, {"persona": "Laura", "nivel": 3}]},
-    {"codigo": "SAB-018", "nombre": "Protocolo de gestión de reclamos posventa por calidad o faltantes en destino", "area": "Comercial", "componente": "relacional", "criticidad": 4, "horas_aprendizaje": 80, "dias_parada": 4, "nivel_doc": 2, "dominio": [{"persona": "Valentina Cruz", "nivel": 4}, {"persona": "Mateo Vargas", "nivel": 2}]}
+    {
+      "codigo": "SAB-001",
+      "nombre": "Radicación de SAE y obtención de DEX en MUISCA",
+      "area": "Aduanas",
+      "componente": "estructural",
+      "criticidad": 5,
+      "horas_aprendizaje": 120,
+      "dias_parada": 6,
+      "nivel_doc": 2,
+      "dominio": [
+        {
+          "persona": "Andrés Gómez",
+          "nivel": 4
+        },
+        {
+          "persona": "Camila Restrepo",
+          "nivel": 2
+        }
+      ]
+    },
+    {
+      "codigo": "SAB-002",
+      "nombre": "Clasificación arancelaria (10 dígitos) y validación en Arancel DIAN",
+      "area": "Aduanas",
+      "componente": "estructural",
+      "criticidad": 5,
+      "horas_aprendizaje": 100,
+      "dias_parada": 5,
+      "nivel_doc": 2,
+      "dominio": [
+        {
+          "persona": "Andrés Gómez",
+          "nivel": 4
+        },
+        {
+          "persona": "Julián Ortiz",
+          "nivel": 2
+        }
+      ]
+    },
+    {
+      "codigo": "SAB-003",
+      "nombre": "Manejo de selectividad aduanera y coordinación con Agencia de Aduanas",
+      "area": "Aduanas",
+      "componente": "humano",
+      "criticidad": 4,
+      "horas_aprendizaje": 90,
+      "dias_parada": 5,
+      "nivel_doc": 0,
+      "dominio": [
+        {
+          "persona": "Andrés Gómez",
+          "nivel": 4
+        }
+      ]
+    },
+    {
+      "codigo": "SAB-004",
+      "nombre": "Presentación de Declaración Juramentada de Origen (DJO) en la DIAN",
+      "area": "Comercio Exterior",
+      "componente": "estructural",
+      "criticidad": 4,
+      "horas_aprendizaje": 80,
+      "dias_parada": 4,
+      "nivel_doc": 2,
+      "dominio": [
+        {
+          "persona": "Camila Restrepo",
+          "nivel": 4
+        },
+        {
+          "persona": "Andrés Gómez",
+          "nivel": 2
+        }
+      ]
+    },
+    {
+      "codigo": "SAB-005",
+      "nombre": "Emisión y validación de Certificado de Origen (TLC EE. UU. / UE / Alianza del Pacífico)",
+      "area": "Comercio Exterior",
+      "componente": "estructural",
+      "criticidad": 5,
+      "horas_aprendizaje": 110,
+      "dias_parada": 6,
+      "nivel_doc": 0,
+      "dominio": [
+        {
+          "persona": "Camila Restrepo",
+          "nivel": 4
+        }
+      ]
+    },
+    {
+      "codigo": "SAB-006",
+      "nombre": "Verificación de criterios de origen (salto arancelario y VCR)",
+      "area": "Comercio Exterior",
+      "componente": "humano",
+      "criticidad": 4,
+      "horas_aprendizaje": 90,
+      "dias_parada": 4,
+      "nivel_doc": 2,
+      "dominio": [
+        {
+          "persona": "Camila Restrepo",
+          "nivel": 4
+        },
+        {
+          "persona": "Sofía Mendoza",
+          "nivel": 2
+        }
+      ]
+    },
+    {
+      "codigo": "SAB-007",
+      "nombre": "Selección y aplicación operativa de Incoterms 2020 (FOB, CIF, EXW, DDP)",
+      "area": "Logística",
+      "componente": "estructural",
+      "criticidad": 4,
+      "horas_aprendizaje": 80,
+      "dias_parada": 4,
+      "nivel_doc": 2,
+      "dominio": [
+        {
+          "persona": "Mateo Vargas",
+          "nivel": 4
+        },
+        {
+          "persona": "Valentina Cruz",
+          "nivel": 2
+        }
+      ]
+    },
+    {
+      "codigo": "SAB-008",
+      "nombre": "Reserva (booking) con naviera, cubicaje y emisión de Bill of Lading (B/L)",
+      "area": "Logística",
+      "componente": "relacional",
+      "criticidad": 5,
+      "horas_aprendizaje": 100,
+      "dias_parada": 6,
+      "nivel_doc": 2,
+      "dominio": [
+        {
+          "persona": "Mateo Vargas",
+          "nivel": 4
+        },
+        {
+          "persona": "Andrés Gómez",
+          "nivel": 2
+        }
+      ]
+    },
+    {
+      "codigo": "SAB-009",
+      "nombre": "Elaboración de Packing List, embalaje de exportación y póliza de seguro de carga",
+      "area": "Logística",
+      "componente": "estructural",
+      "criticidad": 4,
+      "horas_aprendizaje": 70,
+      "dias_parada": 4,
+      "nivel_doc": 0,
+      "dominio": [
+        {
+          "persona": "Mateo Vargas",
+          "nivel": 4
+        }
+      ]
+    },
+    {
+      "codigo": "SAB-010",
+      "nombre": "Apertura, revisión y cobro de Carta de Crédito irrevocable bajo UCP 600",
+      "area": "Finanzas Internacionales",
+      "componente": "estructural",
+      "criticidad": 5,
+      "horas_aprendizaje": 140,
+      "dias_parada": 7,
+      "nivel_doc": 2,
+      "dominio": [
+        {
+          "persona": "Sofía Mendoza",
+          "nivel": 4
+        },
+        {
+          "persona": "Laura",
+          "nivel": 2
+        }
+      ]
+    },
+    {
+      "codigo": "SAB-011",
+      "nombre": "Reintegro obligatorio de divisas y Declaración de Cambio (Formulario No. 2)",
+      "area": "Finanzas Internacionales",
+      "componente": "estructural",
+      "criticidad": 5,
+      "horas_aprendizaje": 110,
+      "dias_parada": 6,
+      "nivel_doc": 2,
+      "dominio": [
+        {
+          "persona": "Sofía Mendoza",
+          "nivel": 4
+        },
+        {
+          "persona": "Laura",
+          "nivel": 2
+        }
+      ]
+    },
+    {
+      "codigo": "SAB-012",
+      "nombre": "Matriz de Costos de Distribución Física Internacional (DFI) y cobertura cambiaria (TRM)",
+      "area": "Finanzas Internacionales",
+      "componente": "humano",
+      "criticidad": 4,
+      "horas_aprendizaje": 95,
+      "dias_parada": 4,
+      "nivel_doc": 2,
+      "dominio": [
+        {
+          "persona": "Sofía Mendoza",
+          "nivel": 4
+        },
+        {
+          "persona": "Valentina Cruz",
+          "nivel": 2
+        }
+      ]
+    },
+    {
+      "codigo": "SAB-013",
+      "nombre": "Registro y radicación de vistos buenos en la VUCE",
+      "area": "Cumplimiento",
+      "componente": "estructural",
+      "criticidad": 5,
+      "horas_aprendizaje": 90,
+      "dias_parada": 6,
+      "nivel_doc": 2,
+      "dominio": [
+        {
+          "persona": "Julián Ortiz",
+          "nivel": 4
+        },
+        {
+          "persona": "Andrés Gómez",
+          "nivel": 2
+        }
+      ]
+    },
+    {
+      "codigo": "SAB-014",
+      "nombre": "Trámite de Certificado de Inspección Sanitaria (CIS) ante el INVIMA",
+      "area": "Cumplimiento",
+      "componente": "estructural",
+      "criticidad": 5,
+      "horas_aprendizaje": 100,
+      "dias_parada": 6,
+      "nivel_doc": 2,
+      "dominio": [
+        {
+          "persona": "Julián Ortiz",
+          "nivel": 4
+        },
+        {
+          "persona": "Camila Restrepo",
+          "nivel": 2
+        }
+      ]
+    },
+    {
+      "codigo": "SAB-015",
+      "nombre": "Certificado Fitosanitario de Exportación ante el ICA y etiquetado destino (FDA/UE)",
+      "area": "Cumplimiento",
+      "componente": "estructural",
+      "criticidad": 5,
+      "horas_aprendizaje": 110,
+      "dias_parada": 7,
+      "nivel_doc": 0,
+      "dominio": [
+        {
+          "persona": "Julián Ortiz",
+          "nivel": 4
+        }
+      ]
+    },
+    {
+      "codigo": "SAB-016",
+      "nombre": "Elaboración de cotización internacional y Factura Proforma",
+      "area": "Comercial",
+      "componente": "estructural",
+      "criticidad": 4,
+      "horas_aprendizaje": 70,
+      "dias_parada": 3,
+      "nivel_doc": 2,
+      "dominio": [
+        {
+          "persona": "Valentina Cruz",
+          "nivel": 4
+        },
+        {
+          "persona": "Laura",
+          "nivel": 3
+        }
+      ]
+    },
+    {
+      "codigo": "SAB-017",
+      "nombre": "Estructuración de Contrato de Compraventa Internacional (Convención de Viena - CISG)",
+      "area": "Comercial",
+      "componente": "relacional",
+      "criticidad": 5,
+      "horas_aprendizaje": 130,
+      "dias_parada": 5,
+      "nivel_doc": 2,
+      "dominio": [
+        {
+          "persona": "Valentina Cruz",
+          "nivel": 4
+        },
+        {
+          "persona": "Laura",
+          "nivel": 3
+        }
+      ]
+    },
+    {
+      "codigo": "SAB-018",
+      "nombre": "Protocolo de gestión de reclamos posventa por calidad o faltantes en destino",
+      "area": "Comercial",
+      "componente": "relacional",
+      "criticidad": 4,
+      "horas_aprendizaje": 80,
+      "dias_parada": 4,
+      "nivel_doc": 2,
+      "dominio": [
+        {
+          "persona": "Valentina Cruz",
+          "nivel": 4
+        },
+        {
+          "persona": "Mateo Vargas",
+          "nivel": 2
+        }
+      ]
+    }
   ],
   "procesos": [
     {
@@ -46,10 +407,40 @@
       "area": "Comercial",
       "responsable": "Laura",
       "actividades": [
-        {"orden": 1, "nombre": "Elaborar cotización internacional y Factura Proforma", "descripcion": "Definir precio FOB/CIF, moneda, vigencia y matriz DFI.", "saberes": ["SAB-016", "SAB-012"]},
-        {"orden": 2, "nombre": "Estructurar contrato de compraventa internacional (CISG)", "descripcion": "Acordar obligaciones, calidad, pago y gestión posventa.", "saberes": ["SAB-017", "SAB-018"]},
-        {"orden": 3, "nombre": "Validar Carta de Crédito bajo UCP 600", "descripcion": "Revisar clausulado bancario y documentos sin discrepancias.", "saberes": ["SAB-010"]},
-        {"orden": 4, "nombre": "Legalizar reintegro de divisas (Formulario No. 2)", "descripcion": "Canalizar divisas ante IMC y Banco de la República.", "saberes": ["SAB-011"]}
+        {
+          "orden": 1,
+          "nombre": "Elaborar cotización internacional y Factura Proforma",
+          "descripcion": "Definir precio FOB/CIF, moneda, vigencia y matriz DFI.",
+          "saberes": [
+            "SAB-016",
+            "SAB-012"
+          ]
+        },
+        {
+          "orden": 2,
+          "nombre": "Estructurar contrato de compraventa internacional (CISG)",
+          "descripcion": "Acordar obligaciones, calidad, pago y gestión posventa.",
+          "saberes": [
+            "SAB-017",
+            "SAB-018"
+          ]
+        },
+        {
+          "orden": 3,
+          "nombre": "Validar Carta de Crédito bajo UCP 600",
+          "descripcion": "Revisar clausulado bancario y documentos sin discrepancias.",
+          "saberes": [
+            "SAB-010"
+          ]
+        },
+        {
+          "orden": 4,
+          "nombre": "Legalizar reintegro de divisas (Formulario No. 2)",
+          "descripcion": "Canalizar divisas ante IMC y Banco de la República.",
+          "saberes": [
+            "SAB-011"
+          ]
+        }
       ]
     },
     {
@@ -58,10 +449,40 @@
       "area": "Cumplimiento",
       "responsable": "Laura",
       "actividades": [
-        {"orden": 1, "nombre": "Radicar vistos buenos en la VUCE", "descripcion": "Consultar y tramitar requisitos previos ante MinCIT.", "saberes": ["SAB-013"]},
-        {"orden": 2, "nombre": "Tramitar permisos INVIMA (CIS) e ICA fitosanitario", "descripcion": "Obtener certificados sanitarios, fitosanitarios y validar etiquetado FDA/UE.", "saberes": ["SAB-014", "SAB-015"]},
-        {"orden": 3, "nombre": "Presentar DJO y validar criterios de origen (VCR)", "descripcion": "Verificar salto arancelario y radicar DJO en DIAN.", "saberes": ["SAB-004", "SAB-006"]},
-        {"orden": 4, "nombre": "Emitir Certificado de Origen TLC", "descripcion": "Expedir certificado preferencial para EE. UU., UE o Alianza del Pacífico.", "saberes": ["SAB-005"]}
+        {
+          "orden": 1,
+          "nombre": "Radicar vistos buenos en la VUCE",
+          "descripcion": "Consultar y tramitar requisitos previos ante MinCIT.",
+          "saberes": [
+            "SAB-013"
+          ]
+        },
+        {
+          "orden": 2,
+          "nombre": "Tramitar permisos INVIMA (CIS) e ICA fitosanitario",
+          "descripcion": "Obtener certificados sanitarios, fitosanitarios y validar etiquetado FDA/UE.",
+          "saberes": [
+            "SAB-014",
+            "SAB-015"
+          ]
+        },
+        {
+          "orden": 3,
+          "nombre": "Presentar DJO y validar criterios de origen (VCR)",
+          "descripcion": "Verificar salto arancelario y radicar DJO en DIAN.",
+          "saberes": [
+            "SAB-004",
+            "SAB-006"
+          ]
+        },
+        {
+          "orden": 4,
+          "nombre": "Emitir Certificado de Origen TLC",
+          "descripcion": "Expedir certificado preferencial para EE. UU., UE o Alianza del Pacífico.",
+          "saberes": [
+            "SAB-005"
+          ]
+        }
       ]
     },
     {
@@ -70,10 +491,40 @@
       "area": "Aduanas",
       "responsable": "Laura",
       "actividades": [
-        {"orden": 1, "nombre": "Validar subpartida arancelaria a 10 dígitos en DIAN", "descripcion": "Confirmar clasificación arancelaria y notas explicativas.", "saberes": ["SAB-002"]},
-        {"orden": 2, "nombre": "Radicar SAE y obtener DEX en MUISCA", "descripcion": "Transmitir Formulario 600 y gestionar selectividad con Agencia de Aduanas.", "saberes": ["SAB-001", "SAB-003"]},
-        {"orden": 3, "nombre": "Aplicar Incoterms 2020 y coordinar Packing List y seguro", "descripcion": "Alistar embalaje NIMF-15, lista de empaque y póliza de carga.", "saberes": ["SAB-007", "SAB-009"]},
-        {"orden": 4, "nombre": "Reservar booking, cubicaje y liberar Bill of Lading (B/L)", "descripcion": "Confirmar contenedor, VGM y aprobación del B/L final.", "saberes": ["SAB-008"]}
+        {
+          "orden": 1,
+          "nombre": "Validar subpartida arancelaria a 10 dígitos en DIAN",
+          "descripcion": "Confirmar clasificación arancelaria y notas explicativas.",
+          "saberes": [
+            "SAB-002"
+          ]
+        },
+        {
+          "orden": 2,
+          "nombre": "Radicar SAE y obtener DEX en MUISCA",
+          "descripcion": "Transmitir Formulario 600 y gestionar selectividad con Agencia de Aduanas.",
+          "saberes": [
+            "SAB-001",
+            "SAB-003"
+          ]
+        },
+        {
+          "orden": 3,
+          "nombre": "Aplicar Incoterms 2020 y coordinar Packing List y seguro",
+          "descripcion": "Alistar embalaje NIMF-15, lista de empaque y póliza de carga.",
+          "saberes": [
+            "SAB-007",
+            "SAB-009"
+          ]
+        },
+        {
+          "orden": 4,
+          "nombre": "Reservar booking, cubicaje y liberar Bill of Lading (B/L)",
+          "descripcion": "Confirmar contenedor, VGM y aprobación del B/L final.",
+          "saberes": [
+            "SAB-008"
+          ]
+        }
       ]
     }
   ],
@@ -110,7 +561,15 @@
         "¿En qué momento la SAE se convierte oficialmente en DEX definitivo en MUISCA?",
         "¿Cuánto tiempo debo conservar el DEX y sus documentos soporte ante la DIAN?"
       ],
-      "palabras_clave": ["SAE", "DEX", "MUISCA", "Formulario 600", "DIAN", "Decreto 1165", "zona primaria"],
+      "palabras_clave": [
+        "SAE",
+        "DEX",
+        "MUISCA",
+        "Formulario 600",
+        "DIAN",
+        "Decreto 1165",
+        "zona primaria"
+      ],
       "criticidad": 5,
       "estado": "aprobado"
     },
@@ -144,7 +603,15 @@
         "¿Qué hago si mi producto puede clasificarse en dos subpartidas distintas?",
         "¿Por qué en Colombia la subpartida tiene 10 dígitos y en el exterior a veces piden 6?"
       ],
-      "palabras_clave": ["subpartida", "arancel", "10 digitos", "Decreto 1881", "DIAN", "clasificacion arancelaria", "RGI"],
+      "palabras_clave": [
+        "subpartida",
+        "arancel",
+        "10 digitos",
+        "Decreto 1881",
+        "DIAN",
+        "clasificacion arancelaria",
+        "RGI"
+      ],
       "criticidad": 5,
       "estado": "aprobado"
     },
@@ -178,7 +645,15 @@
         "¿Cómo funciona la inspección simultánea con Policía Antinarcóticos en puertos colombianos?",
         "¿Quién asume los costos de posicionamiento del contenedor en una inspección física?"
       ],
-      "palabras_clave": ["selectividad", "inspeccion fisica", "inspeccion documental", "agencia de aduanas", "antinarcoticos", "precinto", "cut-off"],
+      "palabras_clave": [
+        "selectividad",
+        "inspeccion fisica",
+        "inspeccion documental",
+        "agencia de aduanas",
+        "antinarcoticos",
+        "precinto",
+        "cut-off"
+      ],
       "criticidad": 4,
       "estado": "pendiente_validacion"
     },
@@ -212,7 +687,14 @@
         "¿Necesito presentar DJO para exportar a Estados Unidos bajo el TLC?",
         "¿Qué pasa si cambio de proveedor de materia prima después de aprobada la DJO?"
       ],
-      "palabras_clave": ["DJO", "Declaracion Juramentada de Origen", "Formato 020", "MUISCA", "DIAN", "origen"],
+      "palabras_clave": [
+        "DJO",
+        "Declaracion Juramentada de Origen",
+        "Formato 020",
+        "MUISCA",
+        "DIAN",
+        "origen"
+      ],
       "criticidad": 4,
       "estado": "aprobado"
     },
@@ -246,7 +728,14 @@
         "¿Puedo emitir un certificado de origen después de que el barco ya zarpó?",
         "¿Qué pasa si la aduana de destino detecta un error en la factura citada en el certificado?"
       ],
-      "palabras_clave": ["certificado de origen", "TLC", "EUR.1", "Alianza del Pacifico", "autocertificacion", "arancel preferencial"],
+      "palabras_clave": [
+        "certificado de origen",
+        "TLC",
+        "EUR.1",
+        "Alianza del Pacifico",
+        "autocertificacion",
+        "arancel preferencial"
+      ],
       "criticidad": 5,
       "estado": "pendiente_validacion"
     },
@@ -280,7 +769,14 @@
         "¿Cómo se calcula el Valor de Contenido Regional (VCR) en un TLC?",
         "¿Qué es la regla De Minimis en origen?"
       ],
-      "palabras_clave": ["criterio de origen", "salto arancelario", "VCR", "Valor de Contenido Regional", "REO", "De Minimis"],
+      "palabras_clave": [
+        "criterio de origen",
+        "salto arancelario",
+        "VCR",
+        "Valor de Contenido Regional",
+        "REO",
+        "De Minimis"
+      ],
       "criticidad": 4,
       "estado": "aprobado"
     },
@@ -314,7 +810,15 @@
         "¿Por qué se recomienda FCA en lugar de EXW al exportar desde Colombia?",
         "¿Qué riesgo asumo si acepto vender en DDP?"
       ],
-      "palabras_clave": ["Incoterms 2020", "FOB", "CIF", "EXW", "DDP", "FCA", "transferencia de riesgo"],
+      "palabras_clave": [
+        "Incoterms 2020",
+        "FOB",
+        "CIF",
+        "EXW",
+        "DDP",
+        "FCA",
+        "transferencia de riesgo"
+      ],
       "criticidad": 4,
       "estado": "aprobado"
     },
@@ -348,7 +852,16 @@
         "¿Cuándo conviene emitir B/L original y cuándo Telex Release?",
         "¿Qué datos debo revisar sí o sí en el borrador del Bill of Lading?"
       ],
-      "palabras_clave": ["booking", "naviera", "Bill of Lading", "B/L", "VGM", "cubicaje", "Telex Release", "contenedor"],
+      "palabras_clave": [
+        "booking",
+        "naviera",
+        "Bill of Lading",
+        "B/L",
+        "VGM",
+        "cubicaje",
+        "Telex Release",
+        "contenedor"
+      ],
       "criticidad": 5,
       "estado": "aprobado"
     },
@@ -382,7 +895,15 @@
         "¿Por qué el seguro de carga internacional se suele emitir por el 110 % del valor CIF?",
         "¿Qué diferencia hay entre la cláusula A y la cláusula C en seguros de carga?"
       ],
-      "palabras_clave": ["Packing List", "NIMF-15", "estibas", "embalaje", "seguro de carga", "clausula A", "lista de empaque"],
+      "palabras_clave": [
+        "Packing List",
+        "NIMF-15",
+        "estibas",
+        "embalaje",
+        "seguro de carga",
+        "clausula A",
+        "lista de empaque"
+      ],
       "criticidad": 4,
       "estado": "pendiente_validacion"
     },
@@ -416,7 +937,15 @@
         "¿Qué pasa si mis documentos tienen una discrepancia frente a la Carta de Crédito?",
         "¿Cuántos días tiene el banco para revisar mis documentos bajo UCP 600?"
       ],
-      "palabras_clave": ["Carta de Credito", "UCP 600", "SWIFT MT700", "discrepancias", "confirmada", "ISBP 745", "L/C"],
+      "palabras_clave": [
+        "Carta de Credito",
+        "UCP 600",
+        "SWIFT MT700",
+        "discrepancias",
+        "confirmada",
+        "ISBP 745",
+        "L/C"
+      ],
       "criticidad": 5,
       "estado": "aprobado"
     },
@@ -450,7 +979,15 @@
         "¿Puedo recibir el pago de una exportación por PayPal o cuenta personal sin sanción?",
         "¿Cómo justifico ante el banco una diferencia entre el valor del DEX y el dinero que llegó?"
       ],
-      "palabras_clave": ["reintegro de divisas", "Formulario 2", "Declaracion de Cambio", "Banco de la Republica", "DCIP-83", "IMC", "numeral 1040"],
+      "palabras_clave": [
+        "reintegro de divisas",
+        "Formulario 2",
+        "Declaracion de Cambio",
+        "Banco de la Republica",
+        "DCIP-83",
+        "IMC",
+        "numeral 1040"
+      ],
       "criticidad": 5,
       "estado": "aprobado"
     },
@@ -484,7 +1021,15 @@
         "¿Cómo protejo mi ganancia si el dólar baja entre el embarque y el pago?",
         "¿Qué es un Forward NDF y cuándo conviene contratarlo?"
       ],
-      "palabras_clave": ["matriz DFI", "costos de exportacion", "TRM", "cobertura cambiaria", "Forward", "FOB", "margen"],
+      "palabras_clave": [
+        "matriz DFI",
+        "costos de exportacion",
+        "TRM",
+        "cobertura cambiaria",
+        "Forward",
+        "FOB",
+        "margen"
+      ],
       "criticidad": 4,
       "estado": "aprobado"
     },
@@ -518,7 +1063,14 @@
         "¿Qué necesito para registrarme por primera vez en la VUCE 2.0 del MinCIT?",
         "¿Cuánto tarda en aprobarse un visto bueno en la VUCE?"
       ],
-      "palabras_clave": ["VUCE", "MinCIT", "vistos buenos", "firma digital", "autorizacion previa", "Decreto 4149"],
+      "palabras_clave": [
+        "VUCE",
+        "MinCIT",
+        "vistos buenos",
+        "firma digital",
+        "autorizacion previa",
+        "Decreto 4149"
+      ],
       "criticidad": 5,
       "estado": "aprobado"
     },
@@ -552,7 +1104,15 @@
         "¿Con cuánta anticipación debo tramitar el CIS ante el INVIMA?",
         "¿Cuál es la diferencia entre el Registro Sanitario, el CVL y el CIS?"
       ],
-      "palabras_clave": ["INVIMA", "CIS", "Certificado de Inspeccion Sanitaria", "SIVICOS", "BPM", "alimentos", "Decreto 2478"],
+      "palabras_clave": [
+        "INVIMA",
+        "CIS",
+        "Certificado de Inspeccion Sanitaria",
+        "SIVICOS",
+        "BPM",
+        "alimentos",
+        "Decreto 2478"
+      ],
       "criticidad": 5,
       "estado": "aprobado"
     },
@@ -587,7 +1147,17 @@
         "¿Qué es el Prior Notice de la FDA y cuándo debo presentarlo?",
         "¿Qué requisitos obligatorios tiene el etiquetado de alimentos para exportar a la Unión Europea?"
       ],
-      "palabras_clave": ["ICA", "SISPAP", "fitosanitario", "CFE", "ePhyto", "FDA", "Prior Notice", "etiquetado", "UE"],
+      "palabras_clave": [
+        "ICA",
+        "SISPAP",
+        "fitosanitario",
+        "CFE",
+        "ePhyto",
+        "FDA",
+        "Prior Notice",
+        "etiquetado",
+        "UE"
+      ],
       "criticidad": 5,
       "estado": "pendiente_validacion"
     },
@@ -621,7 +1191,14 @@
         "¿Debo cobrar IVA en una cotización o factura de exportación desde Colombia?",
         "¿Qué vigencia se recomienda poner en una cotización internacional?"
       ],
-      "palabras_clave": ["cotizacion internacional", "Factura Proforma", "Art. 481", "IVA exportaciones", "SWIFT", "PO"],
+      "palabras_clave": [
+        "cotizacion internacional",
+        "Factura Proforma",
+        "Art. 481",
+        "IVA exportaciones",
+        "SWIFT",
+        "PO"
+      ],
       "criticidad": 4,
       "estado": "aprobado"
     },
@@ -655,7 +1232,14 @@
         "¿Qué cláusulas son indispensables para proteger al exportador frente a un impago?",
         "¿Qué debe decir la cláusula de fuerza mayor en un contrato internacional?"
       ],
-      "palabras_clave": ["contrato internacional", "CISG", "Convencion de Viena", "Ley 518", "arbitraje", "fuerza mayor"],
+      "palabras_clave": [
+        "contrato internacional",
+        "CISG",
+        "Convencion de Viena",
+        "Ley 518",
+        "arbitraje",
+        "fuerza mayor"
+      ],
       "criticidad": 5,
       "estado": "aprobado"
     },
@@ -689,14 +1273,30 @@
         "¿Cómo afecta una Nota Crédito por reclamo al reintegro de divisas del Formulario 2?",
         "¿Cuándo debo pedir un reporte de surveyor independiente en destino?"
       ],
-      "palabras_clave": ["reclamos posventa", "faltantes", "calidad", "surveyor", "nota credito", "siniestro", "reimportacion"],
+      "palabras_clave": [
+        "reclamos posventa",
+        "faltantes",
+        "calidad",
+        "surveyor",
+        "nota credito",
+        "siniestro",
+        "reimportacion"
+      ],
       "criticidad": 4,
       "estado": "aprobado"
     }
   ],
   "demo": {
-    "relevo_pasado": {"saber": "SAB-001", "mentor": "Andrés Gómez", "aprendiz": "Camila Restrepo"},
-    "relevo_en_vivo": {"saber": "SAB-005", "mentor": "Camila Restrepo", "aprendiz": "Andrés Gómez"},
+    "relevo_pasado": {
+      "saber": "SAB-001",
+      "mentor": "Andrés Gómez",
+      "aprendiz": "Camila Restrepo"
+    },
+    "relevo_en_vivo": {
+      "saber": "SAB-005",
+      "mentor": "Camila Restrepo",
+      "aprendiz": "Andrés Gómez"
+    },
     "laguna": "¿Cómo acreditar el criterio de origen de un producto con insumos importados bajo el TLC con Estados Unidos?",
     "consultas_iniciales": [
       {
@@ -704,50 +1304,73 @@
         "saber": "SAB-001",
         "pregunta": "¿Con cuántas horas de anticipación se envía la factura y lista de empaque a la agencia de aduanas?",
         "respuesta": "Se envía el paquete documental completo al menos 48 horas antes del cut-off documental en puerto para validar el borrador de la SAE (Formulario 600) en MUISCA.",
-        "es_laguna": false
+        "es_laguna": false,
+        "preguntado_por": "Mateo Vargas",
+        "estado": "confirmada",
+        "validado_por": "Mateo Vargas",
+        "confirmado_por": "Andrés Gómez"
       },
       {
         "especialista": "Andrés Gómez",
         "saber": "SAB-002",
         "pregunta": "¿Por qué en Colombia la subpartida arancelaria tiene 10 dígitos en la DIAN?",
         "respuesta": "El Arancel de Aduanas (Decreto 1881 de 2021) usa 6 dígitos internacionales del Sistema Armonizado más 4 dígitos de apertura andina y nacional para definir vistos buenos y gravámenes.",
-        "es_laguna": false
+        "es_laguna": false,
+        "preguntado_por": "Valentina Cruz",
+        "estado": "confirmada",
+        "validado_por": "Valentina Cruz",
+        "confirmado_por": "Laura"
       },
       {
         "especialista": "Mateo Vargas",
         "saber": "SAB-007",
         "pregunta": "¿Cuál es la diferencia clave entre vender FOB y vender CIF en Incoterms 2020?",
         "respuesta": "En FOB la responsabilidad y el costo terminan al subir la carga al buque en puerto colombiano; en CIF debemos contratar además flete marítimo y seguro mínimo cláusula C.",
-        "es_laguna": false
+        "es_laguna": false,
+        "preguntado_por": "Valentina Cruz",
+        "estado": "confirmada",
+        "confirmado_por": "Mateo Vargas"
       },
       {
         "especialista": "Mateo Vargas",
         "saber": "SAB-008",
         "pregunta": "¿Cuándo se autoriza la liberación del Bill of Lading (B/L) al comprador?",
         "respuesta": "Solo después de revisar el Draft del B/L, enviar el VGM antes del cut-off y confirmar con Finanzas el estado del pago o cumplimiento de la Carta de Crédito.",
-        "es_laguna": false
+        "es_laguna": false,
+        "preguntado_por": "Sofía Mendoza",
+        "estado": "validada",
+        "validado_por": "Sofía Mendoza"
       },
       {
         "especialista": "Sofía Mendoza",
         "saber": "SAB-011",
         "pregunta": "¿Qué numeral cambiario se usa en el Formulario 2 para el reintegro de divisas de exportación?",
         "respuesta": "Se diligencia la Declaración de Cambio (Formulario No. 2) ante el IMC usando el numeral cambiario 1040 para exportaciones generales (o 1050 para anticipos) relacionando el DEX.",
-        "es_laguna": false
+        "es_laguna": false,
+        "preguntado_por": "Andrés Gómez",
+        "estado": "confirmada",
+        "validado_por": "Andrés Gómez",
+        "confirmado_por": "Sofía Mendoza"
       },
       {
         "especialista": "Julián Ortiz",
         "saber": "SAB-013",
         "pregunta": "¿Dónde verifico si mi subpartida requiere visto bueno del INVIMA o del ICA antes de exportar?",
         "respuesta": "Se consulta la subpartida de 10 dígitos en el Arancel DIAN y se radica la solicitud previa en la Ventanilla Única de Comercio Exterior (VUCE 2.0) del MinCIT.",
-        "es_laguna": false
+        "es_laguna": false,
+        "preguntado_por": "Valentina Cruz",
+        "estado": "pendiente"
       },
       {
         "especialista": "Valentina Cruz",
         "saber": "SAB-016",
         "pregunta": "¿Qué datos obligatorios lleva una cotización formal de exportación y Factura Proforma?",
         "respuesta": "Subpartida, moneda (USD/EUR), Incoterm 2020 con puerto exacto, vigencia máxima de 15 días, forma de pago y datos SWIFT (exenta de IVA Art. 481 E.T.).",
-        "es_laguna": false
+        "es_laguna": false,
+        "preguntado_por": "Mateo Vargas",
+        "estado": "pendiente"
       }
-    ]
+    ],
+    "laguna_descartada_por": "Camila Restrepo"
   }
 }

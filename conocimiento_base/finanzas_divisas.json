@@ -1,0 +1,480 @@
+{
+  "agente_id": "finanzas_divisas",
+  "area": "Divisas y Pagos",
+  "actualizado": "2026-12-01",
+  "fichas": [
+    {
+      "id": "DIV-001",
+      "tema": "Canalización obligatoria por el mercado cambiario",
+      "pregunta_tipo": "¿Qué operaciones de comercio exterior deben canalizarse obligatoriamente por el mercado cambiario en Colombia?",
+      "respuesta_md": "En Colombia, el régimen cambiario reglamentado por el **Banco de la República** (Circular Reglamentaria Externa **DCIP-83**) establece que las operaciones de **importación y exportación de bienes** realizadas por residentes son de **obligatoria canalización a través del mercado cambiario**.\n\n- La canalización se realiza únicamente por medio de **Intermediarios del Mercado Cambiario (IMC)** (bancos comerciales y entidades financieras autorizadas) o a través de **cuentas de compensación** registradas ante el Banco de la República.\n- Recibir pagos de exportaciones o pagar importaciones por canales no autorizados (como efectivo no declarado o cuentas personales no registradas) constituye una infracción cambiaria investigable por la DIAN.",
+      "pasos": [
+        "Operar siempre los giros de importación y reintegros de exportación a través de un banco (IMC) en Colombia o una cuenta de compensación registrada.",
+        "Suministrar al IMC la información de los datos mínimos de la operación de cambio (Declaración de Cambio).",
+        "Conservar todos los soportes bancarios, facturas y declaraciones aduaneras para eventuales controles cambiarios."
+      ],
+      "entidades": [
+        "Banco de la República",
+        "DIAN"
+      ],
+      "normas": [
+        {
+          "nombre": "Circular Reglamentaria Externa",
+          "numero": "DCIP-83",
+          "anio": "vigente"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Banco de la República — Normatividad Cambiaria (DCIP-83)",
+          "url": "https://www.banrep.gov.co/es",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "mercado cambiario",
+        "canalizacion obligatoria",
+        "IMC",
+        "DCIP-83",
+        "Banco de la Republica"
+      ],
+      "vigencia": "verificado",
+      "nota": "Verificado frente a la Circular Reglamentaria Externa DCIP-83 del Banco de la República. Consultar en banrep.gov.co la última actualización vigente de la DCIP-83."
+    },
+    {
+      "id": "DIV-002",
+      "tema": "Declaraciones de cambio (datos mínimos)",
+      "pregunta_tipo": "¿Qué es la declaración de cambio y cómo se presenta en importaciones y exportaciones?",
+      "respuesta_md": "La **Declaración de Cambio** consiste en el suministro de la **información de los datos mínimos** de las operaciones de cambio que se canalizan por el mercado cambiario, conforme a los procedimientos de la **Circular DCIP-83** del Banco de la República.\n\n- **A través de un IMC (banco):** el importador o exportador entrega los datos mínimos al banco al momento de negociar o girar las divisas.\n- **A través de cuenta de compensación:** el Informe de Movimientos de Cuenta de Compensación transmitido al Banco de la República hace las veces de declaración de cambio.\n- Incluye identificación del titular, moneda, valor, **numeral cambiario** (Anexo 1 de la DCIP-83) y datos de la operación comercial.",
+      "pasos": [
+        "Verificar con el banco (IMC) el formato digital o canal electrónico vigente para suministrar los datos mínimos de cambio.",
+        "Seleccionar el numeral cambiario correcto según el Anexo 1 de la Circular DCIP-83.",
+        "Validar que razón social, NIT, moneda, valor y soportes coincidan exactamente con la factura y la declaración aduanera."
+      ],
+      "entidades": [
+        "Banco de la República",
+        "DIAN"
+      ],
+      "normas": [
+        {
+          "nombre": "Circular Reglamentaria Externa",
+          "numero": "DCIP-83",
+          "anio": "vigente"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Banco de la República — Sistema de Información Cambiaria",
+          "url": "https://www.banrep.gov.co/es",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "declaracion de cambio",
+        "datos minimos",
+        "numeral cambiario",
+        "DCIP-83",
+        "IMC"
+      ],
+      "vigencia": "verificado",
+      "nota": "Los instructivos electrónicos y numerales cambiarios del Anexo 1 se actualizan periódicamente en banrep.gov.co."
+    },
+    {
+      "id": "DIV-003",
+      "tema": "Reintegro de divisas de exportaciones",
+      "pregunta_tipo": "¿Cómo debo reintegrar las divisas cuando un cliente extranjero me paga una exportación?",
+      "respuesta_md": "Todo residente en Colombia que exporte bienes debe **canalizar (reintegrar)** a través del mercado cambiario las divisas provenientes del pago de sus exportaciones, suministrando la información de datos mínimos de exportación de bienes (Circular **DCIP-83**).\n\n- El reintegro se efectúa vendiendo las divisas a un IMC (banco local) o recibiéndolas en una cuenta de compensación registrada.\n- Debe indicarse el numeral cambiario correspondiente al tipo de exportación o anticipo y conservar la trazabilidad con el **DEX** y la factura comercial.",
+      "pasos": [
+        "Recibir el aviso del giro internacional o pago de Carta de Crédito en el banco colombiano (IMC).",
+        "Negociar la tasa de cambio con la mesa de dinero del banco y diligenciar los datos mínimos de exportación de bienes.",
+        "Seleccionar el numeral cambiario vigente del Anexo 1 de la DCIP-83 (diferenciando pago de exportación ya embarcada vs. anticipo).",
+        "Archivar el comprobante bancario y la declaración de cambio junto con el DEX y la factura comercial."
+      ],
+      "entidades": [
+        "Banco de la República",
+        "DIAN"
+      ],
+      "normas": [
+        {
+          "nombre": "Circular Reglamentaria Externa",
+          "numero": "DCIP-83",
+          "anio": "vigente"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Banco de la República — Exportaciones de Bienes (DCIP-83)",
+          "url": "https://www.banrep.gov.co/es",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "reintegro de divisas",
+        "exportaciones",
+        "DEX",
+        "DCIP-83",
+        "Banco de la Republica"
+      ],
+      "vigencia": "verificado",
+      "nota": "Consultar en banrep.gov.co los códigos exactos de numerales cambiarios vigentes y los plazos aplicables para anticipos de exportación."
+    },
+    {
+      "id": "DIV-004",
+      "tema": "Pago de importaciones de bienes y reglas clave",
+      "pregunta_tipo": "¿Qué reglas cambiarias debo cumplir al girar divisas para pagar una importación?",
+      "respuesta_md": "Según el **Capítulo 3 de la Circular DCIP-83** del Banco de la República, los pagos de importaciones de bienes deben cumplir reglas estrictas:\n\n- **Quién paga:** las divisas deben ser canalizadas obligatoriamente por **quien efectuó la importación del bien**; los residentes no pueden canalizar pagos de importaciones hechas por terceros.\n- **A quién se gira:** el pago debe girarse directamente al acreedor (proveedor del exterior), a su cesionario o a centros de recaudo autorizados.\n- **Diferencias en el monto:** se permite canalizar montos superiores o inferiores al valor nacionalizado solo por razones justificadas (mermas, averías, descuentos, notas crédito), conservando siempre los documentos probatorios.",
+      "pasos": [
+        "Confirmar que el titular de la Declaración de Importación es la misma empresa que realiza el giro al exterior.",
+        "Suministrar los datos mínimos de importación de bienes al IMC o reportar el movimiento en la cuenta de compensación.",
+        "Verificar que el beneficiario en el exterior coincide con el proveedor facturador (o documentar formalmente la cesión).",
+        "Guardar soportes probatorios de cualquier descuento, nota crédito o avería que genere diferencia entre factura/importación y giro."
+      ],
+      "entidades": [
+        "Banco de la República",
+        "DIAN"
+      ],
+      "normas": [
+        {
+          "nombre": "Circular Reglamentaria Externa",
+          "numero": "DCIP-83",
+          "anio": "vigente"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Banco de la República — Capítulo 3 Importaciones de Bienes (DCIP-83)",
+          "url": "https://www.banrep.gov.co/es",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "pago de importaciones",
+        "Capitulo 3",
+        "DCIP-83",
+        "acreedor",
+        "terceros",
+        "diferencias"
+      ],
+      "vigencia": "verificado",
+      "nota": "Verificado frente al resumen oficial del Capítulo 3 de la Circular DCIP-83 del Banco de la República."
+    },
+    {
+      "id": "DIV-005",
+      "tema": "Carta de Crédito (Crédito Documentario — UCP 600)",
+      "pregunta_tipo": "¿Cómo funciona la Carta de Crédito internacional y por qué es el medio de pago más seguro?",
+      "respuesta_md": "La **Carta de Crédito (Crédito Documentario)** es un compromiso irrevocable asumido por un banco (banco emisor), a solicitud del comprador, de pagar al vendedor siempre que este presente los documentos estipulados cumpliendo estrictamente los términos y plazos pactados.\n\n- Se rige internacionalmente por las **UCP 600** (*Reglas y Usos Uniformes para Créditos Documentarios* de la Cámara de Comercio Internacional).\n- **Confirmada vs. Avisada:** si un banco colombiano **confirma** la Carta de Crédito, asume el compromiso directo de pago en Colombia, eliminando el riesgo país y el riesgo del banco emisor extranjero.\n- **Cuidado con las discrepancias:** cualquier error en fechas, ortografía o documentos puede hacer perder la garantía bancaria.",
+      "pasos": [
+        "Solicitar al comprador una Carta de Crédito irrevocable (y confirmada por un banco en Colombia si hay riesgo país o banco poco conocido).",
+        "Revisar cada cláusula del mensaje SWIFT al recibirlo; si alguna condición no puede cumplirse, pedir enmienda ANTES de embarcar.",
+        "Armar y presentar los documentos al banco exactamente como exige la L/C y dentro del plazo estipulado."
+      ],
+      "entidades": [
+        "Cámara de Comercio Internacional (ICC)",
+        "Bancos comerciales (IMC)"
+      ],
+      "normas": [
+        {
+          "nombre": "Publicación ICC UCP",
+          "numero": "600",
+          "anio": "2007"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Cámara de Comercio Internacional (ICC)",
+          "url": "https://iccwbo.org/business-solutions/incoterms-rules/incoterms-2020/",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "ProColombia — Herramientas del Exportador",
+          "url": "https://procolombia.co/colombiatrade",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "carta de credito",
+        "credito documentario",
+        "UCP 600",
+        "confirmada",
+        "discrepancias",
+        "SWIFT"
+      ],
+      "vigencia": "verificado",
+      "nota": "Las comisiones de aviso, confirmación y negociación varían por banco (IMC); cotizarlas antes de fijar el precio de venta."
+    },
+    {
+      "id": "DIV-006",
+      "tema": "Cobranza documentaria",
+      "pregunta_tipo": "¿Qué es una cobranza documentaria y en qué se diferencia de una Carta de Crédito?",
+      "respuesta_md": "En la **cobranza documentaria**, el exportador entrega los documentos de embarque (como el B/L original) a su banco para que los envíe al banco del comprador, con la instrucción de entregarlos **solo contra pago (D/P)** o **contra aceptación de una letra de cambio a plazo (D/A)**.\n\n- Es más económica y ágil que una Carta de Crédito, pero **los bancos no garantizan el pago**: solo actúan como intermediarios documentales.\n- Se rige internacionalmente por las Reglas Uniformes para Cobranzas de la ICC (**URC 522**).\n- Conviene cuando ya existe confianza comercial moderada con el comprador y se envía carga marítima con B/L original.",
+      "pasos": [
+        "Acordar con el comprador si la cobranza será contra pago a la vista (D/P) o contra aceptación a plazo (D/A).",
+        "Entregar al banco local el juego de documentos originales con la carta de instrucciones de cobranza.",
+        "Monitorear con el banco el aviso de pago o aceptación antes de liberar cualquier copia o mercancía."
+      ],
+      "entidades": [
+        "Cámara de Comercio Internacional (ICC)",
+        "Bancos comerciales (IMC)"
+      ],
+      "normas": [
+        {
+          "nombre": "Publicación ICC URC",
+          "numero": "522",
+          "anio": "1995"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "ProColombia — Herramientas del Exportador",
+          "url": "https://procolombia.co/colombiatrade",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "Banco de la República",
+          "url": "https://www.banrep.gov.co/es",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "cobranza documentaria",
+        "URC 522",
+        "D/P",
+        "D/A",
+        "medios de pago"
+      ],
+      "vigencia": "verificado",
+      "nota": "No es recomendable para transporte aéreo (porque la guía aérea no restringe el retiro de la carga como un B/L original)."
+    },
+    {
+      "id": "DIV-007",
+      "tema": "Giro directo y transferencias internacionales",
+      "pregunta_tipo": "¿Cuándo conviene usar giro directo (transferencia SWIFT) en compras o ventas internacionales?",
+      "respuesta_md": "El **giro directo** (transferencia bancaria internacional vía red SWIFT) es el medio de pago más simple y de menor costo bancario, pero su riesgo depende totalmente del **momento del pago**:\n\n- **Pago anticipado (100 % antes de embarcar):** máxima seguridad para el exportador; máximo riesgo para el importador.\n- **Esquema mixto (ej. anticipo + saldo contra copia de B/L):** muy usado por pymes para equilibrar riesgo entre ambas partes.\n- **Cuenta abierta (pago a 30/60/90 días tras embarque):** cómodo para el comprador, pero expone al exportador al riesgo de impago si no cuenta con seguro de crédito.",
+      "pasos": [
+        "Evaluar el historial y solidez del cliente o proveedor antes de aceptar pago posterior al embarque.",
+        "Compartir instrucciones bancarias completas (beneficiario, número de cuenta, código SWIFT/BIC y banco intermediario si aplica).",
+        "Canalizar siempre el giro por un IMC y diligenciar la declaración de cambio correspondiente."
+      ],
+      "entidades": [
+        "Banco de la República",
+        "Bancos comerciales (IMC)"
+      ],
+      "normas": [
+        {
+          "nombre": "Circular Reglamentaria Externa",
+          "numero": "DCIP-83",
+          "anio": "vigente"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Banco de la República",
+          "url": "https://www.banrep.gov.co/es",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "ProColombia — Herramientas del Exportador",
+          "url": "https://procolombia.co/colombiatrade",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "giro directo",
+        "transferencia internacional",
+        "SWIFT",
+        "anticipo",
+        "cuenta abierta"
+      ],
+      "vigencia": "verificado",
+      "nota": "Las tarifas de transferencia internacional y corresponsalía dependen de cada entidad bancaria."
+    },
+    {
+      "id": "DIV-008",
+      "tema": "Cuentas de compensación en el exterior",
+      "pregunta_tipo": "¿Qué es una cuenta de compensación y cuándo le sirve a una pyme que importa y exporta?",
+      "respuesta_md": "Una **cuenta de compensación** es una cuenta bancaria en moneda extranjera abierta por un residente colombiano en el exterior y **registrada ante el Banco de la República**, a través de la cual puede canalizar operaciones del mercado cambiario.\n\n- Es muy útil para empresas que **exportan e importan frecuentemente**, porque permite recibir pagos en dólares/euros y pagar a proveedores extranjeros sin tener que monetizar a pesos y recomprar divisas en cada operación.\n- Exige disciplina administrativa: debe transmitirse mensualmente el **Informe de Movimientos de Cuenta de Compensación** al Banco de la República (y reportes exógenos cambiarios a la DIAN).",
+      "pasos": [
+        "Evaluar el volumen de ingresos y egresos en divisas para confirmar que el ahorro cambiario compensa la carga de reportes.",
+        "Abrir la cuenta en una entidad financiera del exterior y registrarla ante el Banco de la República dentro del plazo fijado en la Circular DCIP-83.",
+        "Transmitir mensualmente los informes de movimientos al Banco de la República y cumplir los reportes cambiarios ante la DIAN."
+      ],
+      "entidades": [
+        "Banco de la República",
+        "DIAN"
+      ],
+      "normas": [
+        {
+          "nombre": "Circular Reglamentaria Externa",
+          "numero": "DCIP-83",
+          "anio": "vigente"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Banco de la República — Normatividad Cambiaria (DCIP-83)",
+          "url": "https://www.banrep.gov.co/es",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "cuenta de compensacion",
+        "cuenta en el exterior",
+        "informe de movimientos",
+        "DCIP-83",
+        "Banco de la Republica"
+      ],
+      "vigencia": "verificado",
+      "nota": "Verificar en banrep.gov.co los plazos exactos de registro inicial y transmisión mensual del informe de movimientos."
+    },
+    {
+      "id": "DIV-009",
+      "tema": "Numerales cambiarios (Anexo 1 DCIP-83)",
+      "pregunta_tipo": "¿Qué son los numerales cambiarios y dónde consulto cuál corresponde a mi operación?",
+      "respuesta_md": "Los **numerales cambiarios** son códigos numéricos definidos en el **Anexo 1 de la Circular Reglamentaria Externa DCIP-83** del Banco de la República que clasifican el concepto exacto de cada ingreso o egreso de divisas.\n\n- Existen numerales específicos para pago de importaciones, reintegro de exportaciones de bienes generales, anticipos de exportación, servicios, fletes, entre otros.\n- Usar el numeral equivocado genera inconsistencias estadísticas y posibles observaciones en controles cambiarios.\n- **Dónde consultar:** la tabla oficial vigente del Anexo 1 siempre debe verificarse directamente en el portal del **Banco de la República**.",
+      "pasos": [
+        "Consultar la versión más reciente del Anexo 1 de la Circular DCIP-83 en banrep.gov.co.",
+        "Confirmar con el área de comercio exterior del banco (IMC) el numeral exacto antes de transmitir la operación.",
+        "Si se comete un error en el numeral, tramitar la modificación de la declaración de cambio según el procedimiento vigente de la DCIP-83."
+      ],
+      "entidades": [
+        "Banco de la República"
+      ],
+      "normas": [
+        {
+          "nombre": "Circular Reglamentaria Externa",
+          "numero": "DCIP-83",
+          "anio": "vigente"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Banco de la República — Circular DCIP-83 y Anexos",
+          "url": "https://www.banrep.gov.co/es",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "numerales cambiarios",
+        "Anexo 1",
+        "DCIP-83",
+        "codigos cambiarios",
+        "Banco de la Republica"
+      ],
+      "vigencia": "verificado",
+      "nota": "No memorizar numerales sin revisar el Anexo 1 vigente de la DCIP-83 en banrep.gov.co."
+    },
+    {
+      "id": "DIV-010",
+      "tema": "Anticipos en importaciones y exportaciones",
+      "pregunta_tipo": "¿Cómo se manejan cambiariamente los anticipos pagados o recibidos antes del embarque?",
+      "respuesta_md": "En el comercio exterior es frecuente pagar un **anticipo** a un proveedor extranjero (importación) o recibir un **anticipo** de un cliente exterior (exportación) antes de despachar la mercancía.\n\n- Ambos anticipos deben canalizarse obligatoriamente a través del mercado cambiario (IMC o cuenta de compensación) utilizando el **numeral cambiario específico de anticipo**.\n- Debe llevarse control estricto para que la mercancía efectivamente se importe o exporte y quede soportada con la declaración aduanera correspondiente (evitando que un anticipo no ejecutado se reinterprete como endeudamiento externo sin registro).",
+      "pasos": [
+        "Canalizar el anticipo por IMC o cuenta de compensación seleccionando el numeral cambiario de anticipo vigente en la DCIP-83.",
+        "Documentar el contrato o factura proforma que respalda el anticipo.",
+        "Una vez realizada la importación o exportación, conservar el cruce documental entre la declaración de cambio del anticipo y la declaración aduanera (DIM o DEX)."
+      ],
+      "entidades": [
+        "Banco de la República",
+        "DIAN"
+      ],
+      "normas": [
+        {
+          "nombre": "Circular Reglamentaria Externa",
+          "numero": "DCIP-83",
+          "anio": "vigente"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Banco de la República — Circular DCIP-83",
+          "url": "https://www.banrep.gov.co/es",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "anticipos",
+        "exportacion",
+        "importacion",
+        "DCIP-83",
+        "cruce documental"
+      ],
+      "vigencia": "requiere_verificacion",
+      "nota": "Verificar en la Circular DCIP-83 vigente las reglas y plazos actuales cuando un anticipo de exportación no se embarca o excede el plazo ordinario (posible reclasificación a endeudamiento externo)."
+    },
+    {
+      "id": "DIV-011",
+      "tema": "Riesgo cambiario, TRM y coberturas",
+      "pregunta_tipo": "¿Cómo puede protegerse una pyme colombiana frente a las subidas o bajadas del dólar (TRM)?",
+      "respuesta_md": "La volatilidad de la **Tasa Representativa del Mercado (TRM)** puede borrar el margen de una exportación si el dólar baja antes del pago, o encarecer una importación si el dólar sube.\n\n- **Dónde consultar la TRM oficial:** diariamente en el portal del **Banco de la República** (y la tasa semanal aduanera en la DIAN).\n- **Mecanismos de cobertura:** presupuestar con un colchón cambiario, pactar plazos cortos o anticipos, o contratar derivados financieros como **contratos Forward** a través de bancos autorizados (IMC) para fijar hoy la tasa de una operación futura.",
+      "pasos": [
+        "Consultar la TRM oficial diaria en banrep.gov.co y evaluar el impacto de variaciones de ±5 % a ±10 % en la matriz de costos.",
+        "En negocios de monto relevante con pago a plazo, cotizar con el banco (IMC) un contrato Forward de compra o venta de divisas.",
+        "Evitar especular con la tasa de cambio: el objetivo de la cobertura es proteger el margen operativo del negocio."
+      ],
+      "entidades": [
+        "Banco de la República",
+        "Bancos comerciales (IMC)"
+      ],
+      "normas": [],
+      "fuentes": [
+        {
+          "titulo": "Banco de la República — TRM y Mercados",
+          "url": "https://www.banrep.gov.co/es",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "TRM",
+        "riesgo cambiario",
+        "cobertura",
+        "Forward",
+        "volatilidad dolar"
+      ],
+      "vigencia": "verificado",
+      "nota": "La TRM cambia diariamente; consultar siempre la serie oficial en banrep.gov.co."
+    },
+    {
+      "id": "DIV-012",
+      "tema": "Control cambiario, sanciones y conservación de soportes",
+      "pregunta_tipo": "¿Quién vigila el cumplimiento cambiario de importaciones y exportaciones y qué documentos debo guardar?",
+      "respuesta_md": "La **DIAN** ejerce el control y vigilancia del cumplimiento del régimen cambiario en operaciones de importación y exportación de bienes, con facultad para imponer sanciones por omisión de canalización, canalización indebida o falta de soportes.\n\n- Es indispensable mantener un **expediente cambiario completo** por cada operación que cruce: factura comercial, documento de transporte, declaración aduanera (DIM o DEX), comprobante SWIFT, declaración de cambio (datos mínimos) y notas crédito si hubo diferencias.\n- Ante cualquier requerimiento de la DIAN, contar con el expediente ordenado evita sanciones costosas.",
+      "pasos": [
+        "Archivar de forma vinculada por número de operación los documentos aduaneros, comerciales y bancarios.",
+        "Verificar que los valores reintegrados o girados coincidan con los documentos aduaneros (o guardar la justificación escrita de diferencias).",
+        "Presentar oportunamente la información exógena cambiaria cuando la empresa esté obligada (p. ej. titulares de cuentas de compensación)."
+      ],
+      "entidades": [
+        "DIAN",
+        "Banco de la República"
+      ],
+      "normas": [
+        {
+          "nombre": "Circular Reglamentaria Externa",
+          "numero": "DCIP-83",
+          "anio": "vigente"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Portal principal DIAN",
+          "url": "https://www.dian.gov.co/",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "Banco de la República — Normatividad Cambiaria",
+          "url": "https://www.banrep.gov.co/es",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "control cambiario",
+        "sanciones cambiarias",
+        "soportes",
+        "DIAN",
+        "exogena cambiaria"
+      ],
+      "vigencia": "requiere_verificacion",
+      "nota": "Verificar en la DIAN el decreto vigente del régimen sancionatorio cambiario (Decreto Ley 2245 de 2011 y modificaciones) y el calendario anual de información exógena cambiaria."
+    }
+  ]
+}

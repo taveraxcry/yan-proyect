@@ -621,11 +621,31 @@ def procedimientos_por_validar(conn: sqlite3.Connection) -> list[dict[str, Any]]
             if not p["relevo_id"] or repositorio.ultimo_procedimiento(conn, p["relevo_id"])["id"] == p["id"]]
 
 
-def contar_bandeja(conn: sqlite3.Connection) -> dict[str, int]:
-    """Contador de 🔔 Pendientes: procesos en cuarentena + preguntas del chat sin respaldo (vacíos abiertos)."""
-    cuarentena = len(procedimientos_por_validar(conn))
-    vacios = len(repositorio.lagunas_abiertas(conn))
-    return {"cuarentena": cuarentena, "vacios": vacios, "total": cuarentena + vacios}
+def vacios_de(conn: sqlite3.Connection, persona_id: int | None = None) -> list[dict[str, Any]]:
+    """Preguntas sin respaldo propio (vacíos abiertos) que le tocan a la persona: todas si es responsable (o si
+    no se indica persona); si no, solo las de su área (es la persona experta que representa al agente)."""
+    lagunas = repositorio.lagunas_abiertas(conn)
+    if persona_id is None:
+        return lagunas
+    persona = repositorio.obtener_persona(conn, persona_id)
+    if persona and persona["rol"] == "responsable":
+        return lagunas
+    return [lag for lag in lagunas if lag.get("especialista_id") == persona_id]
+
+
+def contar_bandeja(conn: sqlite3.Connection, persona_id: int | None = None) -> dict[str, int]:
+    """Contador de 🔔 Pendientes de una persona (o de todo, sin persona):
+    respuestas del chat por validar + procesos en cuarentena (solo responsables, que son quienes los validan) +
+    preguntas sin respaldo de su área."""
+    from core import cerebro
+
+    respuestas = len(cerebro.por_validar(conn, persona_id))
+    persona = repositorio.obtener_persona(conn, persona_id) if persona_id else None
+    ve_cuarentena = persona_id is None or (persona is not None and persona["rol"] == "responsable")
+    cuarentena = len(procedimientos_por_validar(conn)) if ve_cuarentena else 0
+    vacios = len(vacios_de(conn, persona_id))
+    return {"respuestas": respuestas, "cuarentena": cuarentena, "vacios": vacios,
+            "total": respuestas + cuarentena + vacios}
 
 
 # ---------------------------------------------------------------------------

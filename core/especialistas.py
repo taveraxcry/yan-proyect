@@ -54,7 +54,7 @@ PERFILES_ESPECIALISTAS: dict[str, dict[str, Any]] = {
         "etiqueta_corta": "Logística e Incoterms",
         "saludo": (
             "¡Hola! Soy **Mateo Vargas**, Coordinador de Logística Internacional. "
-            "Te orientó sobre Incoterms 2020 (EXW, FOB, CIF, DDP), reservas con navieras, fletes, seguros y Bill of Lading."
+            "Te oriento sobre Incoterms 2020 (EXW, FOB, CIF, DDP), reservas con navieras, fletes, seguros y Bill of Lading."
         ),
         "chips": [
             "¿Qué diferencia hay entre FOB y CIF en Incoterms 2020?",

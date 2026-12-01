@@ -1,0 +1,570 @@
+{
+  "agente_id": "aduanas",
+  "area": "Aduanas y DEX",
+  "actualizado": "2026-12-01",
+  "fichas": [
+    {
+      "id": "ADU-001",
+      "tema": "Importación ordinaria en Colombia",
+      "pregunta_tipo": "¿Qué es la importación ordinaria y cuáles son los pasos para nacionalizar mercancía en Colombia?",
+      "respuesta_md": "La **importación ordinaria** es la modalidad mediante la cual se introducen mercancías de procedencia extranjera al territorio aduanero nacional con el fin de permanecer en él de manera indefinida, en libre disposición, previo el pago de los tributos aduaneros (arancel e IVA) y el cumplimiento de los requisitos legales.\n\n- Aplica a la mayoría de compras internacionales de materias primas, maquinaria y productos terminados.\n- Requiere RUT actualizado con calidad de importador y documentos soporte vigentes antes de presentar la declaración.\n- La mercancía solo queda en libre disposición cuando la DIAN otorga el **levante**.",
+      "pasos": [
+        "Verificar la subpartida arancelaria de 10 dígitos en el Arancel Electrónico de la DIAN y revisar si exige vistos buenos previos en la VUCE.",
+        "Tramitar los registros o licencias previas (INVIMA, ICA, MinCIT) antes del embarque o antes de la llegada de la mercancía según corresponda.",
+        "Coordinar el transporte internacional y la llegada a puerto, aeropuerto o paso de frontera con arribo a depósito habilitado o zona primaria.",
+        "Presentar la Declaración de Importación a través de los servicios informáticos de la DIAN (directamente o mediante Agencia de Aduanas según el valor).",
+        "Liquidar y pagar los tributos aduaneros (arancel e IVA) en los bancos autorizados y obtener el levante de la DIAN para retirar la carga."
+      ],
+      "entidades": [
+        "DIAN",
+        "MinCIT",
+        "VUCE"
+      ],
+      "normas": [
+        {
+          "nombre": "Decreto",
+          "numero": "1165",
+          "anio": "2019"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Decreto 1165 de 2019 — Régimen de Aduanas (Función Pública)",
+          "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=96870",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "Portal de Aduanas DIAN",
+          "url": "https://www.dian.gov.co/aduanas/Paginas/Inicio.aspx",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "importacion ordinaria",
+        "nacionalizacion",
+        "tributos aduaneros",
+        "Decreto 1165",
+        "levante",
+        "DIAN"
+      ],
+      "vigencia": "verificado",
+      "nota": "Verificado frente al Decreto 1165 de 2019 en Función Pública y portal oficial de Aduanas DIAN."
+    },
+    {
+      "id": "ADU-002",
+      "tema": "Declaración de importación y documentos soporte",
+      "pregunta_tipo": "¿Qué documentos soporte exige la DIAN para presentar una declaración de importación?",
+      "respuesta_md": "Para presentar y aceptar una **Declaración de Importación**, el importador debe contar previamente con todos los **documentos soporte** originales o electrónicos exigidos por el Estatuto Aduanero (Decreto 1165 de 2019) y conservarlos por el término legal ante posibles controles posteriores.\n\n- **Factura comercial** expedida por el proveedor en el exterior.\n- **Documento de transporte** (Bill of Lading marítimo, guía aérea AWB o carta de porte terrestre).\n- **Lista de empaque (Packing List)** cuando aplique.\n- **Certificado de origen** si se solicita trato arancelario preferencial bajo un TLC.\n- **Registros, licencias o vistos buenos** (VUCE, INVIMA, ICA) cuando la subpartida los requiera.\n- **Mandato aduanero** cuando se actúa por medio de una Agencia de Aduanas.",
+      "pasos": [
+        "Verificar que los datos de la factura comercial, el documento de transporte y la lista de empaque coincidan exactamente en cantidades, pesos y descripción.",
+        "Confirmar la vigencia de vistos buenos, licencias previas y certificados de origen antes de transmitir la declaración.",
+        "Entregar el paquete completo a la Agencia de Aduanas (si aplica) y validar el borrador de la Declaración de Importación.",
+        "Archivar física y digitalmente los documentos soporte para responder eventuales requerimientos de fiscalización aduanera."
+      ],
+      "entidades": [
+        "DIAN",
+        "VUCE"
+      ],
+      "normas": [
+        {
+          "nombre": "Decreto",
+          "numero": "1165",
+          "anio": "2019"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Decreto 1165 de 2019 — Régimen de Aduanas (Función Pública)",
+          "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=96870",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "Portal de Aduanas DIAN",
+          "url": "https://www.dian.gov.co/aduanas/Paginas/Inicio.aspx",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "declaracion de importacion",
+        "documentos soporte",
+        "factura comercial",
+        "mandato aduanero",
+        "DIAN"
+      ],
+      "vigencia": "verificado",
+      "nota": "Confirmar en el portal DIAN el listado actualizado de formularios vigentes y reglas de declaración anticipada según el tipo de mercancía."
+    },
+    {
+      "id": "ADU-003",
+      "tema": "Declaración de exportación (SAE y DEX)",
+      "pregunta_tipo": "¿Cómo se tramita la Solicitud de Autorización de Embarque (SAE) y cómo se obtiene el DEX ante la DIAN?",
+      "respuesta_md": "En Colombia, la exportación definitiva inicia con la presentación de la **Solicitud de Autorización de Embarque (SAE)** a través de los servicios informáticos de la DIAN (MUISCA). Una vez la mercancía ingresa a zona primaria, supera la selectividad y el transportador certifica el embarque, la SAE se convierte en la **Declaración de Exportación (DEX)** definitiva.\n\n- El exportador debe tener el RUT actualizado con la calidad de exportador.\n- La exportación de bienes está exenta de IVA conforme al Estatuto Tributario.\n- El DEX es el documento clave para demostrar la exportación ante la DIAN y para legalizar el reintegro de divisas ante el mercado cambiario.",
+      "pasos": [
+        "Confirmar RUT con calidad de exportador y subpartida arancelaria de 10 dígitos.",
+        "Tramitar los vistos buenos previos exigidos en la VUCE (INVIMA, ICA u otras entidades).",
+        "Presentar la SAE en los servicios informáticos de la DIAN (directamente o mediante Agencia de Aduanas según el valor FOB).",
+        "Trasladar la carga a zona primaria aduanera y atender la selectividad asignada (embarque automático, inspección documental o física).",
+        "Verificar la certificación de embarque del transportador y descargar el DEX definitivo."
+      ],
+      "entidades": [
+        "DIAN",
+        "VUCE",
+        "ProColombia"
+      ],
+      "normas": [
+        {
+          "nombre": "Decreto",
+          "numero": "1165",
+          "anio": "2019"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Decreto 1165 de 2019 — Régimen de Aduanas (Función Pública)",
+          "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=96870",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "Portal de Aduanas DIAN",
+          "url": "https://www.dian.gov.co/aduanas/Paginas/Inicio.aspx",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "ProColombia — Herramientas del Exportador",
+          "url": "https://procolombia.co/colombiatrade",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "SAE",
+        "DEX",
+        "declaracion de exportacion",
+        "MUISCA",
+        "embarque",
+        "DIAN"
+      ],
+      "vigencia": "verificado",
+      "nota": "Verificado en Decreto 1165 de 2019 y portal DIAN. Consultar en DIAN los plazos exactos vigentes de vigencia de la SAE y firma del DEX definitivo."
+    },
+    {
+      "id": "ADU-004",
+      "tema": "Agencias de aduanas",
+      "pregunta_tipo": "¿Cuándo es obligatorio contratar una Agencia de Aduanas en Colombia y qué responsabilidad tiene?",
+      "respuesta_md": "Las **Agencias de Aduanas** son personas jurídicas autorizadas por la DIAN para ejercer el agenciamiento aduanero (actuaciones de importación, exportación y tránsito aduanero en nombre de terceros).\n\n- Su intervención es obligatoria cuando el valor FOB de la operación supera los umbrales establecidos en el Estatuto Aduanero (Decreto 1165 de 2019) para actuar directamente.\n- Requieren un **mandato aduanero** vigente otorgado por el importador o exportador.\n- Responden por la veracidad de la información que consignan en las declaraciones con base en los documentos que entrega el cliente, mientras el importador/exportador responde por la autenticidad y exactitud de los soportes.",
+      "pasos": [
+        "Verificar en el portal de la DIAN que la Agencia de Aduanas esté autorizada y activa.",
+        "Revisar en el Decreto 1165 de 2019 y sus modificaciones si el monto FOB de la operación obliga a usar agencia o permite actuación directa.",
+        "Suscribir el contrato de mandato aduanero y entregar copia del RUT y certificado de existencia y representación legal.",
+        "Validar siempre los borradores de declaración antes de que la agencia los transmita a la DIAN."
+      ],
+      "entidades": [
+        "DIAN"
+      ],
+      "normas": [
+        {
+          "nombre": "Decreto",
+          "numero": "1165",
+          "anio": "2019"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Decreto 1165 de 2019 — Régimen de Aduanas (Función Pública)",
+          "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=96870",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "Portal de Aduanas DIAN",
+          "url": "https://www.dian.gov.co/aduanas/Paginas/Inicio.aspx",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "agencia de aduanas",
+        "mandato aduanero",
+        "actuacion directa",
+        "valor FOB",
+        "DIAN"
+      ],
+      "vigencia": "requiere_verificacion",
+      "nota": "Verificar en la DIAN el umbral vigente en USD FOB para actuación directa en importación y exportación, pues puede ser ajustado por decretos modificatorios del Decreto 1165 de 2019."
+    },
+    {
+      "id": "ADU-005",
+      "tema": "Levante de mercancías",
+      "pregunta_tipo": "¿Qué es el levante aduanero y qué tipos de selectividad puede asignar la DIAN?",
+      "respuesta_md": "El **levante** es el acto por el cual la DIAN permite a los interesados la disposición de la mercancía importada, previo cumplimiento de los requisitos legales y el pago o garantía de los tributos aduaneros.\n\n- **Levante automático:** el sistema informático autoriza la entrega sin intervención previa de un inspector.\n- **Inspección documental:** un funcionario revisa la consistencia entre la declaración y los documentos soporte.\n- **Inspección física:** la autoridad aduanera verifica físicamente la naturaleza, cantidad, peso, seriales y clasificación de la carga en depósito o puerto.",
+      "pasos": [
+        "Presentar la Declaración de Importación y efectuar el pago de tributos aduaneros en entidad recaudadora autorizada.",
+        "Solicitar el levante a través del sistema informático de la DIAN y verificar el resultado de selectividad.",
+        "En caso de inspección documental o física, poner a disposición los documentos soporte o coordinar la diligencia con el depósito o terminal portuaria.",
+        "Una vez otorgado el levante en el sistema, gestionar la salida de la mercancía del depósito o puerto."
+      ],
+      "entidades": [
+        "DIAN"
+      ],
+      "normas": [
+        {
+          "nombre": "Decreto",
+          "numero": "1165",
+          "anio": "2019"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Decreto 1165 de 2019 — Régimen de Aduanas (Función Pública)",
+          "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=96870",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "Portal de Aduanas DIAN",
+          "url": "https://www.dian.gov.co/aduanas/Paginas/Inicio.aspx",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "levante",
+        "selectividad",
+        "inspeccion fisica",
+        "inspeccion documental",
+        "nacionalizacion",
+        "DIAN"
+      ],
+      "vigencia": "verificado",
+      "nota": "Verificado en el Decreto 1165 de 2019. Los términos exactos de permanencia en depósito antes de abandono legal deben consultarse en la norma vigente."
+    },
+    {
+      "id": "ADU-006",
+      "tema": "Régimen sancionatorio aduanero básico",
+      "pregunta_tipo": "¿Qué regula el régimen sancionatorio aduanero en Colombia y qué consecuencias tienen las infracciones?",
+      "respuesta_md": "El **régimen sancionatorio y de decomiso de mercancías** en materia aduanera está regulado por el **Decreto Ley 920 de 2023**, que clasifica las infracciones aduaneras en **leves, graves y gravísimas** y establece los procedimientos de aprehensión, decomiso y multas.\n\n- **Amonestación:** prevista para ciertas infracciones leves bajo condiciones específicas, buscando proporcionalidad.\n- **Multas:** se calculan según la gravedad de la infracción (frecuentemente expresadas en UVT o porcentajes del valor FOB).\n- **Aprehensión y decomiso:** proceden cuando la mercancía ingresa sin declaración, incumple restricciones legales (como prohibiciones de importación) o presenta inconsistencias críticas no subsanables.",
+      "pasos": [
+        "Consultar la tipificación de infracciones y causales de aprehensión en el Decreto 920 de 2023 antes de operar mercancías sensibles.",
+        "Verificar que toda mercancía importada cuente con documentos soporte completos, descripción exacta y vistos buenos vigentes antes del arribo.",
+        "En caso de errores formales detectados a tiempo, evaluar corrección voluntaria o legalización conforme a los procedimientos del Decreto 920 de 2023.",
+        "Consultar el valor vigente de la UVT cada año en el portal oficial de la DIAN para estimar posibles sanciones."
+      ],
+      "entidades": [
+        "DIAN"
+      ],
+      "normas": [
+        {
+          "nombre": "Decreto Ley",
+          "numero": "920",
+          "anio": "2023"
+        },
+        {
+          "nombre": "Ley",
+          "numero": "2277",
+          "anio": "2022"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Portal oficial DIAN — Normativa y Aduanas",
+          "url": "https://www.dian.gov.co/aduanas/Paginas/Inicio.aspx",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "Portal principal DIAN",
+          "url": "https://www.dian.gov.co/",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "regimen sancionatorio",
+        "Decreto 920 de 2023",
+        "multas",
+        "aprehension",
+        "decomiso",
+        "UVT",
+        "DIAN"
+      ],
+      "vigencia": "requiere_verificacion",
+      "nota": "No fue posible abrir el texto íntegro del Decreto 920 de 2023 en Función Pública; verificar directamente en la DIAN los artículos específicos, montos en UVT vigentes del año en curso y eventuales reformas recientes."
+    },
+    {
+      "id": "ADU-007",
+      "tema": "Aranceles e IVA en la importación",
+      "pregunta_tipo": "¿Cómo se calculan el arancel y el IVA al importar mercancía a Colombia y dónde se consultan las tarifas?",
+      "respuesta_md": "Al importar bienes a Colombia bajo importación ordinaria se liquidan generalmente dos tributos aduaneros:\n\n- **Gravamen arancelario (arancel):** se aplica sobre el **valor en aduana** de la mercancía (normalmente equivalente al valor CIF: costo + flete + seguro internacional). La tarifa depende de la subpartida de 10 dígitos y puede reducirse hasta 0 % si aplica un TLC vigente.\n- **IVA en la importación:** se calcula sobre el **valor en aduana más el arancel liquidado**, salvo que el bien esté expresamente excluido o exento en el Estatuto Tributario.\n\n**Dónde consultar tarifas vigentes:** como las tarifas arancelarias y la tasa de cambio aduanera (TRM de liquidación semanal) cambian con frecuencia, nunca deben asumirse de memoria; se consultan directamente por subpartida en el **Arancel Electrónico de la DIAN**.",
+      "pasos": [
+        "Identificar la subpartida arancelaria de 10 dígitos del producto.",
+        "Consultar en el Arancel Electrónico de la DIAN el porcentaje de gravamen arancelario general, las preferencias por acuerdos comerciales y la tarifa de IVA aplicable.",
+        "Verificar la tasa de cambio oficial publicada por la DIAN para la semana de presentación de la declaración.",
+        "Calcular: Valor en Aduana (CIF en COP) × % Arancel = Arancel; luego (Valor en Aduana + Arancel) × % IVA = IVA."
+      ],
+      "entidades": [
+        "DIAN",
+        "MinCIT"
+      ],
+      "normas": [
+        {
+          "nombre": "Decreto",
+          "numero": "1165",
+          "anio": "2019"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Portal de Aduanas DIAN — Consulta Arancelaria",
+          "url": "https://www.dian.gov.co/aduanas/Paginas/Inicio.aspx",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "Decreto 1165 de 2019 — Régimen de Aduanas (Función Pública)",
+          "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=96870",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "arancel",
+        "IVA",
+        "valor en aduana",
+        "CIF",
+        "tributos aduaneros",
+        "TRM",
+        "DIAN"
+      ],
+      "vigencia": "verificado",
+      "nota": "Las tarifas específicas de arancel e IVA y la TRM aduanera semanal varían por producto y fecha; validar siempre en el Arancel Electrónico de la DIAN."
+    },
+    {
+      "id": "ADU-008",
+      "tema": "Clasificación arancelaria a 10 dígitos",
+      "pregunta_tipo": "¿Cómo se determina la subpartida arancelaria correcta de un producto en Colombia?",
+      "respuesta_md": "Toda mercancía que se importe o exporte en Colombia debe clasificarse con una **subpartida arancelaria de 10 dígitos** (6 dígitos internacionales del Sistema Armonizado + 2 dígitos andinos NANDINA + 2 dígitos nacionales).\n\n- La subpartida determina el arancel, el IVA, las reglas de origen de los TLC y los vistos buenos obligatorios (INVIMA, ICA, MinCIT, etc.).\n- Una clasificación errónea puede causar liquidación incorrecta de tributos, omisión de vistos buenos y sanciones aduaneras.\n- Si existe duda técnica razonable, el interesado puede solicitar a la DIAN una **Resolución de Clasificación Arancelaria** vinculante.",
+      "pasos": [
+        "Reunir ficha técnica detallada del producto (composición, proceso productivo, función principal y presentación comercial).",
+        "Consultar la estructura del Arancel de Aduanas en el portal de la DIAN aplicando las Reglas Generales Interpretativas y Notas Legales.",
+        "Verificar en la consulta de la DIAN los documentos soporte y vistos buenos ligados a esa subpartida.",
+        "En caso de incertidumbre técnica, radicar solicitud formal de Resolución de Clasificación Arancelaria ante la DIAN."
+      ],
+      "entidades": [
+        "DIAN"
+      ],
+      "normas": [
+        {
+          "nombre": "Decreto",
+          "numero": "1165",
+          "anio": "2019"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Portal de Aduanas DIAN",
+          "url": "https://www.dian.gov.co/aduanas/Paginas/Inicio.aspx",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "Decreto 1165 de 2019 — Régimen de Aduanas (Función Pública)",
+          "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=96870",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "subpartida arancelaria",
+        "10 digitos",
+        "Sistema Armonizado",
+        "Arancel DIAN",
+        "resolucion de clasificacion"
+      ],
+      "vigencia": "verificado",
+      "nota": "Verificar en la DIAN el decreto vigente del Arancel de Aduanas y las tarifas administrativas vigentes si se solicita resolución vinculante."
+    },
+    {
+      "id": "ADU-009",
+      "tema": "Restricción de importación de vehículos usados",
+      "pregunta_tipo": "¿Se pueden importar vehículos usados a Colombia?",
+      "respuesta_md": "**Por regla general, en Colombia está prohibida la importación de vehículos automotores usados.** Esta restricción busca proteger el parque automotor, la seguridad vial y el medio ambiente.\n\n- **Excepciones muy estrictas:** solo se permiten casos puntuales previstos en la normativa, como vehículos clasificados como **antiguos o clásicos** (que cumplan los requisitos de antigüedad, originalidad y certificación), vehículos de cuerpo diplomático, ambulancias o maquinaria especial bajo licencia previa cuando cumplan condiciones específicas.\n- **Riesgo de incumplimiento:** intentar ingresar o nacionalizar un vehículo usado sin amparo legal y licencia previa aprobada genera **aprehensión inmediata, decomiso** y posibles consecuencias sancionatorias o penales.",
+      "pasos": [
+        "Verificar antes de comprar en el exterior si el vehículo encuadra en alguna excepción legal expresa (p. ej. vehículo antiguo o clásico certificado).",
+        "Consultar en la VUCE (MinCIT) los requisitos de licencia previa de importación y autorizaciones del Ministerio de Transporte.",
+        "No embarcar ningún vehículo usado sin contar previamente con la licencia de importación aprobada por el Comité de Importaciones del MinCIT."
+      ],
+      "entidades": [
+        "DIAN",
+        "MinCIT",
+        "VUCE"
+      ],
+      "normas": [
+        {
+          "nombre": "Decreto",
+          "numero": "1165",
+          "anio": "2019"
+        },
+        {
+          "nombre": "Decreto",
+          "numero": "925",
+          "anio": "2013"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Decreto 1165 de 2019 — Régimen de Aduanas (Función Pública)",
+          "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=96870",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "Ventanilla Única de Comercio Exterior (VUCE - MinCIT)",
+          "url": "https://www.vuce.gov.co/",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "vehiculos usados",
+        "prohibicion",
+        "licencia previa",
+        "vehiculos clasicos",
+        "decomiso",
+        "MinCIT"
+      ],
+      "vigencia": "requiere_verificacion",
+      "nota": "Verificar en MinCIT/VUCE las resoluciones vigentes del Comité de Importaciones sobre excepciones específicas (como vehículos antiguos/clásicos o maquinaria rodante) antes de cualquier compra."
+    },
+    {
+      "id": "ADU-010",
+      "tema": "Importación de mercancía usada, saldos e imperfectos",
+      "pregunta_tipo": "¿Qué requisitos existen para importar maquinaria usada, saldos o productos imperfectos a Colombia?",
+      "respuesta_md": "La importación de **mercancías en condiciones especiales de mercado** —como bienes usados, saldos, imperfectos, reparados, reconstruidos o remanufacturados— está sometida por regla general al **régimen de licencia previa** ante el Ministerio de Comercio, Industria y Turismo (MinCIT) a través de la VUCE.\n\n- El Comité de Importaciones evalúa que la importación no afecte la producción nacional ni represente riesgos de seguridad, salud o medio ambiente.\n- Existen restricciones adicionales o prohibiciones totales para ciertos bienes usados (como ropa usada o llantas usadas, salvo excepciones técnicas).\n- **Nunca embarcar** mercancía usada sin la licencia previa aprobada en la VUCE, pues la DIAN no otorgará levante.",
+      "pasos": [
+        "Clasificar la mercancía a 10 dígitos y verificar en la VUCE si el bien usado o saldo es susceptible de licencia previa o está prohibido.",
+        "Radicar la solicitud de Licencia de Importación en el módulo de importaciones de la VUCE con justificación técnica, estado del bien y precio.",
+        "Esperar el concepto y aprobación del Comité de Importaciones del MinCIT antes de autorizar el despacho desde el exterior.",
+        "Presentar la licencia aprobada como documento soporte obligatorio en la Declaración de Importación ante la DIAN."
+      ],
+      "entidades": [
+        "MinCIT",
+        "VUCE",
+        "DIAN"
+      ],
+      "normas": [
+        {
+          "nombre": "Decreto",
+          "numero": "925",
+          "anio": "2013"
+        },
+        {
+          "nombre": "Decreto",
+          "numero": "1165",
+          "anio": "2019"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Ventanilla Única de Comercio Exterior (VUCE - MinCIT)",
+          "url": "https://www.vuce.gov.co/",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "Ministerio de Comercio, Industria y Turismo (MinCIT)",
+          "url": "https://www.mincit.gov.co/inicio",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "mercancia usada",
+        "saldos",
+        "imperfectos",
+        "licencia previa",
+        "Decreto 925",
+        "maquinaria usada",
+        "VUCE"
+      ],
+      "vigencia": "requiere_verificacion",
+      "nota": "No se abrió el texto completo del Decreto 925 de 2013; confirmar en VUCE/MinCIT los criterios actualizados del Comité de Importaciones para maquinaria usada, remanufacturada y saldos."
+    },
+    {
+      "id": "ADU-011",
+      "tema": "Registro en el RUT como importador o exportador",
+      "pregunta_tipo": "¿Cómo habilito a mi empresa en el RUT para poder importar o exportar en Colombia?",
+      "respuesta_md": "Antes de realizar cualquier operación de comercio exterior, la empresa (o persona natural) debe estar inscrita y actualizada en el **Registro Único Tributario (RUT)** administrado por la DIAN con la calidad de **usuario aduanero** (importador y/o exportador).\n\n- El RUT debe reflejar el tipo de usuario aduanero correspondiente y, en el caso de exportadores, la forma y tipo de exportación.\n- Mantener desactualizado el RUT o no tener la calidad de usuario aduanero impide radicar declaraciones de importación, SAE o trámites en la VUCE.",
+      "pasos": [
+        "Ingresar al portal transaccional de la DIAN con el usuario del representante legal.",
+        "Actualizar el RUT agregando la responsabilidad y calidad de usuario aduanero (importador y/o exportador) en las casillas correspondientes.",
+        "Firmar electrónicamente la actualización y descargar el PDF del RUT actualizado.",
+        "Entregar copia del RUT actualizado a la Agencia de Aduanas y utilizarlo para el registro en la VUCE."
+      ],
+      "entidades": [
+        "DIAN"
+      ],
+      "normas": [
+        {
+          "nombre": "Decreto",
+          "numero": "1165",
+          "anio": "2019"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Portal principal DIAN",
+          "url": "https://www.dian.gov.co/",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "ProColombia — Guía de Exportación",
+          "url": "https://procolombia.co/colombiatrade",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "RUT",
+        "usuario aduanero",
+        "exportador",
+        "importador",
+        "DIAN",
+        "formalizacion"
+      ],
+      "vigencia": "verificado",
+      "nota": "Confirmar en el portal DIAN el número exacto de casillas y códigos vigentes en el formulario del RUT al momento de la actualización."
+    },
+    {
+      "id": "ADU-012",
+      "tema": "Inspección simultánea en puertos y aeropuertos",
+      "pregunta_tipo": "¿Cómo funciona la inspección simultánea de exportaciones en Colombia y cómo evitar perder el barco?",
+      "respuesta_md": "En los puertos y aeropuertos colombianos opera el módulo de **Inspección Simultánea (SIIS)** a través de la VUCE, que coordina en un solo momento la revisión de la carga por parte de las entidades de control (DIAN, Policía Antinarcóticos, ICA e INVIMA).\n\n- Evita aperturas repetidas del contenedor y reduce tiempos y costos portuarios.\n- Exige radicar la carga con suficiente margen antes del cierre físico (*cut-off*) de la motonave y tener al día el registro ante Policía Antinarcóticos en la VUCE.",
+      "pasos": [
+        "Mantener vigente el registro de exportador ante la Policía Antinarcóticos a través de la VUCE.",
+        "Ingresar la carga a zona primaria con margen de tiempo suficiente antes del cut-off del buque para absorber una eventual inspección física.",
+        "Hacer seguimiento conjunto con la Agencia de Aduanas y el operador portuario al agendamiento de la inspección simultánea.",
+        "Verificar el acta de inspección, la autorización de embarque y el nuevo precinto de seguridad instalado."
+      ],
+      "entidades": [
+        "DIAN",
+        "VUCE",
+        "MinCIT",
+        "ICA",
+        "INVIMA"
+      ],
+      "normas": [
+        {
+          "nombre": "Decreto",
+          "numero": "1165",
+          "anio": "2019"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Ventanilla Única de Comercio Exterior (VUCE - MinCIT)",
+          "url": "https://www.vuce.gov.co/",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "Portal de Aduanas DIAN",
+          "url": "https://www.dian.gov.co/aduanas/Paginas/Inicio.aspx",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "inspeccion simultanea",
+        "SIIS",
+        "VUCE",
+        "antinarcoticos",
+        "cut-off",
+        "selectividad"
+      ],
+      "vigencia": "verificado",
+      "nota": "Verificado en información oficial del MinCIT y la VUCE sobre el módulo SIIS."
+    }
+  ]
+}

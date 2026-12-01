@@ -699,9 +699,15 @@ def aceptar_pacto(conn: sqlite3.Connection, persona_id: int) -> None:
 def registrar_consulta(
     conn: sqlite3.Connection, persona_id: int, pregunta: str, respuesta: str | None,
     fuentes: list[dict[str, Any]] | None, es_laguna: bool, saber_id: int | None,
-    especialista_id: int | None = None,
+    especialista_id: int | None = None, origen: str | None = None,
+    fichas: list[dict[str, Any]] | None = None, heredar_de: dict[str, Any] | None = None,
 ) -> int:
-    """Guarda una pregunta al Asistente con su respuesta, fuentes y especialista consultado."""
+    """Guarda una pregunta con la respuesta COMPLETA del agente, sus fuentes y el especialista consultado.
+
+    Toda respuesta nace «pendiente de validación» (aparece en 🔔 Pendientes). Excepción: si se respondió
+    directamente con una respuesta ya confirmada del Cerebro (`heredar_de`), nace confirmada y la referencia.
+    origen: 'cerebro_directo' | 'cerebro' | 'base_oficial' | 'general'.
+    """
     import json
 
     if not pregunta or not pregunta.strip():
@@ -709,13 +715,21 @@ def registrar_consulta(
     datos = {
         "persona_id": persona_id, "pregunta": pregunta.strip(), "respuesta": respuesta,
         "fuentes_json": json.dumps(fuentes or [], ensure_ascii=False), "es_laguna": int(bool(es_laguna)),
-        "saber_id": saber_id, "especialista_id": especialista_id,
+        "saber_id": saber_id, "especialista_id": especialista_id, "origen": origen,
+        "fichas_json": json.dumps(fichas or [], ensure_ascii=False), "estado_validacion": "pendiente",
     }
+    if heredar_de:
+        datos.update({"estado_validacion": "confirmada", "respuesta_base_id": heredar_de["id"],
+                      "validado_por": heredar_de.get("validado_por"), "validado_en": heredar_de.get("validado_en"),
+                      "confirmado_por": heredar_de.get("confirmado_por"),
+                      "confirmado_en": heredar_de.get("confirmado_en")})
     with conn:
         id_ = _insertar(conn, "consulta", datos)
         _log(conn, persona_id, "crear", "consulta", id_, None,
-             {"pregunta": datos["pregunta"], "es_laguna": datos["es_laguna"],
-              "saber_id": saber_id, "especialista_id": especialista_id})
+             {"pregunta": datos["pregunta"], "es_laguna": datos["es_laguna"], "saber_id": saber_id,
+              "especialista_id": especialista_id, "origen": origen, "estado_validacion": datos["estado_validacion"],
+              "respuesta_base_id": datos.get("respuesta_base_id")},
+             "Respondida con una respuesta confirmada del Cerebro" if heredar_de else None)
     return id_
 
 
@@ -876,6 +890,12 @@ def procedimientos_validados(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     (+ codigo, autor_id, autor_cargo, autor_area, version). Es la base de conocimiento del Asistente."""
     vistos: set[int] = set()
     resultado = []
+    # Quién validó cada procedimiento y cuándo (de la bitácora): para citar «Según lo validado por X el …»
+    validaciones: dict[int, dict[str, Any]] = {}
+    for r in conn.execute(
+            "SELECT b.entidad_id, b.fecha_hora, p.nombre FROM bitacora b LEFT JOIN persona p ON p.id = b.persona_id "
+            "WHERE b.entidad = 'procedimiento' AND b.accion = 'validar' ORDER BY b.id").fetchall():
+        validaciones[r[0]] = {"validado_por_nombre": r[2], "validado_en": r[1]}
     for p in listar_procedimientos(conn, estado="validado"):  # de la más reciente a la más antigua
         if p["saber_id"] in vistos:
             continue
@@ -885,6 +905,7 @@ def procedimientos_validados(conn: sqlite3.Connection) -> list[dict[str, Any]]:
             "autor": p["autor_nombre"], "autor_id": p["autor_id"],
             "autor_cargo": p.get("autor_cargo") or "", "autor_area": p.get("autor_area") or "",
             "version": p["version"], "contenido_md": p["contenido_md"], "estado": p["estado"],
+            **validaciones.get(p["id"], {"validado_por_nombre": None, "validado_en": None}),
         })
     return resultado
 

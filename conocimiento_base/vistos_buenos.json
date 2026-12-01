@@ -1,0 +1,458 @@
+{
+  "agente_id": "vistos_buenos",
+  "area": "VUCE / INVIMA / ICA",
+  "actualizado": "2026-12-01",
+  "fichas": [
+    {
+      "id": "VUC-001",
+      "tema": "Qué es la VUCE y qué trámites centraliza",
+      "pregunta_tipo": "¿Qué es la Ventanilla Única de Comercio Exterior (VUCE) y para qué sirve?",
+      "respuesta_md": "La **Ventanilla Única de Comercio Exterior (VUCE)**, administrada por el **Ministerio de Comercio, Industria y Turismo (MinCIT)**, es la plataforma electrónica oficial de Colombia que centraliza los trámites, permisos, registros, licencias y **vistos buenos** previos para importar y exportar ante más de 20 entidades del Estado.\n\n- A través de **VUCE 2.0** se gestionan registros y licencias de importación, vistos buenos de exportación, sistemas especiales (**Plan Vallejo**), registro ante Policía Antinarcóticos y el módulo de **Inspección Simultánea (SIIS)**.\n- Permite hacer seguimiento en línea y compartir información parametrizada directamente con la DIAN.",
+      "pasos": [
+        "Ingresar al portal oficial https://www.vuce.gov.co/.",
+        "Identificar el módulo requerido según la operación: Importaciones, Exportaciones, Registro de Productores Nacionales o SIIS.",
+        "Consultar los manuales y listados de subpartidas sujetas a vistos buenos disponibles en el portal."
+      ],
+      "entidades": [
+        "MinCIT",
+        "VUCE",
+        "DIAN"
+      ],
+      "normas": [],
+      "fuentes": [
+        {
+          "titulo": "Ventanilla Única de Comercio Exterior (VUCE - MinCIT)",
+          "url": "https://www.vuce.gov.co/",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "Ministerio de Comercio, Industria y Turismo (MinCIT)",
+          "url": "https://www.mincit.gov.co/inicio",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "VUCE",
+        "VUCE 2.0",
+        "MinCIT",
+        "vistos buenos",
+        "facilitacion del comercio"
+      ],
+      "vigencia": "verificado",
+      "nota": "Verificado en los portales oficiales de la VUCE (vuce.gov.co) y el MinCIT."
+    },
+    {
+      "id": "VUC-002",
+      "tema": "Registro como importador o exportador en la VUCE",
+      "pregunta_tipo": "¿Cómo registro a mi empresa en la VUCE para radicar trámites de importación o exportación?",
+      "respuesta_md": "Para radicar solicitudes en la **VUCE**, el importador, exportador o su Agencia de Aduanas debe crear su usuario y contar con un **mecanismo de firma electrónica o digital autorizada**.\n\n- El registro se vincula con el RUT de la empresa y los datos del representante legal.\n- Una vez activo, permite radicar registros/licencias de importación, vistos buenos y el registro de exportador ante la Policía Antinarcóticos sin trámites presenciales.",
+      "pasos": [
+        "Contar con RUT actualizado con calidad de importador/exportador y certificado de firma digital vigente de una entidad certificadora autorizada.",
+        "Solicitar usuario y contraseña en el portal https://www.vuce.gov.co/ siguiendo el instructivo de registro.",
+        "Si se opera mediante Agencia de Aduanas, otorgar el poder/autorización electrónica correspondiente dentro de la plataforma."
+      ],
+      "entidades": [
+        "MinCIT",
+        "VUCE",
+        "DIAN"
+      ],
+      "normas": [],
+      "fuentes": [
+        {
+          "titulo": "Ventanilla Única de Comercio Exterior (VUCE - MinCIT)",
+          "url": "https://www.vuce.gov.co/",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "registro VUCE",
+        "registro importador",
+        "firma digital",
+        "usuario VUCE",
+        "MinCIT"
+      ],
+      "vigencia": "verificado",
+      "nota": "Verificar en vuce.gov.co los requisitos técnicos vigentes de firma digital y navegadores soportados en VUCE 2.0."
+    },
+    {
+      "id": "VUC-003",
+      "tema": "Vistos buenos en importaciones y exportaciones",
+      "pregunta_tipo": "¿Qué son los vistos buenos y cómo sé qué entidad debe aprobar mi producto?",
+      "respuesta_md": "Los **vistos buenos** son autorizaciones sanitarias, fitosanitarias, ambientales, técnicas o de seguridad que ciertas mercancías requieren **antes** de ser importadas o exportadas, según su subpartida arancelaria de 10 dígitos.\n\n- **INVIMA:** alimentos, bebidas, medicamentos, cosméticos y dispositivos médicos.\n- **ICA:** productos agrícolas, semillas, animales vivos, productos pecuarios y embalajes de madera.\n- **ANLA / MinAmbiente:** especies CITES, sustancias controladas o residuos peligrosos.\n- **Otras entidades:** MinMinas, MinCultura, SIC (reglamentos técnicos), según el tipo de bien.",
+      "pasos": [
+        "Consultar la subpartida de 10 dígitos en el Arancel Electrónico de la DIAN (pestaña de documentos soporte) y en los listados de la VUCE.",
+        "Tramitar el visto bueno con anticipación suficiente antes del embarque o del arribo de la mercancía.",
+        "Entregar el número de aprobación VUCE a la Agencia de Aduanas para incluirlo en la declaración."
+      ],
+      "entidades": [
+        "VUCE",
+        "MinCIT",
+        "INVIMA",
+        "ICA",
+        "DIAN"
+      ],
+      "normas": [
+        {
+          "nombre": "Decreto",
+          "numero": "925",
+          "anio": "2013"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Ventanilla Única de Comercio Exterior (VUCE - MinCIT)",
+          "url": "https://www.vuce.gov.co/",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "Portal de Aduanas DIAN",
+          "url": "https://www.dian.gov.co/aduanas/Paginas/Inicio.aspx",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "vistos buenos",
+        "autorizaciones previas",
+        "INVIMA",
+        "ICA",
+        "ANLA",
+        "VUCE"
+      ],
+      "vigencia": "verificado",
+      "nota": "La exigencia de visto bueno depende siempre de la subpartida arancelaria exacta; verificar en DIAN y VUCE antes de cada operación."
+    },
+    {
+      "id": "VUC-004",
+      "tema": "Registros, licencias de importación y Plan Vallejo en VUCE",
+      "pregunta_tipo": "¿Cuándo necesito registro de importación, licencia previa o Plan Vallejo en la VUCE?",
+      "respuesta_md": "En Colombia el régimen de importaciones distingue entre **Libre Importación** y **Licencia Previa**, ambos administrados por el MinCIT en la VUCE:\n\n- **Registro de Importación:** requerido para productos de libre importación que exigen vistos buenos o cumplimiento de reglamentos técnicos.\n- **Licencia Previa:** obligatoria para mercancías sensibles o en condiciones especiales de mercado (bienes usados, saldos, imperfectos o cupos).\n- **Plan Vallejo (Sistemas Especiales de Importación-Exportación):** permite importar materias primas, insumos o bienes de capital con exención o suspensión de tributos aduaneros bajo el compromiso de exportar el producto final.",
+      "pasos": [
+        "Verificar si la subpartida corresponde a libre importación (con o sin visto bueno) o a licencia previa.",
+        "Radicar la solicitud de registro o licencia en el módulo de importaciones de la VUCE antes del despacho de la mercancía.",
+        "Si la empresa exporta usando insumos importados, evaluar con MinCIT/ProColombia la viabilidad de un programa Plan Vallejo."
+      ],
+      "entidades": [
+        "MinCIT",
+        "VUCE"
+      ],
+      "normas": [
+        {
+          "nombre": "Decreto",
+          "numero": "925",
+          "anio": "2013"
+        }
+      ],
+      "fuentes": [
+        {
+          "titulo": "Ministerio de Comercio, Industria y Turismo (MinCIT)",
+          "url": "https://www.mincit.gov.co/inicio",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "Ventanilla Única de Comercio Exterior (VUCE - MinCIT)",
+          "url": "https://www.vuce.gov.co/",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "registro de importacion",
+        "licencia previa",
+        "Plan Vallejo",
+        "libre importacion",
+        "VUCE"
+      ],
+      "vigencia": "verificado",
+      "nota": "Consultar en mincit.gov.co y vuce.gov.co los requisitos vigentes de aprobación y estudios de demostración de Plan Vallejo."
+    },
+    {
+      "id": "VUC-005",
+      "tema": "INVIMA: Registro, Permiso y Notificación Sanitaria",
+      "pregunta_tipo": "¿Cuál es la diferencia entre Registro Sanitario (RSA), Permiso Sanitario (PSA) y Notificación Sanitaria (NSA) del INVIMA?",
+      "respuesta_md": "Para fabricar, importar o comercializar legalmente alimentos, medicamentos, cosméticos o dispositivos médicos en Colombia se requiere autorización sanitaria del **INVIMA**, definida según el **nivel de riesgo en salud pública**:\n\n- **Registro Sanitario (RSA):** exigido para productos de **alto riesgo** (medicamentos, dispositivos médicos de riesgo moderado/alto y alimentos de mayor riesgo). Implica evaluación rigurosa.\n- **Permiso Sanitario (PSA):** aplica a productos de **riesgo medio** (como ciertos alimentos procesados).\n- **Notificación Sanitaria (NSA):** aplica a productos de **bajo riesgo** (algunos alimentos de consumo masivo y, bajo normativa andina, cosméticos y productos de aseo/higiene doméstica).",
+      "pasos": [
+        "Clasificar el producto y su nivel de riesgo sanitario en el portal oficial del INVIMA (invima.gov.co).",
+        "Preparar ficha técnica, etiquetas, certificado de BPM o análisis exigidos según la categoría.",
+        "Radicar la solicitud a través de las plataformas digitales del INVIMA (Oficina Virtual / InvimÁgil para alimentos) y pagar la tarifa oficial vigente.",
+        "Verificar la vigencia y estado del registro en el visor público de registros sanitarios del INVIMA."
+      ],
+      "entidades": [
+        "INVIMA"
+      ],
+      "normas": [],
+      "fuentes": [
+        {
+          "titulo": "Instituto Nacional de Vigilancia de Medicamentos y Alimentos (INVIMA)",
+          "url": "https://www.invima.gov.co/",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "INVIMA",
+        "Registro Sanitario",
+        "RSA",
+        "Permiso Sanitario",
+        "PSA",
+        "Notificacion Sanitaria",
+        "NSA",
+        "InvimAgil"
+      ],
+      "vigencia": "verificado",
+      "nota": "Las tarifas y vigencias específicas (p. ej. 5, 7 o 10 años según categoría y riesgo) deben confirmarse en el manual tarifario vigente de invima.gov.co."
+    },
+    {
+      "id": "VUC-006",
+      "tema": "INVIMA: Certificado de Inspección Sanitaria (CIS)",
+      "pregunta_tipo": "¿Qué es el Certificado de Inspección Sanitaria (CIS) del INVIMA y cuándo se exige en puertos?",
+      "respuesta_md": "El **Certificado de Inspección Sanitaria (CIS)** es el documento emitido por el **INVIMA** en los Puertos, Aeropuertos y Pasos Fronterizos (**PAPF**) tras verificar documental, de identidad y físicamente que un lote de alimentos, materias primas, bebidas o productos regulados cumple la normativa sanitaria.\n\n- **En importación:** es requisito obligatorio para la nacionalización ante la DIAN de lotes sujetos a control sanitario.\n- **En exportación:** respalda sanitariamente la salida del lote hacia el país comprador cuando la autoridad sanitaria de destino o la normativa colombiana lo exige.",
+      "pasos": [
+        "Contar con autorización sanitaria vigente (RSA/PSA/NSA) y visto bueno VUCE cuando aplique.",
+        "Radicar la solicitud de CIS en la plataforma en línea del INVIMA con factura comercial, lista de empaque, certificado de análisis del lote y pago de tarifa.",
+        "Atender la inspección del INVIMA en el puerto, aeropuerto o paso fronterizo.",
+        "Descargar el CIS aprobado para continuar el trámite aduanero ante la DIAN."
+      ],
+      "entidades": [
+        "INVIMA",
+        "DIAN",
+        "VUCE"
+      ],
+      "normas": [],
+      "fuentes": [
+        {
+          "titulo": "INVIMA — Inspección en Puertos, Aeropuertos y Pasos Fronterizos (PAPF)",
+          "url": "https://www.invima.gov.co/",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "CIS",
+        "Certificado de Inspeccion Sanitaria",
+        "INVIMA",
+        "PAPF",
+        "alimentos",
+        "bebidas"
+      ],
+      "vigencia": "verificado",
+      "nota": "Consultar en invima.gov.co las tarifas vigentes por número de lotes y los tiempos mínimos de radicación previa al arribo o embarque."
+    },
+    {
+      "id": "VUC-007",
+      "tema": "INVIMA: vistos buenos de importación y consulta de registros",
+      "pregunta_tipo": "¿Cómo verifico si un producto importado requiere visto bueno del INVIMA y si su registro sanitario está vigente?",
+      "respuesta_md": "Antes de importar alimentos, bebidas, cosméticos, suplementos, medicamentos o dispositivos médicos, la pyme debe verificar **dos cosas**:\n\n- **Visto bueno en VUCE:** confirmar si la subpartida exige autorización previa del INVIMA a través del registro de importación en la VUCE.\n- **Vigencia del Registro/Notificación:** comprobar en el **visor público de consultas del INVIMA** (`invima.gov.co`) que el registro sanitario esté vigente, activo y que incluya expresamente al importador y al fabricante extranjero.",
+      "pasos": [
+        "Ingresar a invima.gov.co → Consulta de Registros Sanitarios y buscar por número de registro, producto o titular.",
+        "Verificar que la empresa importadora figure autorizada en el registro sanitario (o tramitar la modificación antes de embarcar).",
+        "Radicar el visto bueno ante el INVIMA a través de la VUCE antes de la llegada de la mercancía a Colombia."
+      ],
+      "entidades": [
+        "INVIMA",
+        "VUCE"
+      ],
+      "normas": [],
+      "fuentes": [
+        {
+          "titulo": "INVIMA — Consulta de Registros Sanitarios y Trámites",
+          "url": "https://www.invima.gov.co/",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "Ventanilla Única de Comercio Exterior (VUCE - MinCIT)",
+          "url": "https://www.vuce.gov.co/",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "consulta registro INVIMA",
+        "visto bueno INVIMA",
+        "importador autorizado",
+        "VUCE"
+      ],
+      "vigencia": "verificado",
+      "nota": "Importar sin figurar como importador autorizado en el registro sanitario es una de las causas más frecuentes de retención en puerto."
+    },
+    {
+      "id": "VUC-008",
+      "tema": "ICA: plataforma SISPAP para comercio exterior agropecuario",
+      "pregunta_tipo": "¿Qué es el SISPAP del ICA y qué trámites se hacen allí?",
+      "respuesta_md": "El **SISPAP** (*Sistema de Información Sanitaria para Importación y Exportación de Productos Agrícolas y Pecuarios*) es la plataforma oficial en línea del **Instituto Colombiano Agropecuario (ICA)** para gestionar los requisitos y documentos sanitarios/fitosanitarios de comercio exterior.\n\n- Permite **consultar previamente** los requisitos fitosanitarios o zoosanitarios exigidos por Colombia (para importar) o por el país de destino (para exportar).\n- Permite **radicar solicitudes y hacer seguimiento** a documentos de importación (DRFI, DZI) y certificados de exportación.",
+      "pasos": [
+        "Ingresar al portal oficial del SISPAP: https://www.ica.gov.co/servicios_linea/sispap_principal.aspx.",
+        "Consultar en el módulo de requisitos si existe protocolo sanitario/fitosanitario habilitado entre Colombia y el país de origen o destino.",
+        "Registrarse como usuario en SISPAP para radicar las solicitudes correspondientes antes del embarque."
+      ],
+      "entidades": [
+        "ICA"
+      ],
+      "normas": [],
+      "fuentes": [
+        {
+          "titulo": "ICA — Sistema de Información SISPAP",
+          "url": "https://www.ica.gov.co/servicios_linea/sispap_principal.aspx",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "Instituto Colombiano Agropecuario (ICA)",
+          "url": "https://www.ica.gov.co/",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "SISPAP",
+        "ICA",
+        "productos agricolas",
+        "productos pecuarios",
+        "requisitos sanitarios"
+      ],
+      "vigencia": "verificado",
+      "nota": "Verificado directamente en el portal oficial SISPAP del ICA."
+    },
+    {
+      "id": "VUC-009",
+      "tema": "ICA: permisos fitosanitarios de importación y exportación (DRFI y ePhyto)",
+      "pregunta_tipo": "¿Qué permisos del ICA necesito para importar o exportar productos vegetales o agrícolas?",
+      "respuesta_md": "Para el comercio exterior de plantas, frutas, semillas y productos vegetales reglamentados, el **ICA** exige documentación fitosanitaria específica:\n\n- **En importación:** se tramita previamente el **Documento de Requisitos Fitosanitarios para Importación (DRFI)** a través del SISPAP, y la mercancía debe venir acompañada del Certificado Fitosanitario del país exportador y pasar inspección en puerto/aeropuerto.\n- **En exportación:** se obtiene el **Certificado Fitosanitario de Exportación** del ICA (incluyendo intercambio electrónico **ePhyto** con socios comerciales habilitados), acreditando el cumplimiento de los requisitos del país importador.",
+      "pasos": [
+        "Verificar en SISPAP que exista admisibilidad fitosanitaria vigente para el producto y país.",
+        "Para exportar, confirmar que el predio productor y la planta empacadora tengan registro ICA vigente cuando el destino lo exija.",
+        "Radicar la solicitud en SISPAP y coordinar la inspección fitosanitaria del ICA en el punto de salida o ingreso."
+      ],
+      "entidades": [
+        "ICA",
+        "VUCE"
+      ],
+      "normas": [],
+      "fuentes": [
+        {
+          "titulo": "ICA — Sistema de Información SISPAP",
+          "url": "https://www.ica.gov.co/servicios_linea/sispap_principal.aspx",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "Instituto Colombiano Agropecuario (ICA)",
+          "url": "https://www.ica.gov.co/",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "DRFI",
+        "certificado fitosanitario",
+        "ePhyto",
+        "ICA",
+        "SISPAP",
+        "admisibilidad"
+      ],
+      "vigencia": "verificado",
+      "nota": "Las tarifas del ICA y la lista de países conectados a ePhyto se actualizan periódicamente en ica.gov.co."
+    },
+    {
+      "id": "VUC-010",
+      "tema": "ICA: permisos zoosanitarios (DZI y CZE)",
+      "pregunta_tipo": "¿Qué documentos exige el ICA para importar o exportar animales, productos pecuarios o insumos veterinarios?",
+      "respuesta_md": "El comercio exterior de animales vivos, material genético, subproductos pecuarios e insumos veterinarios está estrictamente regulado por el **ICA** para prevenir enfermedades animales:\n\n- **En importación:** se solicita el **Documento Zoosanitario de Importación (DZI)** en el SISPAP (según categoría de riesgo sanitario), antes de embarcar la mercancía hacia Colombia.\n- **En exportación:** se tramita el **Certificado Zoosanitario para Exportación (CZE)** avalando el cumplimiento de los protocolos exigidos por la autoridad sanitaria del país importador.",
+      "pasos": [
+        "Consultar en SISPAP los requisitos zoosanitarios vigentes para la especie o subproducto pecuario.",
+        "Solicitar el DZI (importación) o CZE (exportación) a través de SISPAP pagando la tarifa oficial del ICA.",
+        "Cumplir las cuarentenas, pruebas diagnósticas o inspecciones fronterizas indicadas en el documento emitido."
+      ],
+      "entidades": [
+        "ICA"
+      ],
+      "normas": [],
+      "fuentes": [
+        {
+          "titulo": "ICA — Sistema de Información SISPAP",
+          "url": "https://www.ica.gov.co/servicios_linea/sispap_principal.aspx",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "Instituto Colombiano Agropecuario (ICA)",
+          "url": "https://www.ica.gov.co/",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "DZI",
+        "CZE",
+        "zoosanitario",
+        "ICA",
+        "SISPAP",
+        "productos pecuarios"
+      ],
+      "vigencia": "verificado",
+      "nota": "Verificado en el portal oficial SISPAP del ICA. Confirmar siempre la vigencia de estatus sanitario del país de origen/destino."
+    },
+    {
+      "id": "VUC-011",
+      "tema": "Registro de exportadores ante Policía Antinarcóticos vía VUCE",
+      "pregunta_tipo": "¿Cómo realizo el registro ante la Policía Antinarcóticos para exportar desde Colombia?",
+      "respuesta_md": "Las empresas que exportan desde Colombia deben mantener activo su **registro y carta de responsabilidad ante la Policía Nacional (Dirección de Antinarcóticos)**, trámite que se gestiona de forma completamente virtual a través de la **VUCE**.\n\n- Centralizar el registro en la VUCE evita trámites presenciales repetitivos cuando el exportador cambia de puerto o aeropuerto de salida.\n- Es indispensable para coordinar el módulo de **Inspección Simultánea (SIIS)** sin demoras.",
+      "pasos": [
+        "Ingresar a la VUCE con usuario y firma digital del representante legal.",
+        "Diligenciar y actualizar el módulo de registro ante la Policía Antinarcóticos con datos de la empresa, representantes y productos.",
+        "Renovar o actualizar la información cada vez que cambie el representante legal, dirección o actividad."
+      ],
+      "entidades": [
+        "VUCE",
+        "MinCIT",
+        "Policía Nacional"
+      ],
+      "normas": [],
+      "fuentes": [
+        {
+          "titulo": "Ventanilla Única de Comercio Exterior (VUCE - MinCIT)",
+          "url": "https://www.vuce.gov.co/",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "Policia Antinarcoticos",
+        "carta de responsabilidad",
+        "registro exportador",
+        "VUCE",
+        "SIIS"
+      ],
+      "vigencia": "verificado",
+      "nota": "Verificado en la información oficial de servicios virtuales de la VUCE."
+    },
+    {
+      "id": "VUC-012",
+      "tema": "Restricciones ambientales y requisitos de etiquetado en destino",
+      "pregunta_tipo": "¿Qué otros permisos previos (como ANLA o etiquetado internacional) debo revisar antes de importar o exportar?",
+      "respuesta_md": "Además de INVIMA e ICA, una pyme debe validar otras restricciones regulatorias antes de cerrar un negocio internacional:\n\n- **Permisos ambientales (ANLA / MinAmbiente):** obligatorios para especies amparadas por la convención CITES, sustancias químicas controladas, sustancias agotadoras de la capa de ozono o residuos peligrosos.\n- **Reglamentos técnicos en Colombia:** en importación, ciertos productos (electrodomésticos, juguetes, textiles, calzado, autopartes) exigen certificados de conformidad o etiquetado en español.\n- **Requisitos de etiquetado en destino:** al exportar alimentos o bienes de consumo a mercados como EE. UU. o la Unión Europea, deben verificarse las exigencias locales de idioma, tabla nutricional y alérgenos antes de imprimir empaques.",
+      "pasos": [
+        "Revisar la subpartida a 10 dígitos en la DIAN y en la VUCE para identificar permisos ambientales (ANLA) o reglamentos técnicos.",
+        "Para exportaciones, consultar los requisitos de acceso físico y regulatorio del país destino en las guías de ProColombia.",
+        "Validar el arte final de etiquetas con el comprador y las autoridades competentes antes de producir el empaque."
+      ],
+      "entidades": [
+        "VUCE",
+        "MinCIT",
+        "ProColombia",
+        "ANLA"
+      ],
+      "normas": [],
+      "fuentes": [
+        {
+          "titulo": "Ventanilla Única de Comercio Exterior (VUCE - MinCIT)",
+          "url": "https://www.vuce.gov.co/",
+          "fecha_consulta": "2026-12-01"
+        },
+        {
+          "titulo": "ProColombia — Perfiles y Herramientas del Exportador",
+          "url": "https://procolombia.co/colombiatrade",
+          "fecha_consulta": "2026-12-01"
+        }
+      ],
+      "palabras_clave": [
+        "ANLA",
+        "CITES",
+        "reglamentos tecnicos",
+        "etiquetado",
+        "restricciones",
+        "VUCE"
+      ],
+      "vigencia": "requiere_verificacion",
+      "nota": "Los requisitos específicos de etiquetado en destino (p. ej. FDA en EE. UU. o normativa UE) y reglamentos técnicos colombianos varían por producto; validar cada caso antes de producir."
+    }
+  ]
+}
