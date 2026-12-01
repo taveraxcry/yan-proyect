@@ -383,3 +383,12 @@ Cambios:
   claves de botones, y se le agregó nadie-valida-lo-propio, motivo de rechazo, «✍️ Documentar» y la nota Beta.
   Mi `repositorio.contar_pendientes` nuevo pisaba al existente (aportes en revisión, usado por `ui/balance.py`): se quitó.
 - Pruebas ajustadas a los datos nuevos (14 aprobados, Camila con respaldo, Mapa) derivando las cifras de la base.
+
+## «Algo salió mal» sin barra lateral tras el despliegue — LISTO ✅
+
+- **Causa:** al desplegar, la base de producción (4 procedimientos) quedó obsoleta y la regeneración intentaba
+  BORRAR `data/sigci.db` mientras la conexión cacheada del despliegue anterior (y otras sesiones) la tenían
+  abierta: `PermissionError` en Windows; en Linux, además, se cerraba la conexión que otras sesiones usaban.
+- **Arreglo:** `regenerar_base_demo` arma la demo en una base temporal y la copia encima con `sqlite3.backup`
+  (sin borrar el archivo ni cerrar conexiones). `auth.preparar_base` migra / regenera en sitio con un candado
+  (`threading.Lock`) para que dos sesiones no lo hagan a la vez; `db.conexion_abierta` detecta conexiones cerradas.

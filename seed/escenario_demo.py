@@ -229,18 +229,33 @@ def base_demo_obsoleta(conn: sqlite3.Connection) -> bool:
 
 
 def regenerar_base_demo(conn: sqlite3.Connection | None) -> sqlite3.Connection:
-    """Cierra la conexión, borra data/sigci.db y la recrea con el escenario demo vigente."""
+    """Recrea data/sigci.db con el escenario demo vigente SIN borrar el archivo.
+
+    Arma la demo en una base temporal y la copia encima de la actual con la API de copia de SQLite
+    (`backup`). Así funciona aunque otras sesiones o una conexión cacheada de un despliegue anterior tengan
+    la base abierta (en Windows el archivo no se puede borrar mientras esté abierto; en Linux, borrarlo
+    dejaba a esas conexiones apuntando a un archivo fantasma). Devuelve una conexión abierta a la base real.
+    """
+    import shutil
+
     from core import db
 
-    if conn is not None:
-        try:
-            conn.close()
-        except sqlite3.Error:
-            pass
-    db.borrar_base()
-    nueva = db.conectar()
-    cargar_escenario(nueva)
-    return nueva
+    if conn is None or not db.conexion_abierta(conn):
+        conn = db.conectar()
+    temporal = config.DB_PATH.with_name(config.DB_PATH.stem + "_regenerando.db")
+    for archivo in (temporal, temporal.with_name(temporal.name + "-journal")):
+        archivo.unlink(missing_ok=True)
+    shutil.rmtree(config.EVIDENCIAS_DIR, ignore_errors=True)   # evidencias de la demo vieja (si se puede)
+    nueva = db.conectar(temporal)
+    try:
+        cargar_escenario(nueva)
+        nueva.commit()
+        conn.commit()
+        nueva.backup(conn)          # reemplaza todo el contenido de la base real, página por página
+    finally:
+        nueva.close()
+        temporal.unlink(missing_ok=True)
+    return conn
 
 
 def _borrar_datos() -> None:

@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import secrets
+import threading
 import time
 from typing import TYPE_CHECKING, Any, Callable
 
@@ -131,32 +132,42 @@ def _base_obsoleta(conn: "sqlite3.Connection") -> bool:
     return base_demo_obsoleta(conn)
 
 
-def preparar_base(conn: "sqlite3.Connection") -> "sqlite3.Connection":
-    """Deja la base lista para la app y devuelve la conexión a usar (puede ser una nueva).
+_CANDADO_BASE = threading.Lock()   # una sola sesión a la vez migra o regenera la base
 
-    - Si es una demo vieja (p. ej. Café Altura en un servidor que conservó data/) y le falta alguno de
-      los 6 especialistas, borra data/sigci.db y la recrea con el escenario vigente.
+
+def preparar_base(conn: "sqlite3.Connection") -> "sqlite3.Connection":
+    """Deja la base lista para la app y devuelve la conexión a usar.
+
+    - Migra el esquema si le falta algo (tablas o columnas de Relevo).
+    - Si es una demo obsoleta (p. ej. la vieja de Café Altura, o sin los 18 procedimientos), la recrea EN SITIO
+      (seed/escenario_demo.regenerar_base_demo copia la demo nueva encima, sin borrar el archivo).
     - Si está vacía (primera vez, o un servidor que arranca sin data/), carga el escenario demo.
+    Usa un candado: si dos sesiones llegan a la vez, la segunda espera y ya encuentra la base lista.
     """
     import logging
 
-    from core import repositorio
+    from core import db, repositorio
     from seed.escenario_demo import cargar_escenario, regenerar_base_demo
 
-    if _base_obsoleta(conn):
-        logging.getLogger("sigci").warning("Base demo obsoleta: se recrea data/sigci.db con el escenario vigente.")
-        conn = regenerar_base_demo(conn)
-    if repositorio.obtener_empresa(conn) is None:
-        cargar_escenario(conn)
+    with _CANDADO_BASE:
+        if not db.conexion_abierta(conn):
+            conn = db.conectar()
+        if not db.esquema_al_dia(conn):
+            db.migrar_relevo(conn)
+        if _base_obsoleta(conn):
+            logging.getLogger("sigci").warning("Base demo obsoleta: se recrea data/sigci.db con el escenario vigente.")
+            conn = regenerar_base_demo(conn)
+        if repositorio.obtener_empresa(conn) is None:
+            cargar_escenario(conn)
     return conn
 
 
 def conexion() -> "sqlite3.Connection":
     """Conexión compartida (cacheada) a la base, siempre migrada y con la demo vigente.
 
-    En cada recarga revisa (barato) que el esquema esté al día y que la demo no sea obsoleta: una
-    conexión cacheada por un despliegue anterior (Streamlit Cloud conserva el proceso y data/ entre
-    despliegues) se descarta y se abre de nuevo, con migración y regeneración incluidas.
+    En cada recarga revisa (barato) que la conexión siga abierta, que el esquema esté al día y que la demo no
+    sea obsoleta. Streamlit Cloud conserva el proceso, la caché y data/ entre despliegues: la conexión cacheada
+    se reutiliza y se repara en sitio (nunca se cierra, porque otras sesiones la están usando).
     """
     import streamlit as st
 
@@ -168,13 +179,14 @@ def conexion() -> "sqlite3.Connection":
         return preparar_base(db.conectar())
 
     conn = _abrir_base_relevo()
-    if not db.esquema_al_dia(conn) or _base_obsoleta(conn):
+    if not db.conexion_abierta(conn):        # alguien la cerró: se descarta y se abre otra
         _abrir_base_relevo.clear()
-        try:
-            conn.close()
-        except Exception:  # noqa: BLE001 — puede estar ya cerrada
-            pass
-        conn = _abrir_base_relevo()
+        return _abrir_base_relevo()
+    if not db.esquema_al_dia(conn) or _base_obsoleta(conn):
+        reparada = preparar_base(conn)
+        if reparada is not conn:
+            _abrir_base_relevo.clear()
+            return _abrir_base_relevo()
     return conn
 
 

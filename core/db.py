@@ -196,6 +196,15 @@ def esquema_al_dia(conn: sqlite3.Connection) -> bool:
     return True
 
 
+def conexion_abierta(conn: sqlite3.Connection) -> bool:
+    """True si la conexión todavía se puede usar (no la cerró nadie)."""
+    try:
+        conn.execute("SELECT 1")
+    except sqlite3.ProgrammingError:
+        return False
+    return True
+
+
 def borrar_base() -> None:
     """Borra la base (con sus archivos auxiliares de SQLite) y las evidencias de data/.
 

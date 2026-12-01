@@ -65,6 +65,26 @@ def test_base_vieja_de_cafe_altura_se_recrea_con_los_6_especialistas(carpeta, mo
     conn.close()
 
 
+def test_regenera_aunque_otra_conexion_tenga_la_base_abierta(carpeta, monkeypatch):
+    """Causa de «Algo salió mal» sin barra lateral tras el despliegue: una conexión de la versión anterior
+    seguía abierta y la regeneración intentaba BORRAR sigci.db (PermissionError en Windows; en Linux dejaba
+    sesiones con una conexión cerrada). Ahora la demo se copia encima, sin borrar ni cerrar nada."""
+    monkeypatch.setattr(config, "REGENERAR_DEMO_OBSOLETA", True)
+    _base_cafe_vieja()
+    otra = db.conectar()                                       # p. ej. la conexión cacheada del despliegue anterior
+    assert otra.execute("SELECT nombre FROM empresa").fetchone()[0] == "Café Altura S.A.S."
+
+    at = AppTest.from_file(APP, default_timeout=180).run()
+    _sin_errores(at)
+    assert len(at.sidebar.button) >= 9                         # la barra lateral se dibuja
+
+    # La otra conexión sigue viva y ya ve la demo vigente (con sus 18 procedimientos)
+    assert otra.execute("SELECT nombre FROM empresa").fetchone()[0] == "Exportadora Andina S.A.S."
+    assert otra.execute("SELECT COUNT(*) FROM procedimiento").fetchone()[0] == 18
+    otra.close()
+    assert not list(carpeta.glob("*_regenerando.db*"))         # sin archivos temporales
+
+
 def test_mapa_abre_sobre_base_vieja_aunque_no_se_regenere(carpeta):
     """Con la regeneración apagada, la página igual migra la base antes de consultar (causa del error en
     producción: «no such column: c.especialista_id»)."""
