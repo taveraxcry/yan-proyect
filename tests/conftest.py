@@ -6,6 +6,13 @@ import pytest
 from core import config, db
 
 
+@pytest.fixture(autouse=True)
+def _sin_regenerar_demo(monkeypatch):
+    """Las pruebas cargan a propósito el piloto de Café Altura: que auth.conexion() no lo reemplace
+    (la regeneración se prueba aparte, activándola a mano)."""
+    monkeypatch.setattr(config, "REGENERAR_DEMO_OBSOLETA", False)
+
+
 @pytest.fixture
 def conn(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "DATA_DIR", tmp_path)

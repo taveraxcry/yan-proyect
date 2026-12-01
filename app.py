@@ -182,6 +182,25 @@ def _inicializar_sesion_directa(conn) -> list[dict]:
     return lista_esp
 
 
+def _elegir_contacto(contacto_id: int) -> None:
+    """Callback: fija el especialista activo antes de recargar (sobrevive a st.switch_page)."""
+    st.session_state["contacto_activo_id"] = contacto_id
+    st.session_state["modo_documentar"] = False
+
+
+def _modo_documentar(activo: bool) -> None:
+    """Callback: entra o sale del modo «Documentar un proceso»."""
+    st.session_state["modo_documentar"] = activo
+
+
+def _abrir_panel(conn) -> None:
+    """Callback: el Panel de Gerencia se abre con la sesión del responsable."""
+    resp = especialistas.obtener_responsable_panel(conn)
+    if resp is not None:
+        auth.iniciar_sesion(resp)
+    st.session_state["modo_documentar"] = False
+
+
 def menu(conn) -> list:
     """Barra lateral tipo WhatsApp corporativo con los 6 especialistas, Documentar, Mapa y Panel."""
     lista_esp = _inicializar_sesion_directa(conn)
@@ -208,9 +227,9 @@ def menu(conn) -> list:
                 width="stretch",
                 type="primary" if es_activo else "secondary",
                 key=f"contacto_{esp['id']}",
+                on_click=_elegir_contacto,
+                args=(esp["id"],),
             ):
-                st.session_state["contacto_activo_id"] = esp["id"]
-                st.session_state["modo_documentar"] = False
                 st.switch_page(chat)
 
         st.divider()
@@ -221,19 +240,17 @@ def menu(conn) -> list:
             width="stretch",
             type="primary" if en_documentar else "secondary",
             key="btn_documentar_proceso",
+            on_click=_modo_documentar,
+            args=(True,),
         ):
-            st.session_state["modo_documentar"] = True
             st.switch_page(chat)
 
-        if st.button("🕸️ Mapa de Conocimiento", width="stretch", key="ir_mapa"):
-            st.session_state["modo_documentar"] = False
+        if st.button("🕸️ Mapa de Conocimiento", width="stretch", key="ir_mapa",
+                     on_click=_modo_documentar, args=(False,)):
             st.switch_page(mapa)
 
-        if st.button("📊 Panel de Gerencia", width="stretch", key="ir_panel"):
-            resp = especialistas.obtener_responsable_panel(conn)
-            if resp is not None:
-                auth.iniciar_sesion(resp)
-            st.session_state["modo_documentar"] = False
+        if st.button("📊 Panel de Gerencia", width="stretch", key="ir_panel",
+                     on_click=_abrir_panel, args=(conn,)):
             st.switch_page(panel)
 
     return [chat, mapa, panel]
@@ -241,7 +258,8 @@ def menu(conn) -> list:
 
 try:
     st.markdown(_CSS_EJECUTIVO, unsafe_allow_html=True)
-    # Garantiza que data/sigci.db exista y tenga el escenario demo cargado (p. ej. al desplegar en Streamlit Cloud)
+    # Garantiza que data/sigci.db exista, esté migrada y tenga la demo vigente (Exportadora Andina): una base
+    # vieja de Café Altura que quedó en el servidor se recrea sola (ver auth.preparar_base).
     conexion = auth.conexion()
     st.navigation(menu(conexion), position="hidden").run()
 except Exception as exc:  # noqa: BLE001 — ninguna traza técnica llega a la pantalla

@@ -279,10 +279,12 @@ else:
         codigos = {s["id"]: s["codigo"] for s in saberes}
         matriz = pd.DataFrame([{"Persona": d["persona_nombre"], "Saber": codigos.get(d["saber_id"], "?"),
                                 "Nivel": d["nivel"]} for d in dominios])
-        st.dataframe(matriz.pivot_table(index="Persona", columns="Saber", values="Nivel", aggfunc="max").fillna("—"),
+        st.dataframe(matriz.pivot_table(index="Persona", columns="Saber", values="Nivel", aggfunc="max").astype(object).fillna("—"),
                      width="stretch")
     navegacion(siguiente=False)
     if st.button("✅ Terminar", type="primary", key="cfg_terminar"):
         st.session_state["cfg_paso"] = 0
         auth.avisar("¡Listo! Tu empresa quedó configurada. Revisa el mapa en «Procesos» y crea los primeros relevos.")
-        st.switch_page("pages/10_Procesos.py")
+        # «Procesos» es una pestaña del Panel (no una página de la navegación): el Panel la abre al recargar.
+        st.session_state["_panel_ir_a"] = "🗺️ Procesos"
+        st.rerun()

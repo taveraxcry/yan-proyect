@@ -24,7 +24,13 @@ PESTANAS = {
     "⚙️ Configurar empresa": "11_Configurar_empresa.py",
 }
 disponibles = [k for k, v in PESTANAS.items() if v is None or (CARPETA / v).exists()]
-pestana = st.segmented_control("Panel", disponibles, default=disponibles[0], key="panel_pestana",
+# Otra pestaña pidió abrir una distinta (p. ej. Configurar empresa → Procesos): se aplica antes del control.
+ir_a = st.session_state.pop("_panel_ir_a", None)
+if ir_a in disponibles:
+    st.session_state["panel_pestana"] = ir_a
+if st.session_state.get("panel_pestana") not in disponibles:
+    st.session_state.pop("panel_pestana", None)
+pestana =st.segmented_control("Panel", disponibles, default=disponibles[0], key="panel_pestana",
                                label_visibility="collapsed") or disponibles[0]
 
 if PESTANAS[pestana] is None:

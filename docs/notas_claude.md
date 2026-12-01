@@ -323,3 +323,30 @@ Así el ahorro de una acción cerrada pasa de declarado a comprobado. No hace fa
 - `tests/test_calculos.py` define sus propias fixtures `conn` y `conn_piloto`; no depende de `tests/conftest.py`.
 - El menú lo arma `app.py` con `st.navigation`: el colaborador solo ve Aportar e Inventario. Tus páginas
   4 y 5 se cargan solo para el responsable y funcionan en la prueba de humo (sin excepciones).
+
+## Fix integral de producción (Streamlit Cloud) — LISTO ✅
+
+**Causa del error en el Mapa y de los usuarios viejos de Café Altura:** Streamlit Cloud conserva el proceso y
+`data/` entre despliegues. La conexión cacheada con `st.cache_resource` (el código de `_abrir` no cambió) se
+reutilizó, así que `db.migrar_relevo` nunca corrió sobre la base vieja: `consulta` quedó sin `especialista_id`
+→ `OperationalError: no such column: c.especialista_id` → «Algo salió mal al mostrar esta pantalla».
+
+Cambios:
+- `core/db.py`: `esquema_al_dia(conn)` (revisión barata de tablas/columnas en cada recarga) y `borrar_base()`.
+- `seed/escenario_demo.py`: `base_demo_obsoleta`, `especialistas_faltantes`, `nombres_empresas_demo` y
+  `regenerar_base_demo`. **Decisión:** solo se borra si a la base le falta alguno de los 6 especialistas **y**
+  su empresa es de una demo conocida (cualquier plantilla o el piloto). Una empresa real configurada por el
+  usuario nunca se borra.
+- `core/auth.py`: `preparar_base` + `conexion()` descarta la conexión cacheada si el esquema no está al día o
+  la demo es obsoleta. `config.REGENERAR_DEMO_OBSOLETA` (True); `tests/conftest.py` lo apaga (las pruebas usan
+  el piloto de Café a propósito) y `tests/test_produccion_claude.py` lo prueba encendido.
+- `app.py`: los botones de la barra usan `on_click` (el estado sobrevive a `st.switch_page`).
+- `pages/11_Configurar_empresa.py`: «Terminar» saltaba a `pages/10_Procesos.py`, que no está en
+  `st.navigation` (error en producción); ahora abre la pestaña Procesos del Panel (`_panel_ir_a`).
+  `fillna("—")` sobre floats → `astype(object)` (pandas 4 lo volverá error).
+- `requirements.txt`: `streamlit>=1.50` (se usa `width="stretch"` en botones y gráficos).
+- **Archivos de Gemini tocados a pedido del usuario:** `pages/12_Mapa_conocimiento.py` (try/except y conexión
+  migrada antes de consultar) y `ui/mapa_conocimiento.py` (valores `None` tolerados; si el grafo falla, la
+  tabla de consultas igual se muestra).
+- Se conservan `seed/piloto_cafe.py` (fixture de ~250 pruebas, nunca se carga en producción porque existe
+  `plantillas/`) y las páginas fuera de la navegación (1, 2, 4, 6, 9): están probadas y son parte del núcleo.

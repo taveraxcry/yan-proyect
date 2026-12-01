@@ -122,26 +122,60 @@ def requerir_sesion(rol: str | None = None) -> None:
         st.stop()
 
 
-def conexion() -> "sqlite3.Connection":
-    """Conexión compartida (cacheada) a la base.
+def _base_obsoleta(conn: "sqlite3.Connection") -> bool:
+    """True si hay que regenerar la demo (solo cuando config.REGENERAR_DEMO_OBSOLETA está activo)."""
+    if not config.REGENERAR_DEMO_OBSOLETA:
+        return False
+    from seed.escenario_demo import base_demo_obsoleta
 
-    Si la base está completamente vacía (primera vez, o un servidor en la nube que arranca
-    sin data/), carga el escenario demo: piloto + avances validados + acción de mejora.
+    return base_demo_obsoleta(conn)
+
+
+def preparar_base(conn: "sqlite3.Connection") -> "sqlite3.Connection":
+    """Deja la base lista para la app y devuelve la conexión a usar (puede ser una nueva).
+
+    - Si es una demo vieja (p. ej. Café Altura en un servidor que conservó data/) y le falta alguno de
+      los 6 especialistas, borra data/sigci.db y la recrea con el escenario vigente.
+    - Si está vacía (primera vez, o un servidor que arranca sin data/), carga el escenario demo.
+    """
+    import logging
+
+    from core import repositorio
+    from seed.escenario_demo import cargar_escenario, regenerar_base_demo
+
+    if _base_obsoleta(conn):
+        logging.getLogger("sigci").warning("Base demo obsoleta: se recrea data/sigci.db con el escenario vigente.")
+        conn = regenerar_base_demo(conn)
+    if repositorio.obtener_empresa(conn) is None:
+        cargar_escenario(conn)
+    return conn
+
+
+def conexion() -> "sqlite3.Connection":
+    """Conexión compartida (cacheada) a la base, siempre migrada y con la demo vigente.
+
+    En cada recarga revisa (barato) que el esquema esté al día y que la demo no sea obsoleta: una
+    conexión cacheada por un despliegue anterior (Streamlit Cloud conserva el proceso y data/ entre
+    despliegues) se descarta y se abre de nuevo, con migración y regeneración incluidas.
     """
     import streamlit as st
 
-    @st.cache_resource
-    def _abrir() -> "sqlite3.Connection":
-        """Abre la base una sola vez por proceso y carga el escenario demo si está vacía."""
-        from core import db, repositorio
-        from seed.escenario_demo import cargar_escenario
+    from core import db
 
-        conn = db.conectar()
-        if repositorio.obtener_empresa(conn) is None:
-            cargar_escenario(conn)
-        return conn
+    @st.cache_resource(show_spinner=False)
+    def _abrir_base_relevo() -> "sqlite3.Connection":
+        """Abre la base una sola vez por proceso, la migra y la deja lista (demo vigente)."""
+        return preparar_base(db.conectar())
 
-    return _abrir()
+    conn = _abrir_base_relevo()
+    if not db.esquema_al_dia(conn) or _base_obsoleta(conn):
+        _abrir_base_relevo.clear()
+        try:
+            conn.close()
+        except Exception:  # noqa: BLE001 — puede estar ya cerrada
+            pass
+        conn = _abrir_base_relevo()
+    return conn
 
 
 def mostrar_error_inesperado(exc: BaseException) -> None:

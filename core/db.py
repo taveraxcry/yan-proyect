@@ -1,6 +1,8 @@
 """Conexión a SQLite y creación del esquema (tal cual la especificación)."""
 from __future__ import annotations
 
+import re
+import shutil
 import sqlite3
 from pathlib import Path
 
@@ -168,3 +170,41 @@ def migrar_relevo(conn: sqlite3.Connection) -> None:
         if columna not in existentes:
             conn.execute(f"ALTER TABLE {tabla} ADD COLUMN {columna} {tipo}")
     conn.commit()
+
+
+TABLAS_REQUERIDAS = frozenset(
+    {"empresa", "persona", "saber", "dominio", "bitacora"}
+    | set(re.findall(r"CREATE TABLE IF NOT EXISTS (\w+)", TABLAS_RELEVO))
+)
+
+
+def esquema_al_dia(conn: sqlite3.Connection) -> bool:
+    """True si la conexión está abierta y la base ya tiene todas las tablas y columnas de Relevo.
+
+    Es una revisión barata para cada recarga: detecta una conexión cacheada que se abrió con un código
+    anterior (sin la migración más reciente) o que ya se cerró.
+    """
+    try:
+        tablas = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if not TABLAS_REQUERIDAS <= tablas:
+            return False
+        for tabla, columna, _ in COLUMNAS_RELEVO:
+            if columna not in {r[1] for r in conn.execute(f"PRAGMA table_info({tabla})")}:
+                return False
+    except sqlite3.Error:
+        return False
+    return True
+
+
+def borrar_base() -> None:
+    """Borra la base (con sus archivos auxiliares de SQLite) y las evidencias de data/.
+
+    Solo la usan seed/escenario_demo.py (--desde-cero) y la regeneración de una demo obsoleta.
+    """
+    ruta = config.DB_PATH
+    for archivo in (ruta, ruta.with_name(ruta.name + "-journal"), ruta.with_name(ruta.name + "-wal"),
+                    ruta.with_name(ruta.name + "-shm")):
+        if archivo.exists():
+            archivo.unlink()
+    if config.EVIDENCIAS_DIR.exists():
+        shutil.rmtree(config.EVIDENCIAS_DIR)

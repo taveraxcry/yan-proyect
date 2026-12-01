@@ -17,7 +17,6 @@ Uso:
 from __future__ import annotations
 
 import os
-import shutil
 import sqlite3
 import sys
 from pathlib import Path
@@ -145,12 +144,58 @@ def cargar_escenario(conn: sqlite3.Connection, plantilla_id: str | None = None) 
     return True
 
 
+def nombres_empresas_demo() -> set[str]:
+    """Nombres de empresa de todas las demos conocidas (cada plantilla y el piloto de respaldo)."""
+    from seed.piloto_cafe import NOMBRE_EMPRESA
+
+    nombres = {NOMBRE_EMPRESA}
+    for pl in procesos.listar_plantillas():
+        datos = procesos.cargar_plantilla(pl["id"]) or {}
+        nombre = (datos.get("empresa") or {}).get("nombre")
+        if nombre:
+            nombres.add(nombre)
+    return nombres
+
+
+def especialistas_faltantes(conn: sqlite3.Connection) -> list[str]:
+    """Especialistas de la demo vigente que no existen en la base (activos o no)."""
+    from core.especialistas import PERFILES_ESPECIALISTAS
+
+    existentes = {r[0] for r in conn.execute("SELECT nombre FROM persona")}
+    return [n for n in PERFILES_ESPECIALISTAS if n not in existentes]
+
+
+def base_demo_obsoleta(conn: sqlite3.Connection) -> bool:
+    """True si la base es una demo vieja (p. ej. Café Altura) a la que le falta algún especialista.
+
+    Una empresa real configurada por el usuario (nombre que no es de ninguna demo) nunca se toca.
+    """
+    empresa = repositorio.obtener_empresa(conn)
+    if empresa is None or not especialistas_faltantes(conn):
+        return False
+    return empresa["nombre"] in nombres_empresas_demo()
+
+
+def regenerar_base_demo(conn: sqlite3.Connection | None) -> sqlite3.Connection:
+    """Cierra la conexión, borra data/sigci.db y la recrea con el escenario demo vigente."""
+    from core import db
+
+    if conn is not None:
+        try:
+            conn.close()
+        except sqlite3.Error:
+            pass
+    db.borrar_base()
+    nueva = db.conectar()
+    cargar_escenario(nueva)
+    return nueva
+
+
 def _borrar_datos() -> None:
     """Borra la base y las evidencias de data/ (para --desde-cero)."""
-    if config.DB_PATH.exists():
-        config.DB_PATH.unlink()
-    if config.EVIDENCIAS_DIR.exists():
-        shutil.rmtree(config.EVIDENCIAS_DIR)
+    from core import db
+
+    db.borrar_base()
 
 
 def _argumento(nombre: str) -> str | None:

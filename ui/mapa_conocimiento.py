@@ -1,6 +1,7 @@
 """Mapa de Conocimiento visual (grafo interactivo Plotly + base de consultas filtrable)."""
 from __future__ import annotations
 
+import logging
 import math
 import sqlite3
 from typing import Any
@@ -44,13 +45,13 @@ def construir_grafo_conocimiento(conn: sqlite3.Connection) -> tuple[go.Figure, d
     # Mapear cada saber a su especialista principal (mayor nivel >= 2)
     doms_por_saber: dict[int, list[dict[str, Any]]] = {}
     for d in dominios:
-        if d["nivel"] >= config.NIVEL_MINIMO_DOMINIO:
+        if (d.get("nivel") or 0) >= config.NIVEL_MINIMO_DOMINIO:
             doms_por_saber.setdefault(d["saber_id"], []).append(d)
 
     saberes_por_esp: dict[int | None, list[dict[str, Any]]] = {}
     for s in saberes:
         candidatos = [d for d in doms_por_saber.get(s["id"], []) if d["persona_id"] in pos_esp]
-        primario = max(candidatos, key=lambda d: (d["nivel"], d["verificado"]), default=None)
+        primario = max(candidatos, key=lambda d: (d.get("nivel") or 0, d.get("verificado") or 0), default=None)
         saberes_por_esp.setdefault(primario["persona_id"] if primario else None, []).append(s)
 
     # Posiciones de saberes en anillo medio (radio 2.8) cerca de su especialista principal
@@ -138,13 +139,13 @@ def construir_grafo_conocimiento(conn: sqlite3.Connection) -> tuple[go.Figure, d
                 y=[pos_esp[e["id"]][1] for e in esps],
                 mode="markers+text",
                 name="Especialistas",
-                text=[e["nombre"].split()[0] for e in esps],
+                text=[(str(e.get("nombre") or "?").split() or ["?"])[0] for e in esps],
                 textposition="bottom center",
                 textfont={"size": 12, "color": "#0F172A"},
                 hoverinfo="text",
                 hovertext=[
-                    f"<b>{e['nombre']}</b><br>{e['cargo']} · {e['area']}<br>"
-                    f"Especialidad: {e['etiqueta_corta']}<br>"
+                    f"<b>{e.get('nombre') or '?'}</b><br>{e.get('cargo') or '—'} · {e.get('area') or 'General'}<br>"
+                    f"Especialidad: {e.get('etiqueta_corta') or '—'}<br>"
                     f"Consultas atendidas: {conteo_q_esp.get(e['id'], 0)}"
                     for e in esps
                 ],
@@ -172,15 +173,15 @@ def construir_grafo_conocimiento(conn: sqlite3.Connection) -> tuple[go.Figure, d
                 y=[pos_saber[s["id"]][1] for s in grupo_s],
                 mode="markers+text",
                 name=nombre_trazo,
-                text=[s["codigo"] for s in grupo_s],
+                text=[s.get("codigo") or "" for s in grupo_s],
                 textposition="top center",
                 textfont={"size": 10, "color": "#475569"},
                 hoverinfo="text",
                 hovertext=[
-                    f"<b>{s['codigo']} · {s['nombre']}</b><br>"
+                    f"<b>{s.get('codigo') or ''} · {s.get('nombre') or ''}</b><br>"
                     f"Área: {s.get('area') or 'General'}<br>"
                     f"Estado: {estado_txt}<br>"
-                    f"Capital en riesgo: {calculos.formato_pesos((evals.get(s['id']) or {}).get('capital_riesgo', 0))}"
+                    f"Capital en riesgo: {calculos.formato_pesos((evals.get(s['id']) or {}).get('capital_riesgo') or 0)}"
                     for s in grupo_s
                 ],
                 marker={
@@ -203,9 +204,9 @@ def construir_grafo_conocimiento(conn: sqlite3.Connection) -> tuple[go.Figure, d
                 name="Consultas del chat",
                 hoverinfo="text",
                 hovertext=[
-                    f"<b>Consulta:</b> {_acortar(q['pregunta'], 95)}<br>"
+                    f"<b>Consulta:</b> {_acortar(q.get('pregunta') or '', 95)}<br>"
                     f"Especialista: {q.get('especialista_nombre') or 'Asistente general'}<br>"
-                    f"Estado: {q['estado_respaldo']}<br>"
+                    f"Estado: {q.get('estado_respaldo') or '—'}<br>"
                     f"Fecha: {calculos.formato_fecha(q.get('creado_en'))}"
                     for q in qs_visibles
                 ],
@@ -251,16 +252,24 @@ def mostrar_mapa_conocimiento(conn: sqlite3.Connection) -> None:
         "Visualización en vivo de cómo se conectan los especialistas, los procesos documentados y las consultas del chat."
     )
 
-    fig, resumen = construir_grafo_conocimiento(conn)
+    try:
+        fig, resumen = construir_grafo_conocimiento(conn)
+    except Exception:  # noqa: BLE001 — si el grafo falla, la tabla de consultas igual se muestra
+        logging.getLogger("sigci").exception("No se pudo construir el grafo del Mapa de Conocimiento")
+        fig, resumen = None, None
 
-    m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Especialistas", resumen["especialistas"])
-    m2.metric("Procesos documentados", resumen["saberes_documentados"])
-    m3.metric("Procesos en riesgo", resumen["saberes_riesgo"])
-    m4.metric("Consultas recopiladas", resumen["consultas_total"])
+    if resumen is not None:
+        m1, m2, m3, m4 = st.columns(4)
+        m1.metric("Especialistas", resumen["especialistas"])
+        m2.metric("Procesos documentados", resumen["saberes_documentados"])
+        m3.metric("Procesos en riesgo", resumen["saberes_riesgo"])
+        m4.metric("Consultas recopiladas", resumen["consultas_total"])
 
     st.subheader("Mapa interactivo de conexiones")
-    st.plotly_chart(fig, width="stretch")
+    if fig is not None:
+        st.plotly_chart(fig, width="stretch")
+    else:
+        st.info("El mapa visual no está disponible en este momento. La base de consultas sigue abajo.")
 
     st.divider()
 
@@ -297,20 +306,20 @@ def mostrar_mapa_conocimiento(conn: sqlite3.Connection) -> None:
             continue
         if termino:
             bolsa = calculos.normalizar_texto(
-                f"{c.get('pregunta', '')} {c.get('respuesta', '')} {esp_nom} {c.get('saber_nombre', '')}"
+                f"{c.get('pregunta') or ''} {c.get('respuesta') or ''} {esp_nom} {c.get('saber_nombre') or ''}"
             )
             if termino not in bolsa:
                 continue
         filtradas.append(
             {
-                "Pregunta": c["pregunta"],
+                "Pregunta": c.get("pregunta") or "",
                 "Especialista": esp_nom,
                 "Proceso / Saber": (
                     f"{c['saber_codigo']} · {c['saber_nombre']}"
                     if c.get("saber_codigo")
                     else "Consulta general"
                 ),
-                "Estado": c["estado_respaldo"],
+                "Estado": c.get("estado_respaldo") or "—",
                 "Fecha": calculos.formato_fecha(c.get("creado_en")),
             }
         )

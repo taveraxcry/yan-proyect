@@ -88,6 +88,9 @@ PIN_PILOTO = "1234"
 NOTA_PILOTO = "Carga del piloto (datos ilustrativos)"  # marca en la bitácora
 PLANTILLA_PREDETERMINADA = "negocios_internacionales"
 PLANTILLAS_DIR = BASE_DIR / "plantillas"
+# Si la base es una demo de otra plantilla (p. ej. la vieja de Café Altura) y le faltan los especialistas
+# de la demo vigente, auth.conexion() la borra y la recrea. Las pruebas lo apagan (tests/conftest.py).
+REGENERAR_DEMO_OBSOLETA = True
 
 SEMAFORO_ETIQUETA = {"rojo": "🔴 Alto", "amarillo": "🟠 Medio", "verde": "🟢 Bajo"}
 COMPONENTES_CORTO = {"humano": "Personas", "estructural": "Procesos", "relacional": "Relaciones"}
