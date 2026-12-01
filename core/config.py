@@ -108,3 +108,36 @@ AYUDA_COMPROBADO = ("**Declarado** es lo que la empresa dice. **Comprobado** es 
 LARGO_MINIMO_DESCRIPCION = 10
 LARGO_MAXIMO_DESCRIPCION = 2000
 MAX_ARCHIVOS_APORTE = 10
+
+# --- Relevo --------------------------------------------------------------------------
+NOMBRE_APP = "Relevo"
+LEMA = "Que el conocimiento no se vaya con la persona"
+TEXTO_PACTO = ("Lo que compartes queda con tu nombre, se usa para formar a tu equipo y no para "
+               "reemplazarte. Recibes un bono cuando alguien aprende de ti.")
+NIVEL_MINIMO_MENTOR = 3          # para ser mentor de un saber
+NIVEL_APRENDIZ_COMPLETADO = 2    # nivel verificado del aprendiz al completar el relevo
+NIVEL_DOC_PROCEDIMIENTO = 2      # al validar el procedimiento (declarado y verificado)
+NIVEL_DOC_RELEVO_COMPLETO = 3    # al completar el relevo (probado por otra persona)
+UMBRAL_SIMULACRO = 0.8           # se aprueba con 80 % o más
+PREGUNTAS_SIMULACRO = 5
+PORCENTAJE_BONO_PREDETERMINADO = 0.05
+ESTADOS_RELEVO = {
+    "cafe": "1 · Café con el mentor",
+    "procedimiento": "2 · Revisar el procedimiento",
+    "aprendizaje": "3 · Aprender",
+    "simulacro": "4 · Simulacro",
+    "completado": "✅ Completado",
+}
+ORDEN_RELEVO = ("cafe", "procedimiento", "aprendizaje", "simulacro", "completado")
+ESTADOS_PROCEDIMIENTO = {
+    "borrador": "Borrador",
+    "aprobado_autor": "Aprobado por su autor",
+    "validado": "Validado",
+}
+PREGUNTAS_CAFE_GUION = (
+    "Cuéntame, ¿cómo empiezas esta tarea? ¿Qué es lo primero que revisas?",
+    "¿Cuáles son los pasos principales, en orden?",
+    "¿Qué errores son comunes y cómo los evitas?",
+    "¿Qué truco o detalle sabes tú que no está escrito en ningún lado?",
+    "¿Cómo sabes que la tarea quedó bien hecha?",
+)

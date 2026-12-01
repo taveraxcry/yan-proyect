@@ -71,6 +71,7 @@ def conectar(ruta: Path | None = None) -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     crear_esquema(conn)
+    migrar_relevo(conn)
     return conn
 
 
@@ -82,3 +83,65 @@ def crear_esquema(conn: sqlite3.Connection) -> None:
     if not existe:
         conn.executescript(ESQUEMA)
         conn.commit()
+
+
+# ---------------------------------------------------------------------------
+# Migración Relevo: agrega columnas y tablas sin borrar datos (idempotente)
+# ---------------------------------------------------------------------------
+COLUMNAS_RELEVO = [
+    ("persona", "acepta_pacto", "INTEGER DEFAULT 0"),
+    ("persona", "fecha_pacto", "TEXT"),
+    ("empresa", "porcentaje_bono", "REAL NOT NULL DEFAULT 0.05"),
+]
+
+TABLAS_RELEVO = """
+CREATE TABLE IF NOT EXISTS relevo (id INTEGER PRIMARY KEY,
+  saber_id INTEGER NOT NULL REFERENCES saber(id),
+  mentor_id INTEGER NOT NULL REFERENCES persona(id),
+  aprendiz_id INTEGER NOT NULL REFERENCES persona(id),
+  estado TEXT NOT NULL DEFAULT 'cafe'
+    CHECK (estado IN ('cafe','procedimiento','aprendizaje','simulacro','completado')),
+  creado_por INTEGER REFERENCES persona(id), creado_en TEXT DEFAULT CURRENT_TIMESTAMP, completado_en TEXT);
+CREATE TABLE IF NOT EXISTS entrevista (id INTEGER PRIMARY KEY,
+  relevo_id INTEGER REFERENCES relevo(id), saber_id INTEGER REFERENCES saber(id),
+  mentor_id INTEGER REFERENCES persona(id),
+  estado TEXT NOT NULL DEFAULT 'en_curso' CHECK (estado IN ('en_curso','terminada')),
+  modo TEXT NOT NULL DEFAULT 'guion' CHECK (modo IN ('ia','guion')),
+  creado_en TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS mensaje (id INTEGER PRIMARY KEY,
+  entrevista_id INTEGER NOT NULL REFERENCES entrevista(id),
+  autor TEXT NOT NULL CHECK (autor IN ('ia','persona')), texto TEXT,
+  evidencia_id INTEGER REFERENCES evidencia(id), creado_en TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS procedimiento (id INTEGER PRIMARY KEY,
+  saber_id INTEGER NOT NULL REFERENCES saber(id), relevo_id INTEGER REFERENCES relevo(id),
+  autor_id INTEGER REFERENCES persona(id), version INTEGER NOT NULL DEFAULT 1,
+  contenido_md TEXT NOT NULL,
+  estado TEXT NOT NULL DEFAULT 'borrador' CHECK (estado IN ('borrador','aprobado_autor','validado')),
+  evidencia_id INTEGER REFERENCES evidencia(id), creado_en TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS consulta (id INTEGER PRIMARY KEY,
+  persona_id INTEGER REFERENCES persona(id), pregunta TEXT NOT NULL, respuesta TEXT, fuentes_json TEXT,
+  util INTEGER CHECK (util IS NULL OR util IN (0, 1)), es_laguna INTEGER NOT NULL DEFAULT 0,
+  saber_id INTEGER REFERENCES saber(id), atendida INTEGER NOT NULL DEFAULT 0,
+  creado_en TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS simulacro (id INTEGER PRIMARY KEY,
+  relevo_id INTEGER NOT NULL REFERENCES relevo(id), procedimiento_id INTEGER REFERENCES procedimiento(id),
+  preguntas_json TEXT, respuestas_json TEXT, puntaje REAL, aprobado_prueba INTEGER,
+  confirmado_mentor INTEGER NOT NULL DEFAULT 0, creado_en TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS reconocimiento (id INTEGER PRIMARY KEY,
+  persona_id INTEGER NOT NULL REFERENCES persona(id), relevo_id INTEGER REFERENCES relevo(id),
+  tipo TEXT NOT NULL CHECK (tipo IN ('bono','titulo_mentor')), monto_cop REAL, reduccion_riesgo_cop REAL,
+  estado TEXT NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente','pagado')),
+  creado_en TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TRIGGER IF NOT EXISTS procedimiento_contenido_inmutable BEFORE UPDATE OF contenido_md, version ON procedimiento
+BEGIN SELECT RAISE(ABORT, 'Un procedimiento no se edita: se crea una version nueva'); END;
+"""
+
+
+def migrar_relevo(conn: sqlite3.Connection) -> None:
+    """Agrega a una base existente las columnas y tablas de Relevo, sin tocar los datos."""
+    for tabla, columna, tipo in COLUMNAS_RELEVO:
+        existentes = {r[1] for r in conn.execute(f"PRAGMA table_info({tabla})").fetchall()}
+        if columna not in existentes:
+            conn.execute(f"ALTER TABLE {tabla} ADD COLUMN {columna} {tipo}")
+    conn.executescript(TABLAS_RELEVO)
+    conn.commit()
