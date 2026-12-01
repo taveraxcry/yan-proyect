@@ -6,6 +6,49 @@ Archivos de Claude: `app.py`, `core/config.py`, `core/db.py`, `core/repositorio.
 
 ---
 
+## MAPA DE PROCESOS — Cifras de la demo en vivo por plantilla (Datos ilustrativos, sin internet)
+
+Escenario: `python -m seed.escenario_demo --desde-cero --plantilla <id>`. Demo en vivo: café del mentor con las
+`cafe_respuestas` de la plantilla → procedimiento → un responsable lo valida y confirma los pasos que cubre →
+simulacro → confirmación. Las cifras se obtienen con las mismas funciones de la app;
+`tests/test_demo_completa.py` recorre la demo por pantallas con `cafe_exportadora` y `salud_consultorio`.
+
+| Empresa (plantilla) | Relevo en vivo | Conocimiento respaldado (comprobado) | Dependencias críticas | Capital en riesgo: inicio → validado → completo | Riesgo eliminado / bono del mentor | Cobertura del proceso del saber: antes → después | Pasos propuestos por la IA | Relevo histórico: riesgo eliminado / bono pagado |
+|---|---|---|---|---|---|---|---|---|
+| Café Altura S.A.S. (`cafe_exportadora`) | SAB-001: Andrés → Felipe | 5,5 % → 12,4 % | 8 → 8 | $120.800.000 → $114.466.667 → $108.450.000 | $12.350.000 / $617.500 | «Exportación y cierre administrativo» 0 % → 25 % | 1 | $2.600.000 / $130.000 |
+| Ferretería La Escuadra S.A.S. (`comercio_ferreteria`) | SAB-001: Brayan → Yulieth | 6,8 % → 15,4 % | 6 → 6 | $47.543.000 → $44.883.000 → $42.356.000 | $5.187.000 / $259.350 | «Venta asesorada y preparación de pinturas» 0 % → 25 % | 1 | $3.055.000 / $152.750 |
+| Aceros y Mecanizados del Valle S.A.S. (`manufactura_taller`) | SAB-001: Héctor → Mateo | 6,5 % → 14,6 % | 7 → 7 | $91.078.000 → $84.411.333 → $78.078.000 | $13.000.000 / $650.000 | «Mecanizado y soldadura de piezas» 0 % → 25 % | 1 | $4.602.000 / $230.100 |
+| Sonrisa Integral Odontología S.A.S. (`salud_consultorio`) | SAB-001: Lina → Sofía | 6,7 % → 15,0 % | 7 → 7 | $76.823.750 → $72.923.750 → $69.218.750 | $7.605.000 / $380.250 | «Bioseguridad y central de esterilización» 0 % → 50 % | 2 | $2.876.250 / $143.812 |
+| NubeAndes Software S.A.S. (`tecnologia_agencia`) | SAB-001: Tomás → Valentina | 6,5 % → 14,6 % | 7 → 7 | $107.277.500 → $100.677.500 → $94.407.500 | $12.870.000 / $643.500 | «Desarrollo, calidad y despliegue a producción» 25 % → 50 % | 1 | $4.647.500 / $232.375 |
+
+- **Las cifras del café cambiaron respecto de la versión anterior** (antes 14,7 % y $114.425.000). Ya no hay en el
+  código avances ni acciones fijas del café (la especificación pide que esos datos vivan solo en las plantillas).
+  El escenario sale únicamente de la plantilla y de su sección `demo`. Ahorro comprobado: $0 en todas.
+- **Las dependencias críticas no bajan en la demo:** en las plantillas, el mentor del relevo en vivo tiene su nivel
+  declarado pero no comprobado. Al completar el relevo, el saber queda con una sola persona comprobada (el
+  aprendiz). Si quieres que la demo baje una dependencia crítica, agrega en la plantilla un mecanismo para dejar
+  comprobado al mentor (por ejemplo `"comprobados": [{"persona": "...", "saber": "SAB-001", "nivel": 4}]` en
+  `demo`) y me avisas: lo cargo en el escenario.
+- **El Asistente sin internet no siempre responde la pregunta de la laguna** tras el café. Al probarlo
+  directamente con tu `ia.responder_consulta`, la laguna sale como «es_laguna» en `cafe_exportadora` y en
+  `tecnologia_agencia` (en la prueba de pantalla, el que falló fue `salud_consultorio`). En cambio, una pregunta
+  sobre el saber («¿Cuáles son los pasos para …?») siempre cita al mentor. La prueba de la demo usa esa pregunta;
+  en el guion conviene sugerirla. Si mejoras el emparejamiento para que las lagunas respondidas en el café se
+  encuentren, la demo quedará más redonda.
+
+### Funciones nuevas para ti (procesos)
+- `calculos.cobertura_procesos(conn) -> list` y `calculos.cobertura_proceso(conn, proceso_id) -> dict` con
+  `porcentaje_documentado`, `porcentaje_probado`, `actividades` (`id`, `orden`, `nombre`, `nivel`, `saber_ids`,
+  `capital_riesgo`), `capital_riesgo` (sin contar dos veces un saber) y `paso_mas_debil`. Además están
+  `id`, `nombre`, `area` y `responsable_nombre`. Niveles: `config.NIVELES_RESPALDO` y `config.RESPALDO_ETIQUETA`.
+- `calculos.niveles_actividades(conn) -> {actividad_id: nivel}`.
+- `repositorio.listar_procesos`, `listar_actividades(conn, proceso_id=None)`, `saberes_de_actividad`,
+  `actividades_de_saber`, `listar_coberturas(conn, actividad_id=, procedimiento_id=, persona_id=, confirmada=)`.
+- `core/procesos.py`: `listar_plantillas()`, `cargar_plantilla(id)`, `aplicar_plantilla(conn, plantilla)` y
+  `guardar_proceso(...)`.
+- `relevo.validar_procedimiento` devuelve también `coberturas_propuestas`. Las propone tu
+  `ia.mapear_procedimiento` y las confirma un responsable distinto del autor en Validar.
+
 ## 🚨 RELEVO — URGENTE para Gemini: la app no arranca por páginas duplicadas
 
 Existen al mismo tiempo `pages/5_Reporte_y_configuracion.py` y `pages/8_Reporte_y_configuracion.py`, y también
